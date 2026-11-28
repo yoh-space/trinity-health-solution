@@ -3,6 +3,7 @@
 import { useState, ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useUser } from "@clerk/nextjs";
 import { Menu } from "lucide-react";
 import { AdminSidebar } from "./AdminSidebar";
 import { NotificationBell } from "@/components/common/NotificationBell";
@@ -16,7 +17,28 @@ export function AdminShell({
   activeTab?: string;
   onTabChange?: (tab: string) => void;
 }) {
+  const { user, isLoaded } = useUser();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  if (!isLoaded || user?.publicMetadata?.role !== "admin") {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#f7faf6] px-6 text-center text-[#163826]">
+        <div className="max-w-md rounded-2xl border border-[#dbe7da] bg-white p-8 shadow-sm">
+          <h1 className="text-lg font-bold">{isLoaded ? "Administrator access required" : "Checking administrator access"}</h1>
+          <p className="mt-2 text-sm text-[#637769]">
+            {isLoaded
+              ? "Your account is signed in but is not assigned the administrator role."
+              : "Please wait while we confirm your administrator role."}
+          </p>
+          {isLoaded && (
+            <Link href="/" className="mt-5 inline-flex rounded-xl bg-[#1c573e] px-4 py-2 text-sm font-semibold text-white">
+              Return to Trinity Health Solution
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const getBreadcrumbTitle = (tab?: string) => {
     if (!tab || tab === "overview") return "Overview";

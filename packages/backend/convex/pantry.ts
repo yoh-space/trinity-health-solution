@@ -41,6 +41,7 @@ const preferenceLabels = {
   "plantBased" | "budget" | "healthyEating" | "familyMeals",
   string
 >;
+type MealIdeaPreference = keyof typeof preferenceLabels;
 
 const allergenLabels = {
   egg: "Egg",
@@ -87,8 +88,8 @@ export const generateMealIdea = action({
         { userId: identity.subject },
       );
       if (!profile.hasProfile) throw new Error("PANTRY_PROFILE_NOT_FOUND");
-      preferences = profile.preferences.map((preference) =>
-        preferenceLabels[preference],
+      preferences = profile.preferences.map(
+        (preference: MealIdeaPreference) => preferenceLabels[preference],
       );
     }
 

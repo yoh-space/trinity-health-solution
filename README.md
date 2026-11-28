@@ -9,7 +9,7 @@ This repository is designed for a healthcare education product with a clear safe
 - Public education library in English and Amharic
 - Safe, source-limited AI assistance for general health learning
 - Patient and staff portals for consultations, appointments, and operational dashboards
-- Care-request experiences that are clearly marked as prototype or operational depending on rollout status
+- Persisted care-request, appointment, onboarding-profile, staff, education, product, and service workflows with rollout status documented per surface
 - Admin and reviewer workflows for education and staff management
 - Shared backend logic with Convex for content, appointments, onboarding, and care operations
 
@@ -63,6 +63,14 @@ In the Convex project, configure values such as:
 ```bash
 CLERK_JWT_ISSUER_DOMAIN=https://your-frontend-api.clerk.accounts.dev
 ```
+
+For administrator bootstrap access, configure an explicit comma-separated allowlist in both the web and Convex environments. There are no hard-coded administrator email fallbacks:
+
+```bash
+ADMIN_EMAILS=first-admin@example.com,second-admin@example.com
+```
+
+Users with an explicit Clerk `publicMetadata.role` of `admin` can authenticate as administrators without this bootstrap allowlist. If neither an administrator role nor the configured allowlist matches, protected administrator operations fail closed.
 
 If a feature uses AI services, also add:
 
@@ -140,7 +148,7 @@ This project intentionally distinguishes between:
 - public health education content
 - non-diagnostic informational guidance
 - operational healthcare workflows
-- prototype-only flows that are clearly labeled as such
+- rollout-gated operational flows that are clearly labeled as such
 
 The roadmap documentation in `docs/` emphasizes trustworthy boundary setting, privacy, and safe educational guidance before broader clinical or operational features are enabled.
 

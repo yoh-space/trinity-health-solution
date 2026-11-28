@@ -4,7 +4,6 @@ import {
   createContext,
   useContext,
   useState,
-  useEffect,
   type ReactNode,
 } from "react";
 import { type MarketingLanguage } from "./marketingContent";
@@ -24,18 +23,19 @@ export function MarketingLanguageProvider({
 }: {
   children: ReactNode;
 }) {
-  const [language, setLanguageState] = useState<MarketingLanguage>("en");
-
-  useEffect(() => {
+  const [language, setLanguageState] = useState<MarketingLanguage>(() => {
     try {
-      const saved = localStorage.getItem("trinity-marketing-lang");
+      const saved = typeof window === "undefined"
+        ? null
+        : window.localStorage.getItem("trinity-marketing-lang");
       if (saved === "am" || saved === "en") {
-        setLanguageState(saved);
+        return saved;
       }
     } catch {
       // ignore storage errors
     }
-  }, []);
+    return "en";
+  });
 
   const setLanguage = (lang: MarketingLanguage) => {
     setLanguageState(lang);

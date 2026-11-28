@@ -416,7 +416,7 @@ export function ProductsStudio() {
               <ShoppingBag size={28} className="mx-auto text-[#8ea394]" />
               <p className="mt-2 text-xs font-bold text-[#455c4c]">No products found</p>
               <p className="mt-1 text-[11px] text-[#788c7d]">
-                Click "Seed Default Products" or "Add New Product" to populate the catalog.
+                Click &quot;Seed Default Products&quot; or &quot;Add New Product&quot; to populate the catalog.
               </p>
             </div>
           ) : (

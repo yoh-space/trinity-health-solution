@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo } from "react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -46,12 +46,6 @@ export function AdminCharts({
   appointmentFormatSplit,
   contentCategoryDistribution,
 }: ChartProps) {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
   // Chart 1: Request Status Throughput data
   const statusData = useMemo(
     () => [
@@ -131,19 +125,6 @@ export function AdminCharts({
     ],
     [appointmentFormatSplit.online, appointmentFormatSplit.inPerson]
   );
-
-  if (!isMounted) {
-    return (
-      <div className="grid gap-6 lg:grid-cols-2">
-        {[1, 2, 3, 4].map((i) => (
-          <Card key={i} className="h-80 animate-pulse bg-white/60 p-6">
-            <div className="h-5 w-40 rounded-md bg-[#eaf0e6]" />
-            <div className="mt-4 h-56 w-full rounded-xl bg-[#f4f7f2]" />
-          </Card>
-        ))}
-      </div>
-    );
-  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">

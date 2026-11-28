@@ -21,6 +21,7 @@ import { useTrinityStore } from "../store/useTrinityStore";
 
 type RequestType = "clinical" | "counselling";
 type ContactMethod = "email" | "phone";
+type RequestStatus = "submitted" | "inReview" | "contacted" | "closed";
 
 const copy = {
   en: {
@@ -409,7 +410,7 @@ export default function CareRequestScreen() {
                       {request.requestType === "clinical" ? t.clinical : t.counselling}
                     </Text>
                     <Text style={styles.requestStatus}>
-                      {t[request.status]}
+                      {t[request.status as RequestStatus]}
                     </Text>
                   </View>
                   <Text style={styles.requestReference}>

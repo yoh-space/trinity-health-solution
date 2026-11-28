@@ -7,6 +7,7 @@
     "knowledge:upload": "node --env-file=.env.local scripts/upload-ai-resources.mjs",
     "seed:education:dev": "node scripts/seed-education-dev.mjs",
     "setup": "convex dev --until-success",
+    "test": "node --experimental-strip-types --test tests/**/*.test.ts",
     "typecheck": "tsc --noEmit -p convex"
   },
   "author": "",

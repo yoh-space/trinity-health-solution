@@ -128,7 +128,7 @@ export function AdminStaffRoster({
   useEffect(() => {
     const userIds = [...new Set(teamMembers.map((member) => member.clerkUserId).filter((id): id is string => Boolean(id)))];
     if (userIds.length === 0) {
-      setClerkUsersById({});
+      queueMicrotask(() => setClerkUsersById({}));
       return;
     }
 
@@ -1130,7 +1130,7 @@ export function AdminStaffRoster({
             </CardTitle>
           </div>
           <CardDescription className="text-xs text-[#63796a]">
-            Access privileges enforced across the Trinity health platform. Changing a member's role updates their operational capabilities immediately.
+            Access privileges enforced across the Trinity health platform. Changing a member&apos;s role updates their operational capabilities immediately.
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-0 pb-4">
@@ -1250,7 +1250,7 @@ export function AdminStaffRoster({
               Change Role: {roleChangeMember.displayName}
             </h3>
             <p className="mt-1 text-xs text-[#697d6f]">
-              Reassign operational privileges. The user's workflow permissions across care requests and staff portals will update instantly.
+              Reassign operational privileges. The user&apos;s workflow permissions across care requests and staff portals will update instantly.
             </p>
 
             {/* Current Member Status Card */}

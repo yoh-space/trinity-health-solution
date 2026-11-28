@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { type Auth } from "convex/server";
 import { internal } from "./_generated/api";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireRole } from "./auth";
 
 async function requirePublisher(ctx: { auth: Auth }) {
@@ -199,7 +199,7 @@ export const reorder = mutation({
 
 export const ensureSeedProducts = mutation({
   args: {},
-  handler: async (ctx) => {
+  handler: async (ctx: MutationCtx): Promise<{ servicesInserted: number; productsInserted: number }> => {
     await requirePublisher(ctx);
     return await ctx.runMutation(internal.seedCatalog.seedCatalogInternal, {});
   },
