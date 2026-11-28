@@ -29,7 +29,7 @@ const NotesDashboardScreen = () => {
   const finalNotes =
     search && allNotes
       ? allNotes.filter(
-          (note) =>
+          (note: Doc<"notes">) =>
             note.title.toLowerCase().includes(search.toLowerCase()) ||
             note.content.toLowerCase().includes(search.toLowerCase()),
         )

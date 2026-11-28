@@ -22,14 +22,36 @@ import { Badge } from "../admin/ui/badge";
 import { NotificationBell } from "@/components/common/NotificationBell";
 
 export function StaffShell({ children }: { children: ReactNode }) {
-  const { user } = useUser();
+  const { user, isLoaded } = useUser();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const role = user?.publicMetadata?.role === "admin"
     ? "admin"
     : user?.publicMetadata?.role === "clinician"
       ? "clinician"
-      : "counselor";
+      : user?.publicMetadata?.role === "counselor"
+        ? "counselor"
+        : null;
+
+  if (!isLoaded || !role) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#f7faf6] px-6 text-center text-[#183b2d]">
+        <div className="max-w-md rounded-2xl border border-[#dbe7da] bg-white p-8 shadow-sm">
+          <h1 className="text-lg font-bold">{isLoaded ? "Staff access required" : "Checking staff access"}</h1>
+          <p className="mt-2 text-sm text-[#637769]">
+            {isLoaded
+              ? "Your account does not have an active staff role for this workspace."
+              : "Please wait while we confirm your workspace role."}
+          </p>
+          {isLoaded && (
+            <Link href="/" className="mt-5 inline-flex rounded-xl bg-[#1c573e] px-4 py-2 text-sm font-semibold text-white">
+              Return to Trinity Health Solution
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const staffNavItems = [
     { label: "Staff Overview", href: "/staff", icon: Stethoscope },

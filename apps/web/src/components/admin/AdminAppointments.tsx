@@ -113,7 +113,6 @@ export function AdminAppointments({
               ) : (
                 appointments.map((appt) => {
                   const dateObj = new Date(appt.scheduledAt);
-                  const isFuture = appt.scheduledAt > Date.now();
                   return (
                     <tr key={appt._id} className="transition hover:bg-[#f6f9f5]">
                       <td className="px-6 py-4">

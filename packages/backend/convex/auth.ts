@@ -5,10 +5,16 @@ type AuthenticatedContext = { auth: Auth };
 type StaffDatabaseContext = { auth: Auth; db: QueryCtx["db"] };
 export type StaffRole = "counselor" | "clinician" | "admin";
 
-export const ADMIN_EMAILS = new Set([
-  "yohansdam@gmail.com",
-  "yashaknike@gmail.com",
-]);
+const configuredAdminEmails = (process.env.ADMIN_EMAILS ?? "")
+  .split(",")
+  .map((email) => email.trim().toLowerCase())
+  .filter(Boolean);
+
+export const ADMIN_EMAILS = new Set(configuredAdminEmails);
+
+export function isAdminAccessConfigured(): boolean {
+  return ADMIN_EMAILS.size > 0;
+}
 
 export function isDesignatedAdminEmail(email?: string): boolean {
   if (!email) return false;

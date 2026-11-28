@@ -1,6 +1,6 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { ADMIN_EMAILS } from "@/lib/server/adminAccess";
+import { ADMIN_EMAILS, isAdminAccessConfigured } from "@/lib/server/adminAccess";
 const STAFF_ROLES = ["admin", "clinician", "counselor"] as const;
 type StaffRole = (typeof STAFF_ROLES)[number];
 
@@ -11,6 +11,11 @@ async function getAdminContext() {
   const client = await clerkClient();
   const user = await client.users.getUser(userId);
   const email = user.primaryEmailAddress?.emailAddress.toLowerCase().trim();
+  if (user.publicMetadata.role !== "admin" && !isAdminAccessConfigured()) {
+    throw new Error(
+      "ADMIN_EMAILS is not configured. Assign an admin Clerk role or configure bootstrap admin emails.",
+    );
+  }
   if (user.publicMetadata.role !== "admin" && !ADMIN_EMAILS.has(email ?? "")) {
     return null;
   }

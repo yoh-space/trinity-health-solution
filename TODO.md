@@ -1,6 +1,6 @@
 # Web implementation
 
-- [ ] Secure authenticated route groups for `/portal`, `/staff`, and `/admin`; enforce role checks in Convex for production data.
+- [x] Secure authenticated route groups for `/portal`, `/staff`, and `/admin`; enforce role checks in Convex for production data, and show explicit loading/unauthorized states for unknown staff/admin roles.
 - [x] Add the shared bilingual education item shape and local fallback content.
 - [x] Add `/learn` with search, category filtering, language toggle, and save controls.
 - [x] Add `/learn/[slug]` article pages with bilingual content and source navigation.
@@ -17,9 +17,11 @@
 - [x] Add global and route-group loading/error boundaries for public, client, staff, and admin pages.
 - [x] Add recoverable configuration messaging when the web Convex URL is missing.
 - [x] Add not-found experiences for unknown routes and unavailable learning notes.
-- [ ] Connect client requests, profiles, appointments, notes, and saved content to Convex tables with ownership and staff-role authorization.
-- [ ] Replace prototype request actions and demo records with persisted mutations and audit logs.
+- [x] Connect client requests, profiles, appointments, notes, and saved content to Convex tables with ownership and staff-role authorization; verify remaining UI fallbacks per surface before rollout.
+- [ ] Replace any remaining prototype request actions and demo records with persisted mutations and audit logs, documenting each rollout-gated surface.
 - [ ] Add automated end-to-end coverage for client request creation, staff assignment, admin publishing, and unauthorized access.
+- [x] Keep `/manus-routes.json` synchronized with all source page routes, including `/products` and `/services`, using the repository route-manifest check.
+- [x] Remove hard-coded administrator email fallbacks and require explicit `ADMIN_EMAILS` configuration for bootstrap access.
 - [x] Refresh the homepage hero background and design using the uploaded Kuri mother hero-section reference style; preserve English/Amharic copy, existing links, and responsive layout.
 - [x] While scrolling down, give the homepage header navigation a blurred but nearly solid background; keep it sticky and preserve the current solid-header treatment on internal pages.
 - [x] Remove the “Pillar 1: Healthcare Access for Women & Girls” span/tag from the hero.

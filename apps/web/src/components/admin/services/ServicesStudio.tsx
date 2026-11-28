@@ -366,7 +366,7 @@ export function ServicesStudio() {
               <Stethoscope size={28} className="mx-auto text-[#8ea394]" />
               <p className="mt-2 text-xs font-bold text-[#455c4c]">No service cards found</p>
               <p className="mt-1 text-[11px] text-[#788c7d]">
-                Click "Seed Default Services" or "New Service Pillar" to add clinical content.
+                Click &quot;Seed Default Services&quot; or &quot;New Service Pillar&quot; to add clinical content.
               </p>
             </div>
           ) : (

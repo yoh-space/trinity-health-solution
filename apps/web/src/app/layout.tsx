@@ -78,9 +78,9 @@ export const metadata: Metadata = {
       "Empowering Ethiopian mothers, children, and families with practical, culturally rooted health learning, infant nutrition guidance, and 24/7 Opal AI assistance in English and Amharic (አማርኛ)።",
     images: [
       {
-        url: "/images/maternal-care-hero.png",
-        width: 1200,
-        height: 630,
+        url: "/images/mother-child-hero-desktop.webp",
+        width: 640,
+        height: 640,
         alt: "Trinity Health Solution - Maternal & Infant Health Care Access for Ethiopian Families",
       },
       {
@@ -97,7 +97,7 @@ export const metadata: Metadata = {
       "Trinity Health Solution | Maternal & Infant Health Care Access (ትሪኒቲ ሄልዝ)",
     description:
       "Community-first maternal, infant feeding, and clean water education for Ethiopian families in English and Amharic (አማርኛ)።",
-    images: ["/images/maternal-care-hero.png"],
+    images: ["/images/mother-child-hero-desktop.webp"],
   },
   verification: {
     google: [

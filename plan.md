@@ -19,7 +19,6 @@ The web experience reuses Trinity's calm editorial health-learning style: warm o
 
 The public routes consume published Convex education content when available and retain a small static fallback so the shell remains useful during local setup. Saved items are local browser state in this phase; persistence will move to a dedicated Convex table during the client-portal phase.
 
-
 ## Approved homepage hero refresh (2026-11-11)
 
 ### Scope and implementation
@@ -41,22 +40,24 @@ Use an editorial maternal-health direction: deep botanical/olive field, warm res
 - `apps/web/src/app/page.tsx`: homepage-only header/hero overlap layout.
 - `apps/web/src/app/globals.css`: unchanged unless a small shared style is required by the implemented responsive composition.
 
-
-### Responsive hero imagery follow-up (2026-11-11)
+## Responsive hero imagery follow-up (2026-11-11)
 
 The desktop homepage hero uses the latest supplied mother-and-child photograph as a cover background on the right portion of the section, with a botanical left-to-right gradient to preserve text contrast. The former desktop portrait cutout is removed. Mobile retains the earlier supplied photo as its own full-section background with a stronger contrast wash. Both uploaded photos are stored as optimized WebP assets in `apps/web/public/images/`.
-
 
 ## Project-wide icon refinement (2026-11-12)
 
 Replace decorative sparkle glyphs across the web and native apps with established, feature-specific interface icons while preserving routes, copy, and behavior. Use conversation icons for Opal/help actions, food-related icons for meal and pantry features, book icons for lessons, and a verification/health icon for the curated-products label. In the service admin catalog, make a conversation icon the selectable choice for the Opal assistant. Keep a compatibility alias for previously saved service rows whose icon value is still `Sparkles`, but render that value with the new conversation icon; do not render a sparkle glyph anywhere in the UI.
 
-
 ## Admin navigation and public badge cleanup (2026-11-12)
 
 Constrain the admin sidebar between its fixed branding header and account footer and make the navigation group area independently vertically scrollable with `min-h-0`, `flex-1`, and `overflow-y-auto`; apply the same sizing to the mobile drawer. On customer-facing marketing pages, remove credential-style eyebrow/badge labels such as the certified services and verified products labels, plus similarly styled verification/curation claims. Preserve substantive service and product descriptions, education-source provenance, and operational client-account verification copy.
 
-
 ## Website office-location correction (2026-11-12)
 
 Use one public office address throughout the website: Bahir Dar, Ethiopia — Papyrus Building, 9th Floor (with an Amharic equivalent in the bilingual contact section). Replace city-specific Addis Ababa references in the contact details, services coverage, delivery copy, and diaspora sponsorship copy with Bahir Dar while preserving existing regional coverage. No separate map service or location integration was found in the website source.
+
+## Production-readiness reconciliation (2026-11-28)
+
+The Phase 0/1 historical notes above remain useful for design context, but the current implementation has moved beyond local-only saved content and static prototype language. The web and native clients now use the shared Convex ownership and role boundaries for care requests, appointments, profiles, notes, education, products, and services. Administrator bootstrap access is configuration-only through `ADMIN_EMAILS`; protected shells fail closed for unknown or unconfirmed roles.
+
+Completed production-readiness work includes the shared and native TypeScript fixes, deterministic synchronization of `apps/web/public/manus-routes.json` with source page routes, web lint error cleanup, current hero social metadata, executable role/bootstrap boundary tests, and CI gates for route checks, web lint/typecheck, backend typecheck, native typecheck, and backend tests. Remaining rollout-gated work is database-backed authorization integration coverage for client ownership, staff queues, appointments, active staff, admin mutations, and education publishing; end-to-end smoke coverage; systematic replacement of any residual UI demo fallback records; image optimization; and a native release/parity review after CI typechecks pass.

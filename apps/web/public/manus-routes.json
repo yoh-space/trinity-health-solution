@@ -8,6 +8,8 @@
     { "path": "/portal/consultations/new", "title": "Request support" },
     { "path": "/portal/appointments", "title": "Client appointments" },
     { "path": "/portal/saved", "title": "Saved learning" },
+    { "path": "/products", "title": "Maternal and infant products" },
+    { "path": "/services", "title": "Maternal and community services" },
     { "path": "/staff", "title": "Staff desk" },
     { "path": "/staff/requests", "title": "Request queue" },
     { "path": "/staff/clients", "title": "Assigned clients" },
