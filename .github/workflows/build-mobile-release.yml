@@ -271,6 +271,36 @@ jobs:
           cat build_artifacts/SHA256SUMS.txt >> release_body.md
           echo '```' >> release_body.md
 
+      - name: Generate In-App Update Manifest
+        env:
+          VERSION: ${{ steps.versioning.outputs.VERSION }}
+          VERSION_CODE: ${{ steps.versioning.outputs.VERSION_CODE }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_NOTES: ${{ github.event.inputs.release_notes }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const version = process.env.VERSION;
+          const repository = process.env.REPOSITORY;
+          const releaseNotes = process.env.RELEASE_NOTES || "Latest app improvements and fixes.";
+
+          const manifest = {
+            version,
+            versionCode: Number(process.env.VERSION_CODE),
+            releaseUrl: `https://github.com/${repository}/releases/tag/v${version}`,
+            apkUrl: `https://github.com/${repository}/releases/latest/download/trinity-health-release.apk`,
+            releaseNotes,
+            publishedAt: new Date().toISOString(),
+            mandatory: false,
+          };
+
+          fs.writeFileSync(
+            "build_artifacts/trinity-health-update.json",
+            JSON.stringify(manifest, null, 2) + "\n",
+          );
+          NODE
+          cat build_artifacts/trinity-health-update.json
+
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
@@ -281,6 +311,7 @@ jobs:
             build_artifacts/trinity-health-release.apk
             build_artifacts/trinity-health-v${{ steps.versioning.outputs.VERSION }}.apk
             build_artifacts/SHA256SUMS.txt
+            build_artifacts/trinity-health-update.json
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
