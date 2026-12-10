@@ -8,6 +8,7 @@ import { View } from "react-native";
 import { SystemBars } from "react-native-edge-to-edge";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AppUpdatePrompt } from "../components/updates/AppUpdateModal";
 import ConvexClientProvider from "./providers/ConvexClientProvider";
 
 // Keep the native splash screen visible until the custom font is ready.
@@ -36,6 +37,7 @@ export default function RootLayout() {
           <BottomSheetModalProvider>
             <View style={{ flex: 1 }}>
               <Stack screenOptions={{ headerShown: false }} />
+              <AppUpdatePrompt />
             </View>
           </BottomSheetModalProvider>
         </ConvexClientProvider>
