@@ -19,7 +19,7 @@ export function MarketingFooter() {
             <p className="text-xs leading-relaxed text-[#687a6d]">
               {t(
                 "Community-first, culturally rooted health education for Ethiopian families, health workers, and public health partners.",
-                "ለኢትዮጵያውያን ቤተሰቦች፣ የጤና ሰራተኞች እና አጋር ድርጅቶች የተዘጋጀ ማህበረሰብ-መር የጤና ትምህርት።"
+                "ለኢትዮጵያውያን ቤተሰቦች፣ የጤና ሰራተኞች እና አጋር ድርጅቶች የተዘጋጀ ማህበረሰብ-መር የጤና ትምህርት።",
               )}
             </p>
             <div className="flex items-center gap-2 pt-2">
@@ -62,9 +62,9 @@ export function MarketingFooter() {
                 </Link>
               </li>
               <li>
-                <a href="#pantry" className="hover:text-[#1c573e]">
-                  {t("Pantry & Nutrition Explorer", "የጓዳ የምግብ ሀሳቦች")}
-                </a>
+                <Link href="/learn" className="hover:text-[#1c573e]">
+                  {t("Nutrition Lessons", "የአመጋገብ ትምህርቶች")}
+                </Link>
               </li>
               <li>
                 <a href="#mobile-app" className="hover:text-[#1c573e]">
@@ -74,35 +74,31 @@ export function MarketingFooter() {
             </ul>
           </div>
 
-          {/* Col 3: Collaboration & Portals */}
+          {/* Col 3: Collaboration & Care */}
           <div>
             <h4 className="text-xs font-bold uppercase tracking-wider text-[#1e3c2c]">
               {t("Collaboration & Care", "አጋርነት እና ፖርታሎች")}
             </h4>
             <ul className="mt-4 flex flex-col gap-2.5 text-xs font-medium">
               <li>
-                <a href="#partners" className="hover:text-[#1c573e] font-semibold text-[#1c573e]">
+                <a
+                  href="mailto:partnerships@trinityhealth.et"
+                  className="hover:text-[#1c573e] font-semibold text-[#1c573e]"
+                >
                   {t("Become a Partner", "አጋራችን ይሁኑ (Partners)")}
                 </a>
               </li>
               <li>
-                <Link href="/portal/consultations/new" className="hover:text-[#1c573e]">
+                <Link
+                  href="/portal/consultations/new"
+                  className="hover:text-[#1c573e]"
+                >
                   {t("Book Care Consultation", "የባለሙያ ቀጠሮ ይያዙ")}
                 </Link>
               </li>
               <li>
                 <Link href="/portal" className="hover:text-[#1c573e]">
                   {t("Client Portal", "የተገልጋዮች ፖርታል")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/staff" className="hover:text-[#1c573e]">
-                  {t("Staff Queues & Care Desk", "የሰራተኞች የስራ ሰሌዳ")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/admin" className="hover:text-[#1c573e]">
-                  {t("Staff Desk & Management Portal", "የባለሙያ እና የስራ አመራር ፖርታል (Staff Desk)")}
                 </Link>
               </li>
             </ul>
@@ -128,7 +124,9 @@ export function MarketingFooter() {
                 <span className="rounded bg-[#ffece2] px-1.5 py-0.5 text-[11px] font-extrabold text-[#a74619]">
                   952
                 </span>
-                <span>{t("National Emergency Hotline", "ብሄራዊ የጤና መረጃ ስልክ")}</span>
+                <span>
+                  {t("National Emergency Hotline", "ብሄራዊ የጤና መረጃ ስልክ")}
+                </span>
               </a>
               <a
                 href="https://t.me/Trinity_health_solution"
@@ -147,6 +145,15 @@ export function MarketingFooter() {
               </a>
             </div>
           </div>
+        </div>
+        <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#183b2d]/10 pt-5 text-[11px] text-[#718075]">
+          <span>{t("Staff access", "የሰራተኞች መግቢያ")}</span>
+          <Link href="/staff" className="hover:text-[#1c573e]">
+            {t("Staff portal", "የሰራተኞች ፖርታል")}
+          </Link>
+          <Link href="/admin" className="hover:text-[#1c573e]">
+            {t("Administration", "የአስተዳደር ፖርታል")}
+          </Link>
         </div>
       </div>
 

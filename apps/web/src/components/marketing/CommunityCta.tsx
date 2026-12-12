@@ -20,20 +20,20 @@ export function CommunityCta() {
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#e6d8b5]">
               <Heart size={13} />
-              {t("For Families & Health Workers", "ለቤተሰቦችና ለጤና ሰራተኞች")}
+              {t("Your next step", "ቀጣይ እርምጃዎ")}
             </div>
 
             <h2 className="mt-4 max-w-2xl text-3xl font-medium leading-tight tracking-tight sm:text-5xl">
               {t(
-                "Better health learning, shared together.",
-                "የተሻለ የጤና እውቀት፣ በጋራ የምንማረው።"
+                "Start with practical health learning.",
+                "ተግባራዊ የጤና ትምህርትን ይጀምሩ።",
               )}
             </h2>
 
             <p className="mt-4 max-w-xl text-sm leading-6 text-[#d4e1d6] sm:text-base">
               {t(
-                "Access free lessons in the web app, download the offline Android app, or use the publisher portal to manage content for your community.",
-                "ትምህርቶችን በነፃ በዌብሳይቱ ያግኙ፣ ከመስመር ውጭ የሚሰራውን የአንድሮይድ መተግበሪያ ያውርዱ፣ ወይም ለአካባቢዎ የሚሆን የጤና ይዘት በአሳታሚ ፖርታል ያስተዳድሩ።"
+                "Explore free lessons or connect with Trinity to learn about available care support.",
+                "ነፃ ትምህርቶችን ይመልከቱ ወይም ስለሚገኘው የጤና ድጋፍ ለማወቅ ከትሪኒቲ ጋር ይገናኙ።",
               )}
             </p>
           </div>
@@ -48,10 +48,10 @@ export function CommunityCta() {
             </Link>
 
             <Link
-              href="/portal"
+              href="/services"
               className="inline-flex items-center gap-2 rounded-full border border-white/30 px-6 py-3.5 text-xs font-bold text-white transition hover:bg-white/10"
             >
-              {t("Client Portal", "የተገልጋይ ፖርታል")}
+              {t("Get Support", "ድጋፍ ያግኙ")}
             </Link>
           </div>
         </div>

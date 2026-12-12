@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Globe, Menu, X, PhoneCall, ShieldCheck } from "lucide-react";
+import { Globe, Menu, X, PhoneCall } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "./Wordmark";
@@ -27,9 +27,7 @@ export function MarketingHeader() {
 
   const navigationItems = [
     { labelEn: "Home", labelAm: "ዋና ገጽ", href: "/" },
-    { labelEn: "Services", labelAm: "አገልግሎቶች", href: "/services" },
-    { labelEn: "Products", labelAm: "ምርቶች", href: "/products" },
-    { labelEn: "Ask Opal AI", labelAm: "ኦፓል AI", href: "/ask-opal" },
+    { labelEn: "Get Support", labelAm: "ድጋፍ ያግኙ", href: "/services" },
     { labelEn: "Learning Hub", labelAm: "የትምህርት ማዕከል", href: "/learn" },
     { labelEn: "Contact", labelAm: "አግኙን", href: "/#contact" },
   ];
@@ -65,8 +63,10 @@ export function MarketingHeader() {
           {navigationItems.map((item) => {
             const isActive =
               (item.href === "/" && pathname === "/") ||
-              (item.href === "/services" && pathname?.startsWith("/services")) ||
-              (item.href === "/products" && pathname?.startsWith("/products")) ||
+              (item.href === "/services" &&
+                pathname?.startsWith("/services")) ||
+              (item.href === "/products" &&
+                pathname?.startsWith("/products")) ||
               (item.href === "/learn" && pathname?.startsWith("/learn")) ||
               (item.href === "/ask-opal" && pathname === "/ask-opal") ||
               (item.href === "/#contact" && pathname === "/#contact");
@@ -140,13 +140,12 @@ export function MarketingHeader() {
           {/* Client Profile Tab (Signed In: Avatar + Options Modal / Signed Out: Sign In Tab) */}
           <ClientProfileMenu />
 
-          {/* Primary Call to Action: Book Consultation */}
+          {/* Primary Call to Action: Explore lessons */}
           <Link
-            href="/portal/consultations/new"
+            href="/learn"
             className="hidden items-center gap-1.5 rounded-full bg-[#1c573e] px-4 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-[#154631] active:scale-95 sm:inline-flex"
           >
-            <ShieldCheck size={13} />
-            <span>{t("Book Consultation", "የባለሙያ ቀጠሮ")}</span>
+            <span>{t("Explore Lessons", "ትምህርቶችን ይመልከቱ")}</span>
           </Link>
 
           {/* Mobile Menu Hamburger */}
@@ -181,11 +180,11 @@ export function MarketingHeader() {
 
             <div className="mt-3 flex flex-col gap-2.5 border-t border-[#183b2d]/10 pt-4">
               <Link
-                href="/portal/consultations/new"
+                href="/learn"
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-full bg-[#1c573e] px-4 py-2.5 text-center text-xs font-bold text-white shadow-xs"
               >
-                {t("Book Online Consultation", "የባለሙያ ቀጠሮ ይያዙ")}
+                {t("Explore Free Lessons", "ትምህርቶችን ይጀምሩ")}
               </Link>
 
               <a
@@ -202,7 +201,10 @@ export function MarketingHeader() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="hover:text-[#1c573e]"
                 >
-                  {t("Client Portal & Consultations →", "የተገልጋዮች ፖርታል እና ቀጠሮዎች →")}
+                  {t(
+                    "Client Portal & Consultations →",
+                    "የተገልጋዮች ፖርታል እና ቀጠሮዎች →",
+                  )}
                 </Link>
               </div>
             </div>
