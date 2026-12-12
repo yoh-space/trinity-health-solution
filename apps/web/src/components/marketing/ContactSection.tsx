@@ -27,8 +27,12 @@ export function ContactSection() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !contact) return;
-    const subject = encodeURIComponent(`Trinity Health Contact: ${topic} - ${name}`);
-    const body = encodeURIComponent(`Name: ${name}\nContact: ${contact}\nTopic: ${topic}\n\nNote:\n${note}`);
+    const subject = encodeURIComponent(
+      `Trinity Health Contact: ${topic} - ${name}`,
+    );
+    const body = encodeURIComponent(
+      `Name: ${name}\nContact: ${contact}\nTopic: ${topic}\n\nNote:\n${note}`,
+    );
     window.location.href = `mailto:support@trinityhealth.et?subject=${subject}&body=${body}`;
     setSubmitted(true);
   };
@@ -37,8 +41,8 @@ export function ContactSection() {
     {
       id: "hotline",
       icon: PhoneCall,
-      titleEn: "Customer Support & Lactation Line",
-      titleAm: "የደንበኞች ድጋፍ እና የጡት ማጥባት ስልክ መስመር",
+      titleEn: "Call our care team",
+      titleAm: "ለጤና ቡድናችን ይደውሉ",
       value: "+251 98 872 0194",
       actionTextEn: "Call Direct Now",
       actionTextAm: "አሁን ይደውሉ",
@@ -51,8 +55,8 @@ export function ContactSection() {
     {
       id: "emergency",
       icon: ShieldAlert,
-      titleEn: "National Health & Emergency Hotline",
-      titleAm: "ብሔራዊ የጤና እና የድንገተኛ አደጋ ስልክ",
+      titleEn: "National health hotline",
+      titleAm: "ብሔራዊ የጤና ስልክ",
       value: "Dial 952",
       actionTextEn: "Call 952 (Toll-Free)",
       actionTextAm: "952 ይደውሉ (ነፃ)",
@@ -65,8 +69,8 @@ export function ContactSection() {
     {
       id: "telegram",
       icon: MessageSquare,
-      titleEn: "Telegram Mothers & Caregivers Community",
-      titleAm: "የቴሌግራም የእናቶችና ተንከባካቢዎች ማህበረሰብ",
+      titleEn: "Join us on Telegram",
+      titleAm: "በቴሌግራም ይቀላቀሉን",
       value: "@Trinity_health_solution",
       actionTextEn: "Join Telegram Channel",
       actionTextAm: "ቴሌግራም ቻናሉን ይቀላቀሉ",
@@ -79,8 +83,8 @@ export function ContactSection() {
     {
       id: "consultation",
       icon: Heart,
-      titleEn: "Online Care Consultation Portal",
-      titleAm: "የኦንላይን የጤና ቡድን ምክክር ፖርታል",
+      titleEn: "Request a consultation",
+      titleAm: "የምክክር ቀጠሮ ይጠይቁ",
       value: "Trinity Client Portal",
       actionTextEn: "Book Consultation",
       actionTextAm: "ቀጠሮ ይያዙ",
@@ -99,20 +103,17 @@ export function ContactSection() {
         <div className="mx-auto max-w-3xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#cbd8c6] bg-[#f4f7f2] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#1c573e]">
             <PhoneCall size={14} className="text-[#1c573e]" />
-            <span>{t("Contact & Care Access", "አግኙን እና ድጋፍ")}</span>
+            <span>{t("Get in touch", "ያግኙን")}</span>
           </div>
 
           <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#163826] sm:text-4xl lg:text-5xl">
-            {t(
-              "We Are Here for Every Mother, Child, and Family",
-              "ለእያንዳንዱ እናት፣ ህፃን እና ቤተሰብ ሁሌም ቅርብ ነን"
-            )}
+            {t("How can we help?", "እንዴት ልንረዳዎ እንችላለን?")}
           </h2>
 
           <p className="mt-4 text-sm leading-relaxed text-[#596d60] sm:text-base sm:leading-7">
             {t(
-              "Have questions about breastfeeding, child nutrition, or our digital health tools? Reach our support desk directly, join thousands in our Telegram community, or request a consultation.",
-              "ስለ ጡት ማጥባት፣ ስለ ህፃናት አመጋገብ ወይም ስለ ጤና መተግበሪያዎቻችን ማንኛውም ጥያቄ ካለዎት በቀጥታ ይደውሉልን፣ የቴሌግራም ማህበረሰባችንን ይቀላቀሉ ወይም የባለሙያ ምክክር ይጠይቁ።"
+              "Call our team, join the Telegram community, or ask for a consultation.",
+              "ለቡድናችን ይደውሉ፣ የቴሌግራም ማህበረሰቡን ይቀላቀሉ ወይም የምክክር ቀጠሮ ይጠይቁ።",
             )}
           </p>
         </div>
@@ -198,27 +199,30 @@ export function ContactSection() {
           <div className="space-y-5">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-[#1c573e]">
-                {t("Headquarters & Operation", "ዋና መሥሪያ ቤትና ማዕከል")}
+                {t("Our office", "ዋና መሥሪያ ቤትና ማዕከል")}
               </span>
               <h3 className="mt-2 text-2xl font-bold text-[#163826]">
                 {t(
                   "Trinity Health Solution — Bahir Dar, Ethiopia",
-                  "ትሪኒቲ ሄልዝ ሶሉሽን — ባህር ዳር፣ ኢትዮጵያ"
+                  "ትሪኒቲ ሄልዝ ሶሉሽን — ባህር ዳር፣ ኢትዮጵያ",
                 )}
               </h3>
             </div>
 
             <p className="text-xs leading-relaxed text-[#596d60] sm:text-sm">
               {t(
-                "Dedicated to expanding maternal, child, and public health education across Ethiopian communities. Serving families, care centers, and humanitarian teams nationwide.",
-                "የእናቶች፣ ህፃናትና የህዝብ ጤና ትምህርትን ለመላው ኢትዮጵያውያን ተደራሽ የማድረግ ተልዕኮ። በመላ ሀገሪቱ ለሚገኙ እናቶች፣ ህፃናት እና የጤና ሰራተኞች አገልግሎት እንሰጣለን።"
+                "Our team is based in Bahir Dar and supports families and health workers across Ethiopia.",
+                "የእናቶች፣ ህፃናትና የህዝብ ጤና ትምህርትን ለመላው ኢትዮጵያውያን ተደራሽ የማድረግ ተልዕኮ። በመላ ሀገሪቱ ለሚገኙ እናቶች፣ ህፃናት እና የጤና ሰራተኞች አገልግሎት እንሰጣለን።",
               )}
             </p>
 
             <div className="space-y-3 pt-2 text-xs sm:text-sm text-[#465e4f]">
               <div className="flex items-center gap-3">
                 <MapPin size={16} className="text-[#1c573e] shrink-0" />
-                <span>Bahir Dar, Ethiopia — Papyrus Building, 9th Floor (ባህር ዳር፣ ኢትዮጵያ — ፓፒረስ ህንፃ፣ 9ኛ ፎቅ)</span>
+                <span>
+                  Bahir Dar, Ethiopia — Papyrus Building, 9th Floor (ባህር ዳር፣
+                  ኢትዮጵያ — ፓፒረስ ህንፃ፣ 9ኛ ፎቅ)
+                </span>
               </div>
               <div className="flex items-center gap-3">
                 <Mail size={16} className="text-[#1c573e] shrink-0" />
@@ -239,7 +243,7 @@ export function ContactSection() {
           {/* Quick Message Box */}
           <div className="rounded-2xl border border-[#d6e2d6] bg-white p-6 shadow-xs">
             <h4 className="text-base font-bold text-[#163826] mb-3">
-              {t("Send a Direct Inquiry", "ቀጥተኛ መልዕክት ይላኩልን")}
+              {t("Send us a message", "ቀጥተኛ መልዕክት ይላኩልን")}
             </h4>
 
             {submitted ? (
@@ -247,13 +251,13 @@ export function ContactSection() {
                 <CheckCircle2 size={26} className="mx-auto text-[#1c573e]" />
                 <p className="text-sm font-bold text-[#1c573e]">
                   {language === "am"
-                    ? "መልዕክትዎ ተልኳል! በቅርቡ ምላሽ እንሰጣለን።"
-                    : "Message client opened! Thank you."}
+                    ? "መልዕክቱን ለመላክ የኢሜይል መተግበሪያዎ ይከፈታል። እናመሰግናለን።"
+                    : "Your email app should open with your message. Thank you."}
                 </p>
                 <p className="text-xs text-[#556e5c]">
                   {language === "am"
-                    ? "ለአስቸኳይ ጉዳይ እባክዎ በስልክ መስመራችን +251 98 872 0194 ይደውሉ።"
-                    : "For urgent inquiries, call our direct line +251 98 872 0194."}
+                    ? "የኢሜይል መተግበሪያዎ ካልተከፈተ፣ +251 98 872 0194 ላይ ይደውሉ።"
+                    : "If your email app did not open, call us at +251 98 872 0194."}
                 </p>
               </div>
             ) : (
@@ -274,7 +278,9 @@ export function ContactSection() {
 
                 <div>
                   <label className="block text-[#475d4f] font-medium mb-1">
-                    {language === "am" ? "ስልክ ቁጥር ወይም ኢሜይል *" : "Phone or Email *"}
+                    {language === "am"
+                      ? "ስልክ ቁጥር ወይም ኢሜይል *"
+                      : "Phone or Email *"}
                   </label>
                   <input
                     type="text"
@@ -296,13 +302,19 @@ export function ContactSection() {
                     className="w-full rounded-xl border border-[#cbd8cb] bg-white px-3 py-2 text-[#1c3a27] focus:outline-hidden focus:ring-2 focus:ring-[#1c573e]"
                   >
                     <option value="lactation">
-                      {language === "am" ? "የጡት ማጥባት ወይም የእናቶች ጤና ጥያቄ" : "Lactation or Maternal Care"}
+                      {language === "am"
+                        ? "የጡት ማጥባት ወይም የእናቶች ጤና ጥያቄ"
+                        : "Lactation or Maternal Care"}
                     </option>
                     <option value="nutrition">
-                      {language === "am" ? "የህፃናት አመጋገብ ወይም የጓዳ አዘገጃጀት" : "Child Nutrition or Pantry Recipes"}
+                      {language === "am"
+                        ? "የህፃናት አመጋገብ ወይም የጓዳ አዘገጃጀት"
+                        : "Child Nutrition or Pantry Recipes"}
                     </option>
                     <option value="opal">
-                      {language === "am" ? "ኦፓል (Ask Opal AI) አስተያየት" : "Ask Opal AI Support / Feedback"}
+                      {language === "am"
+                        ? "ስለ ኦፓል ጥያቄ ወይም አስተያየት"
+                        : "Help with Opal"}
                     </option>
                     <option value="general">
                       {language === "am" ? "አጠቃላይ ጥያቄ" : "General Inquiry"}

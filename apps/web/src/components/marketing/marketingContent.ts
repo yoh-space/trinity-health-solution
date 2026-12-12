@@ -310,13 +310,13 @@ export const audiencePathways: AudiencePathway[] = [
     titleEn: "Learn about health",
     titleAm: "ስለ ጤና ይማሩ",
     descriptionEn:
-      "Explore practical health and nutrition lessons for mothers, children, and families.",
+      "Quick, free reads on pregnancy, child feeding, and family health.",
     descriptionAm:
       "ለእናቶች፣ ለህፃናትና ለቤተሰቦች የተዘጋጁ ተግባራዊ የጤናና የአመጋገብ ትምህርቶችን ይመልከቱ።",
     pointsEn: [
-      "Free lessons in Amharic and English",
-      "Pregnancy, infant feeding, and family health",
-      "Short reads designed for everyday use",
+      "Available in Amharic and English",
+      "About three minutes each",
+      "Easy to read and use",
     ],
     pointsAm: [
       "በአማርኛና በእንግሊዝኛ የቀረቡ ነፃ ትምህርቶች",
@@ -335,14 +335,13 @@ export const audiencePathways: AudiencePathway[] = [
     badgeAm: "ድጋፍ",
     titleEn: "Find care or support",
     titleAm: "የጤና ድጋፍ ያግኙ",
-    descriptionEn:
-      "See available maternal and child health services and find a clear way to request support.",
+    descriptionEn: "See how to reach our team or ask for a consultation.",
     descriptionAm:
       "የሚገኙ የእናቶችና የህፃናት ጤና አገልግሎቶችን ይመልከቱ እና ድጋፍ ለመጠየቅ ያመቻችዎትን መንገድ ይምረጡ።",
     pointsEn: [
-      "Review available services",
-      "Request a consultation",
-      "Call the support team",
+      "Browse care options",
+      "Ask for a consultation",
+      "Contact our team",
     ],
     pointsAm: ["የሚገኙ አገልግሎቶችን ይመልከቱ", "የምክክር ቀጠሮ ይጠይቁ", "የድጋፍ ቡድኑን በስልክ ያነጋግሩ"],
     ctaLabelEn: "View Services",
@@ -358,13 +357,13 @@ export const audiencePathways: AudiencePathway[] = [
     titleEn: "Explore nutrition guidance",
     titleAm: "የአመጋገብ መመሪያዎችን ይመልከቱ",
     descriptionEn:
-      "Find practical guidance on maternal nutrition, child feeding, and familiar local foods.",
+      "Get simple meal ideas using foods you know and can find locally.",
     descriptionAm:
       "ስለ እናቶች አመጋገብ፣ የህፃናት አመጋገብና በአካባቢ ስለሚገኙ ምግቦች ተግባራዊ መመሪያዎችን ያግኙ።",
     pointsEn: [
-      "Pregnancy and maternal nutrition",
-      "Infant and child feeding",
-      "Ideas using familiar local foods",
+      "Ideas for pregnancy and family meals",
+      "Food for babies and young children",
+      "Use familiar local ingredients",
     ],
     pointsAm: [
       "የእርግዝናና የእናቶች አመጋገብ",

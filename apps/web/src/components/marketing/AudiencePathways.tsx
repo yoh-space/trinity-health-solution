@@ -12,15 +12,15 @@ export function AudiencePathways() {
     <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-12">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a7550]">
-          {t("Choose a starting point", "የሚመችዎትን መንገድ ይምረጡ")}
+          {t("Find what you need", "የሚፈልጉትን ያግኙ")}
         </p>
         <h2 className="mt-3 text-3xl font-medium tracking-tight text-[#193b2d] sm:text-5xl">
-          {t("What would you like help with today?", "ዛሬ በምን ጉዳይ እገዛ ይፈልጋሉ?")}
+          {t("Where would you like to start?", "ከየት መጀመር ይፈልጋሉ?")}
         </h2>
         <p className="mt-4 text-sm leading-6 text-[#627367] sm:text-base">
           {t(
-            "Start with free learning, explore available care services, or find practical nutrition guidance.",
-            "ነፃ ትምህርቶችን ይጀምሩ፣ የጤና አገልግሎቶችን ይመልከቱ ወይም ተግባራዊ የአመጋገብ መመሪያ ያግኙ።",
+            "Choose a quick read, find support, or get ideas for meals with familiar foods.",
+            "አጭር ትምህርት ይምረጡ፣ ድጋፍ ያግኙ ወይም በለመዷቸው ምግቦች የምግብ ሀሳቦችን ይመልከቱ።",
           )}
         </p>
       </div>

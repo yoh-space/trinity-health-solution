@@ -52,7 +52,7 @@ export function MarketingFooter() {
               </li>
               <li>
                 <Link href="/ask-opal" className="hover:text-[#1c573e]">
-                  {t("Ask Opal AI Assistant", "ኦፓል የጤና ረዳት")}
+                  {t("Ask Opal", "ኦፓል የጤና ረዳት")}
                 </Link>
               </li>
               <li>
@@ -92,12 +92,12 @@ export function MarketingFooter() {
                   href="/portal/consultations/new"
                   className="hover:text-[#1c573e]"
                 >
-                  {t("Book Care Consultation", "የባለሙያ ቀጠሮ ይያዙ")}
+                  {t("Request an appointment", "የባለሙያ ቀጠሮ ይያዙ")}
                 </Link>
               </li>
               <li>
                 <Link href="/portal" className="hover:text-[#1c573e]">
-                  {t("Client Portal", "የተገልጋዮች ፖርታል")}
+                  {t("My account", "የእኔ መለያ")}
                 </Link>
               </li>
             </ul>
@@ -146,12 +146,12 @@ export function MarketingFooter() {
           </div>
         </div>
         <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-[#183b2d]/10 pt-5 text-[11px] text-[#718075]">
-          <span>{t("Staff access", "የሰራተኞች መግቢያ")}</span>
+          <span>{t("Team access", "የሰራተኞች መግቢያ")}</span>
           <Link href="/staff" className="hover:text-[#1c573e]">
-            {t("Staff portal", "የሰራተኞች ፖርታል")}
+            {t("Staff sign-in", "የሰራተኞች መግቢያ")}
           </Link>
           <Link href="/admin" className="hover:text-[#1c573e]">
-            {t("Administration", "የአስተዳደር ፖርታል")}
+            {t("Admin sign-in", "የአስተዳደር መግቢያ")}
           </Link>
         </div>
       </div>

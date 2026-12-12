@@ -40,17 +40,17 @@ export function ServicesSection() {
       id: "lactation-support",
       badgeEn: "Maternal Health",
       badgeAm: "የእናቶች ጤና",
-      titleEn: "Lactation & Postpartum Recovery Support",
-      titleAm: "የጡት ማጥባት እና የአራስ እናቶች እንክብካቤ",
+      titleEn: "Breastfeeding and recovery after birth",
+      titleAm: "ጡት ማጥባትና ከወሊድ በኋላ እንክብካቤ",
       descriptionEn:
-        "Practical guidance for new and expecting mothers: mastering latching, sustaining milk supply, maternal hydration, and emergency infant feeding practices when water or privacy is limited.",
+        "Friendly, practical help with breastfeeding, caring for yourself after birth, and feeding your baby safely when circumstances are difficult.",
       descriptionAm:
         "ለአዲስ እናቶች የተዘጋጀ ተግባራዊ ድጋፍ፡ የጡት ማጥባት አያያዝ፣ የወተት መጠንን ማሳደግ፣ የእናቶች ፈሳሽና አመጋገብ፣ እንዲሁም በአስቸጋሪ ሁኔታዎች ውስጥ ደህንነቱ የተጠበቀ የጡት ማጥባት መመሪያ።",
       featuresEn: [
-        "Breastfeeding in emergencies & limited-water settings",
-        "Overcoming sore nipples, engorgement, & latching difficulties",
-        "Maternal nutrition & fluid balance during lactation",
-        "Clinical warning signs for postpartum care",
+        "Breastfeeding when water or supplies are limited",
+        "Help with soreness, milk supply, and positioning your baby",
+        "Food and fluids for breastfeeding mothers",
+        "When to seek medical help after birth",
       ],
       featuresAm: [
         "በአስቸኳይ ጊዜ እና ውሃ በሌለበት አካባቢ ደህንነቱ የተጠበቀ ጡት ማጥባት",
@@ -69,17 +69,17 @@ export function ServicesSection() {
       id: "infant-nutrition",
       badgeEn: "Child Nutrition",
       badgeAm: "የህፃናት አመጋገብ",
-      titleEn: "Infant Feeding & Local Pantry Explorer",
-      titleAm: "የህፃናት ተጨማሪ ምግብ እና የጓዳ አዘገጃጀት",
+      titleEn: "Feeding young children with local foods",
+      titleAm: "ለህፃናት ከአካባቢ ምግቦች ማዘጋጀት",
       descriptionEn:
-        "Culturally rooted complementary feeding plans using affordable Ethiopian pantry staples (teff, barley, lentils, egg). Step-by-step guidance on age-appropriate textures and safe food preparation.",
+        "Simple meal ideas with affordable local foods such as teff, barley, lentils, and eggs, plus guidance on what textures suit each age and how to prepare food safely.",
       descriptionAm:
         "በቀላሉ በጓዳ በሚገኙ የሀገር ውስጥ ምግቦች (ጤፍ፣ ገብስ፣ ምስር፣ እንቁላል) የተዘጋጁ የህፃናት ተጨማሪ ምግቦች። እንደ እድሜያቸው የሚመጥን የምግብ ልስላሴ እና የንጽህና አጠባበቅ መመሪያ።",
       featuresEn: [
-        "Complementary feeding milestones (6 to 24+ months)",
-        "Recipe generator matching what's currently in your kitchen",
-        "Micronutrient diversification & anemia prevention",
-        "Clean drinking water household disinfection",
+        "Foods for babies and children from 6 to 24 months",
+        "Meal ideas based on what you have at home",
+        "Ways to add variety and help prevent anemia",
+        "How to make drinking water safer at home",
       ],
       featuresAm: [
         "ለእያንዳንዱ እድሜ (ከ6 እስከ 24+ ወራት) የሚመጥን ምግብ",
@@ -96,25 +96,25 @@ export function ServicesSection() {
     },
     {
       id: "opal-assistant",
-      badgeEn: "24/7 AI Companion",
-      badgeAm: "የ24/7 AI ረዳት",
-      titleEn: "Ask Opal: Maternal & Child AI Guide",
-      titleAm: "ኦፓል (Ask Opal)፡ የእናቶችና ህፃናት AI ረዳት",
+      badgeEn: "Health questions",
+      badgeAm: "የጤና ጥያቄዎች",
+      titleEn: "Ask Opal about health",
+      titleAm: "ኦፓልን ስለ ጤና ይጠይቁ",
       descriptionEn:
-        "Grounded in Ethiopian National Antenatal Care, Preconception, and Infant Feeding in Emergencies Guidelines. Gives structured, warm, and evidence-backed answers in Amharic and English.",
+        "Ask about pregnancy, breastfeeding, or caring for children. Opal shares helpful information in Amharic and English and can point you toward care when needed.",
       descriptionAm:
-        "በኢትዮጵያ ብሄራዊ የቅድመ ወሊድ፣ የቅድመ እርግዝና እና የድንገተኛ ህፃናት አመጋገብ መመሪያዎች ላይ የተመሰረተ። በማንኛውም ሰዓት በአማርኛ እና በእንግሊዝኛ አስተማማኝ ትምህርታዊ ምላሾችን ይሰጣል።",
+        "ስለ እርግዝና፣ ጡት ማጥባትና ህፃናትን ስለ መንከባከብ ይጠይቁ። ኦፓል በአማርኛና በእንግሊዝኛ መረጃ ይሰጣል፤ አስፈላጊ ሲሆንም የጤና ድጋፍ የሚያገኙበትን መንገድ ያሳያል።",
       featuresEn: [
-        "Instant answers with bold titles, bullets, & practical steps",
-        "Red-flag detection with emergency referral safety",
-        "Personalized maternal & child profile context option",
-        "Direct connection to care-team consultations",
+        "Quick answers in clear, everyday language",
+        "Guidance on when to seek urgent care",
+        "Answers in Amharic and English",
+        "Ways to contact a care team",
       ],
       featuresAm: [
-        "በአርዕስትና በነጥቦች የተደራጁ ግልጽ እና ተግባራዊ ምላሾች",
-        "አስቸኳይ ምልክቶችን ለይቶ ወደ ህክምና ባለሙያ የማመልከት ጥበቃ",
-        "የግል መረጃን በምስጢር የጠበቀ የእናቶችና ህፃናት መገለጫ",
-        "ከጤና ባለሙያዎች የምክክር አገልግሎት ጋር የቀጥታ ትስስር",
+        "ግልጽና ተግባራዊ መልሶች",
+        "አስቸኳይ የጤና እርዳታ መቼ እንደሚያስፈልግ ያሳያል",
+        "በአማርኛና በእንግሊዝኛ መልሶች",
+        "ከጤና ባለሙያ ጋር የሚገናኙበትን መንገድ ያሳያል",
       ],
       ctaLabelEn: "Ask Opal Now",
       ctaLabelAm: "ኦፓልን አሁን ይጠይቁ",
@@ -125,25 +125,25 @@ export function ServicesSection() {
     },
     {
       id: "care-consultations",
-      badgeEn: "Clinical & Community",
+      badgeEn: "Personal support",
       badgeAm: "የባለሙያ ድጋፍ",
-      titleEn: "Care Consultations & Outreach Support",
-      titleAm: "የጤና ባለሙያ የምክክር አገልግሎትና ክትትል",
+      titleEn: "Talk with a care team",
+      titleAm: "ከጤና ባለሙያ ጋር ይነጋገሩ",
       descriptionEn:
-        "Direct access to Trinity's maternal care team and community health counselors. Submit consultation inquiries, schedule triage follow-ups, or reach our direct phone support line.",
+        "Talk with Trinity’s care team or local health workers. Ask for a consultation or call us directly.",
       descriptionAm:
         "ከትሪኒቲ የእናቶች ጤና ቡድን እና ከማህበረሰብ ጤና አማካሪዎች ጋር የቀጥታ ግንኙነት። የምክክር ጥያቄዎችን ያስገቡ፣ የክትትል ቀጠሮ ይያዙ ወይም በስልክ መስመራችን በቀጥታ ይደውሉ።",
       featuresEn: [
-        "Dedicated customer support line (+251 98 872 0194)",
-        "Secure client consultation portal with privacy safeguards",
-        "Community Health Worker outreach and mobile APK tool",
-        "Ethiopian National Health Helpline (952) emergency integration",
+        "Call our support team",
+        "Ask for a consultation",
+        "Get help from community health workers",
+        "Call Ethiopia’s health hotline on 952",
       ],
       featuresAm: [
-        "የቀጥታ የደንበኞች ድጋፍ የስልክ መስመር (+251 98 872 0194)",
-        "የግል መረጃ ሚስጥርን የጠበቀ የደንበኞች ፖርታል እና የቀጠሮ ስርዓት",
-        "የማህበረሰብ ጤና ሰራተኞች የመስክ መሳሪያ (Offline Android APK)",
-        "የብሔራዊ ጤና ድንገተኛ የስልክ መስመር (952) ቅንጅት",
+        "ለድጋፍ ቡድናችን ይደውሉ",
+        "የምክክር ቀጠሮ ይጠይቁ",
+        "ከማህበረሰብ ጤና ሰራተኞች ድጋፍ ያግኙ",
+        "የኢትዮጵያ የጤና ስልክ መስመር 952 ላይ ይደውሉ",
       ],
       ctaLabelEn: "Book Consultation",
       ctaLabelAm: "የባለሙያ ቀጠሮ ይያዙ",
@@ -184,14 +184,11 @@ export function ServicesSection() {
         <div className="mx-auto max-w-3xl text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#cbd8c6] bg-[#f4f7f2] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#1c573e]">
             <ShieldCheck size={14} className="text-[#1c573e]" />
-            <span>{t("What We Provide", "አገልግሎቶቻችን")}</span>
+            <span>{t("How We Can Help", "እንዴት ልንረዳዎ እንችላለን")}</span>
           </div>
 
           <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#163826] sm:text-4xl lg:text-5xl">
-            {t(
-              "Comprehensive Maternal & Child Health Care Solutions",
-              "የተሟላ የእናቶች እና የህፃናት ጤና እንክብካቤ መፍትሄዎች",
-            )}
+            {t("Support for mothers and children", "ለእናቶችና ለህፃናት ድጋፍ")}
           </h2>
 
           <div className="mt-5">
@@ -199,12 +196,7 @@ export function ServicesSection() {
               href="/services"
               className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1c573e] hover:underline underline-offset-4"
             >
-              <span>
-                {t(
-                  "Explore Detailed Clinical Services & Guidelines →",
-                  "ዝርዝር ክሊኒካል አገልግሎቶችንና መመሪያዎችን ይመልከቱ →",
-                )}
-              </span>
+              <span>{t("See all services →", "ሁሉንም አገልግሎቶች ይመልከቱ →")}</span>
             </Link>
           </div>
         </div>
