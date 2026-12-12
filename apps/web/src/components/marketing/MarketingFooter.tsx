@@ -9,7 +9,7 @@ export function MarketingFooter() {
   const { language, toggleLanguage, t } = useMarketingLanguage();
 
   return (
-    <footer className="border-t border-[#183b2d]/10 bg-[#f4f6ef] text-[#475b4e]">
+    <footer className="border-t border-[#183b2d]/10 bg-marketing-canvas text-[#475b4e]">
       <div className="mx-auto max-w-7xl px-5 pt-16 pb-12 sm:px-8 sm:pt-20 sm:pb-16 lg:px-12">
         <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
           {/* Col 1: Wordmark & Mission */}
