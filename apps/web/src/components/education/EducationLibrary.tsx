@@ -4,7 +4,13 @@ import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Bookmark, BookmarkCheck, Clock, Search, ShieldCheck } from "lucide-react";
+import {
+  Bookmark,
+  BookmarkCheck,
+  Clock,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import {
   displaySummary,
   displayTitle,
@@ -12,6 +18,38 @@ import {
   type EducationItem,
 } from "@/lib/education";
 import { useMarketingLanguage } from "@/components/marketing/MarketingLanguageContext";
+
+function getFallbackCoverImage(item: EducationItem) {
+  const topic = `${item.category} ${item.title}`.toLocaleLowerCase();
+
+  if (topic.includes("pregnan")) {
+    return "/images/pregnancy-plate.jpg";
+  }
+  if (
+    topic.includes("breastfeeding") ||
+    topic.includes("maternal") ||
+    topic.includes("postpartum")
+  ) {
+    return "/images/maternal-care-hero.png";
+  }
+  if (
+    topic.includes("child") ||
+    topic.includes("infant") ||
+    topic.includes("baby") ||
+    topic.includes("feeding")
+  ) {
+    return "/images/child-feeding.jpg";
+  }
+  if (
+    topic.includes("food") ||
+    topic.includes("water") ||
+    topic.includes("hygiene") ||
+    topic.includes("safety")
+  ) {
+    return "/images/kitchen-meal.jpg";
+  }
+  return "/images/health-worker-consultation.jpg";
+}
 
 export function EducationLibrary() {
   const remote = useQuery(anyApi.education.listPublished) as
@@ -69,9 +107,7 @@ export function EducationLibrary() {
                 </span>
               </div>
               <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-[#163826] sm:text-5xl">
-                {language === "am"
-                  ? "የትምህርት ቤተ-መጽሐፍት"
-                  : "Learning Library"}
+                {language === "am" ? "የትምህርት ቤተ-መጽሐፍት" : "Learning Library"}
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-[#5a6e60] sm:text-base">
                 {language === "am"
@@ -148,15 +184,23 @@ export function EducationLibrary() {
               key={item._id}
               className="flex min-h-[340px] flex-col overflow-hidden rounded-2xl border border-[#dce6dc] bg-white shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
             >
-              {item.coverImageUrl ? (
-                <div className="aspect-16/9 w-full overflow-hidden bg-[#eef3ee]">
-                  <img
-                    src={item.coverImageUrl}
-                    alt={item.title}
-                    className="h-full w-full object-cover transition duration-300 hover:scale-102"
-                  />
-                </div>
-              ) : null}
+              <div className="aspect-video w-full overflow-hidden bg-[#eef3ee]">
+                <img
+                  src={item.coverImageUrl || getFallbackCoverImage(item)}
+                  alt={displayTitle(item, language)}
+                  loading="lazy"
+                  onError={(event) => {
+                    const fallbackImage = getFallbackCoverImage(item);
+                    const fallbackUrl = `${window.location.origin}${fallbackImage}`;
+                    if (event.currentTarget.src !== fallbackUrl) {
+                      event.currentTarget.src = fallbackImage;
+                    } else {
+                      event.currentTarget.style.visibility = "hidden";
+                    }
+                  }}
+                  className="h-full w-full object-cover transition duration-300 hover:scale-102"
+                />
+              </div>
 
               <div className="flex flex-1 flex-col p-6">
                 <div className="flex items-center justify-between gap-3">
@@ -198,7 +242,8 @@ export function EducationLibrary() {
                   <span className="flex items-center gap-1.5 font-medium text-[#7a8d80]">
                     <Clock size={13} className="text-[#1c573e]" />
                     <span>
-                      {item.readMinutes} {language === "am" ? "ደቂቃ" : "min read"}
+                      {item.readMinutes}{" "}
+                      {language === "am" ? "ደቂቃ" : "min read"}
                     </span>
                   </span>
 
