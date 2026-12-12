@@ -28,6 +28,7 @@ export function MarketingHeader() {
   const navigationItems = [
     { labelEn: "Home", labelAm: "ዋና ገጽ", href: "/" },
     { labelEn: "Get Support", labelAm: "ድጋፍ ያግኙ", href: "/services" },
+    { labelEn: "Our Products", labelAm: "ምርቶቻችን", href: "/products" },
     { labelEn: "Learning Hub", labelAm: "የትምህርት ማዕከል", href: "/learn" },
     { labelEn: "Contact", labelAm: "አግኙን", href: "/#contact" },
   ];
