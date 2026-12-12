@@ -7,7 +7,6 @@ import { Globe, PhoneCall, MessageSquare } from "lucide-react";
 
 export function MarketingFooter() {
   const { language, toggleLanguage, t } = useMarketingLanguage();
-  const brandName = "Trinity Health Solution";
 
   return (
     <footer className="border-t border-[#183b2d]/10 bg-[#f4f6ef] text-[#475b4e]">
@@ -154,45 +153,6 @@ export function MarketingFooter() {
           <Link href="/admin" className="hover:text-[#1c573e]">
             {t("Administration", "የአስተዳደር ፖርታል")}
           </Link>
-        </div>
-      </div>
-
-      {/* Bottom Banner with CSS Mosaic Grid */}
-      <div className="relative w-full overflow-hidden bg-white dark:bg-[#0a0a0a]">
-        {/* CSS Mosaic Grid Generation */}
-        <div className="absolute inset-0 flex flex-col w-full h-full pointer-events-none select-none">
-          {Array.from({ length: 12 }).map((_, r) => (
-            <div key={r} className="flex-1 flex w-full">
-              {Array.from({ length: 48 }).map((_, c) => {
-                // Deterministic pseudo-randomness for the mosaic pattern
-                const hash = Math.sin(r * 12.9898 + c * 78.233) * 43758.5453;
-                const rand = hash - Math.floor(hash);
-
-                // Gradient mapping: top rows are lighter/transparent, bottom rows are solid cyan/blue
-                const rowFactor = r / 11; // 0 to 1
-
-                // Base opacity combines the random noise with the vertical gradient
-                const opacity = rand * 0.2 + rowFactor * 0.85;
-
-                return (
-                  <div
-                    key={c}
-                    className="flex-1 border-r border-b border-transparent"
-                    style={{
-                      backgroundColor: `rgba(89, 195, 224, ${opacity})`,
-                    }}
-                  />
-                );
-              })}
-            </div>
-          ))}
-        </div>
-
-        {/* Big Text Container */}
-        <div className="relative flex items-center justify-center w-full py-2 md:py-3 px-1 md:px-2 z-10 overflow-hidden">
-          <span className="text-[13vw] md:text-[14vw] font-black text-white/90 dark:text-white/60 mix-blend-overlay tracking-tighter leading-none select-none text-center whitespace-nowrap">
-            {brandName.toUpperCase()}
-          </span>
         </div>
       </div>
     </footer>
