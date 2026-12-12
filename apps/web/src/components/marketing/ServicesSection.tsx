@@ -10,7 +10,6 @@ import {
   MessageCircle,
   Stethoscope,
   CheckCircle2,
-  PhoneCall,
   ShieldCheck,
   Droplets,
 } from "lucide-react";
@@ -172,7 +171,9 @@ export function ServicesSection() {
           ctaHref: s.primaryCtaHref,
           icon: getServiceIcon(s.icon),
           tint: s.accent?.split(" border-")[0] || "bg-[#eef6f0] text-[#1c573e]",
-          border: s.accent?.includes("border-") ? "border-" + s.accent.split("border-")[1] : "border-[#d8e7dc]",
+          border: s.accent?.includes("border-")
+            ? "border-" + s.accent.split("border-")[1]
+            : "border-[#d8e7dc]",
         }))
       : staticServices;
 
@@ -189,23 +190,21 @@ export function ServicesSection() {
           <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#163826] sm:text-4xl lg:text-5xl">
             {t(
               "Comprehensive Maternal & Child Health Care Solutions",
-              "የተሟላ የእናቶች እና የህፃናት ጤና እንክብካቤ መፍትሄዎች"
+              "የተሟላ የእናቶች እና የህፃናት ጤና እንክብካቤ መፍትሄዎች",
             )}
           </h2>
-
-          <p className="mt-4 text-sm leading-relaxed text-[#596d60] sm:text-base sm:leading-7">
-            {t(
-              "Inspired by holistic lactation and maternal platforms like Kuri, Trinity combines digital education, evidence-grounded AI guidance, local nutrition, and clinical consultations into one unified ecosystem for Ethiopian families.",
-              "እንደ ኩሪ (Kuri) ካሉ ዘመናዊ የእናቶች ጤና መድረኮች ልምድ በመነሳት፤ ትሪኒቲ ዲጂታል የጤና ትምህርትን፣ የAI ረዳትን፣ የሀገር በቀል የተመጣጠነ ምግብ አዘገጃጀትን እና የባለሙያ ምክክርን በአንድ አጠቃሎ ለኢትዮጵያውያን ቤተሰቦች ያቀርባል።"
-            )}
-          </p>
 
           <div className="mt-5">
             <Link
               href="/services"
               className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1c573e] hover:underline underline-offset-4"
             >
-              <span>{t("Explore Detailed Clinical Services & Guidelines →", "ዝርዝር ክሊኒካል አገልግሎቶችንና መመሪያዎችን ይመልከቱ →")}</span>
+              <span>
+                {t(
+                  "Explore Detailed Clinical Services & Guidelines →",
+                  "ዝርዝር ክሊኒካል አገልግሎቶችንና መመሪያዎችን ይመልከቱ →",
+                )}
+              </span>
             </Link>
           </div>
         </div>
@@ -280,46 +279,6 @@ export function ServicesSection() {
               </div>
             );
           })}
-        </div>
-
-        {/* Quick Hotline Banner */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[#cfe0d2] bg-gradient-to-r from-[#edf5ee] via-[#f5faf5] to-[#edf5ee] p-5 sm:flex-row sm:px-8">
-          <div className="flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-xl bg-[#1c573e] text-white">
-              <PhoneCall size={18} />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-[#163826]">
-                {t(
-                  "Need Direct Care Support or Lactation Consultation?",
-                  "የቀጥታ የጤና ወይም የጡት ማጥባት ምክር ይፈልጋሉ?"
-                )}
-              </h4>
-              <p className="text-xs text-[#526a5a]">
-                {t(
-                  "Speak directly with Trinity's maternal health care coordinators.",
-                  "ከትሪኒቲ የእናቶች ጤና አስተባባሪዎች ጋር በቀጥታ በስልክ ይነጋገሩ።"
-                )}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <a
-              href="tel:+251988720194"
-              className="inline-flex items-center gap-2 rounded-full bg-[#1c573e] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#14422f]"
-            >
-              <PhoneCall size={13} />
-              <span>+251 98 872 0194</span>
-            </a>
-            <Link
-              href="/portal/consultations/new"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#cbd9cb] bg-white px-4 py-2 text-xs font-bold text-[#1c573e] transition hover:bg-[#f3f8f3]"
-            >
-              <span>{t("Book Online Consultation", "የኦንላይን ቀጠሮ ይያዙ")}</span>
-              <ArrowRight size={13} />
-            </Link>
-          </div>
         </div>
       </div>
     </section>
