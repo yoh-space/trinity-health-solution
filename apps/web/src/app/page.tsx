@@ -8,6 +8,7 @@ import { ContactSection } from "@/components/marketing/ContactSection";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import { MarketingLanguageProvider } from "@/components/marketing/MarketingLanguageContext";
 import { BackToTopButton } from "@/components/common/BackToTopButton";
+import { FloatingOpalChat } from "@/components/chat/FloatingOpalChat";
 import { FloatingTelegramButton } from "@/components/common/FloatingTelegramButton";
 
 export default function Home() {
@@ -26,6 +27,7 @@ export default function Home() {
         <MarketingFooter />
         <BackToTopButton />
         <FloatingTelegramButton />
+        <FloatingOpalChat />
       </div>
     </MarketingLanguageProvider>
   );
