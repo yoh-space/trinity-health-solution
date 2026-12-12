@@ -12,18 +12,15 @@ export function AudiencePathways() {
     <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-12">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a7550]">
-          {t("Built for the Whole Ecosystem", "ለሁሉም የተዘጋጀ መድረክ")}
+          {t("Choose a starting point", "የሚመችዎትን መንገድ ይምረጡ")}
         </p>
         <h2 className="mt-3 text-3xl font-medium tracking-tight text-[#193b2d] sm:text-5xl">
-          {t(
-            "Connecting families, care providers, and partners.",
-            "ቤተሰቦችን፣ የጤና ባለሙያዎችንና አጋሮችን እናገናኛለን።"
-          )}
+          {t("What would you like help with today?", "ዛሬ በምን ጉዳይ እገዛ ይፈልጋሉ?")}
         </h2>
         <p className="mt-4 text-sm leading-6 text-[#627367] sm:text-base">
           {t(
-            "Whether you are looking for guidance for your family, organizing community outreach, or publishing public health curricula, Trinity provides tailored tools.",
-            "ለቤተሰብዎ የጤና እውቀት ቢፈልጉ፣ የማህበረሰብ ጤና ስራዎችን ቢያስተባብሩ ወይም የጤና መመሪያዎችን ቢያትቱ፣ ትሪኒቲ ተስማሚ መሳሪያዎችን ያቀርባል።"
+            "Start with free learning, explore available care services, or find practical nutrition guidance.",
+            "ነፃ ትምህርቶችን ይጀምሩ፣ የጤና አገልግሎቶችን ይመልከቱ ወይም ተግባራዊ የአመጋገብ መመሪያ ያግኙ።",
           )}
         </p>
       </div>
@@ -31,7 +28,8 @@ export function AudiencePathways() {
       <div className="mt-14 grid gap-8 md:grid-cols-3">
         {audiencePathways.map((pathway) => {
           const Icon = pathway.icon;
-          const points = language === "am" ? pathway.pointsAm : pathway.pointsEn;
+          const points =
+            language === "am" ? pathway.pointsAm : pathway.pointsEn;
 
           return (
             <div
@@ -55,14 +53,22 @@ export function AudiencePathways() {
                 </h3>
 
                 <p className="mt-3 text-xs leading-6 text-[#5f7063]">
-                  {language === "am" ? pathway.descriptionAm : pathway.descriptionEn}
+                  {language === "am"
+                    ? pathway.descriptionAm
+                    : pathway.descriptionEn}
                 </p>
 
                 <div className="mt-6 border-t border-[#edf2ea] pt-5">
                   <ul className="flex flex-col gap-2.5">
                     {points.map((pt, i) => (
-                      <li key={i} className="flex items-start gap-2 text-xs text-[#445b4c]">
-                        <Check size={14} className="shrink-0 text-[#287343] mt-0.5" />
+                      <li
+                        key={i}
+                        className="flex items-start gap-2 text-xs text-[#445b4c]"
+                      >
+                        <Check
+                          size={14}
+                          className="shrink-0 text-[#287343] mt-0.5"
+                        />
                         <span>{pt}</span>
                       </li>
                     ))}
@@ -76,7 +82,9 @@ export function AudiencePathways() {
                   className="flex items-center justify-center gap-2 rounded-full bg-[#f4f7f1] py-3 text-xs font-bold text-[#1c573e] transition hover:bg-[#1c573e] hover:text-white"
                 >
                   <span>
-                    {language === "am" ? pathway.ctaLabelAm : pathway.ctaLabelEn}
+                    {language === "am"
+                      ? pathway.ctaLabelAm
+                      : pathway.ctaLabelEn}
                   </span>
                   <ArrowRight size={13} />
                 </Link>

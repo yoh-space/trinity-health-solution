@@ -7,7 +7,6 @@ import {
   Users,
   CheckCircle2,
   Stethoscope,
-  Building2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -136,8 +135,7 @@ export const approachSteps: ApproachStep[] = [
     titleAm: "ለዕለት ተዕለት ኑሮ የተዘጋጀ",
     descriptionEn:
       "Short, approachable 3-minute lessons designed to fit effortlessly into busy Ethiopian household routines.",
-    descriptionAm:
-      "አጫጭርና ግልጽ የሆኑ የ3 ደቂቃ ትምህርቶች፣ በቀላሉ ሊተገበሩ የሚችሉ ተግባራዊ ምክሮች።",
+    descriptionAm: "አጫጭርና ግልጽ የሆኑ የ3 ደቂቃ ትምህርቶች፣ በቀላሉ ሊተገበሩ የሚችሉ ተግባራዊ ምክሮች።",
   },
   {
     number: "02",
@@ -170,21 +168,24 @@ export const commitments: Commitment[] = [
   {
     titleEn: "Offline-Accessible Notes",
     titleAm: "ያለ ኢንተርኔት የሚነበቡ ማስታወሻዎች",
-    descriptionEn: "Read downloaded core health lessons without active mobile data.",
+    descriptionEn:
+      "Read downloaded core health lessons without active mobile data.",
     descriptionAm: "ዋና የጤና ትምህርቶችን ያለ ሞባይል ዳታ በየትኛውም ቦታ ያንብቡ።",
     icon: Smartphone,
   },
   {
     titleEn: "Health Learning Materials",
     titleAm: "የጤና ትምህርታዊ ይዘት",
-    descriptionEn: "Educational notes developed with health educators and referenced standards.",
+    descriptionEn:
+      "Educational notes developed with health educators and referenced standards.",
     descriptionAm: "የጤና መመሪያዎችን ያካተተ ትምህርታዊ ይዘት።",
     icon: BookOpen,
   },
   {
     titleEn: "Women & Community Centered",
     titleAm: "ማህበረሰብ አቀፍ እንክብካቤ",
-    descriptionEn: "Supporting mothers, adolescent girls, and community health counselors.",
+    descriptionEn:
+      "Supporting mothers, adolescent girls, and community health counselors.",
     descriptionAm: "እናቶችን፣ ወጣት ልጃገረዶችንና የማህበረሰብ ጤና አማካሪዎችን ያግዛል።",
     icon: Users,
   },
@@ -209,7 +210,8 @@ export const opalSampleQuestions: OpalSampleQuestion[] = [
     id: "pregnancy",
     categoryEn: "Maternal Health",
     categoryAm: "የእናትነት ጤና",
-    questionEn: "What local affordable Ethiopian foods help prevent anemia during pregnancy?",
+    questionEn:
+      "What local affordable Ethiopian foods help prevent anemia during pregnancy?",
     questionAm: "በእርግዝና ወቅት የደም ማነስን ለመከላከል የሚረዱ በአካባቢ የሚገኙ ምግቦች የትኞቹ ናቸው?",
     answerEn:
       "Teff Injera combined with legumes like lentils (Misir) and dark greens (Gomen/Qosta) provide plant iron. Pair them with vitamin C (tomatoes, oranges, or lemon) to maximize iron absorption, and avoid drinking tea right after meals.",
@@ -223,7 +225,8 @@ export const opalSampleQuestions: OpalSampleQuestion[] = [
     id: "baby",
     categoryEn: "Child Nutrition",
     categoryAm: "የህፃናት አመጋገብ",
-    questionEn: "When and how should I start feeding solid food to my 6-month-old baby?",
+    questionEn:
+      "When and how should I start feeding solid food to my 6-month-old baby?",
     questionAm: "ለ6 ወር ህፃን ተጨማሪ ምግብ መቼና እንዴት መጀመር አለብኝ?",
     answerEn:
       "At 6 months, breastmilk remains essential, but babies need mashed, soft foods. Start with pureed porridge made from roasted cereals (Beso or mixed grain porridge), mashed sweet potato, or well-cooked egg yolk, giving 2-3 small spoonfuls twice a day.",
@@ -240,7 +243,12 @@ export const pantryIngredients: PantryIngredient[] = [
   { id: "misir", nameAm: "ምስር", nameEn: "Lentils", category: "protein" },
   { id: "shiro", nameAm: "ሽሮ", nameEn: "Chickpea Shiro", category: "protein" },
   { id: "egg", nameAm: "እንቁላል", nameEn: "Eggs", category: "protein" },
-  { id: "gomen", nameAm: "ጎመን / ቆስጣ", nameEn: "Greens (Gomen)", category: "vegetable" },
+  {
+    id: "gomen",
+    nameAm: "ጎመን / ቆስጣ",
+    nameEn: "Greens (Gomen)",
+    category: "vegetable",
+  },
   { id: "potato", nameAm: "ድንች", nameEn: "Potatoes", category: "staple" },
   { id: "carrot", nameAm: "ካሮት", nameEn: "Carrots", category: "vegetable" },
 ];
@@ -255,8 +263,10 @@ export const pantryRecipes: PantryRecipe[] = [
       "በብረት (Iron) እና ፋይበር የበለፀገ የተሟላ ምግብ። ቆስጣውን በመጨረሻው ሰዓት በመጨመር ቫይታሚኑ እንዳይጠፋ ያድርጉ።",
     descriptionEn:
       "A powerhouse of plant iron, protein, and dietary fiber. Lightly steam the greens at the end to preserve heat-sensitive nutrients.",
-    nutritionTipAm: "ምግቡን በትንሽ የሎሚ ጭማቂ አጅበው ይመገቡ፤ የብረት ንጥረ ነገር በቀላሉ እንዲዋሃድ ይረዳል።",
-    nutritionTipEn: "Add a squeeze of fresh lemon to double non-heme iron absorption.",
+    nutritionTipAm:
+      "ምግቡን በትንሽ የሎሚ ጭማቂ አጅበው ይመገቡ፤ የብረት ንጥረ ነገር በቀላሉ እንዲዋሃድ ይረዳል።",
+    nutritionTipEn:
+      "Add a squeeze of fresh lemon to double non-heme iron absorption.",
     badgeAm: "ለነፍሰጡር እና ለቤተሰብ",
     badgeEn: "For Pregnancy & Family",
   },
@@ -270,7 +280,8 @@ export const pantryRecipes: PantryRecipe[] = [
     descriptionEn:
       "Gentle on young stomachs, high in Vitamin A from carrots and quality protein/choline from egg yolk.",
     nutritionTipAm: "ለህፃናት ሲዘጋጅ ቅመም ሳያበዙ በደንብ እስኪለሰልስ ድረስ በእጅ ወይም በማንኪያ ያደቁት።",
-    nutritionTipEn: "Mash thoroughly with a fork or clean spoon to achieve a smooth texture for babies.",
+    nutritionTipEn:
+      "Mash thoroughly with a fork or clean spoon to achieve a smooth texture for babies.",
     badgeAm: "ለህፃናት ተጨማሪ ምግብ",
     badgeEn: "Infant Complementary Feeding",
   },
@@ -284,7 +295,8 @@ export const pantryRecipes: PantryRecipe[] = [
     descriptionEn:
       "Traditional chickpea flour rich in energy and protein, paired with greens for essential micronutrients.",
     nutritionTipAm: "በቂ ውሃ በመጠጣት እና አትክልቶችን በማካተት የተመጣጠነ ያድርጉት።",
-    nutritionTipEn: "Always pair shiro with fresh vegetables for a complete nutritional profile.",
+    nutritionTipEn:
+      "Always pair shiro with fresh vegetables for a complete nutritional profile.",
     badgeAm: "ቀላል የዕለት ተዕለት ምግብ",
     badgeEn: "Quick Family Staple",
   },
@@ -292,24 +304,24 @@ export const pantryRecipes: PantryRecipe[] = [
 
 export const audiencePathways: AudiencePathway[] = [
   {
-    id: "families",
-    badgeEn: "Everyday Community",
-    badgeAm: "ለእያንዳንዱ ቤተሰብ",
-    titleEn: "For Mothers & Families",
-    titleAm: "ለእናቶችና ለቤተሰቦች",
+    id: "learn",
+    badgeEn: "Start here",
+    badgeAm: "ከዚህ ይጀምሩ",
+    titleEn: "Learn about health",
+    titleAm: "ስለ ጤና ይማሩ",
     descriptionEn:
-      "Free health knowledge right in your pocket. No confusing medical jargon—just bite-sized, culturally tailored guidance.",
+      "Explore practical health and nutrition lessons for mothers, children, and families.",
     descriptionAm:
-      "ያለ ክፍያ በቀላሉ የሚገኝ የጤና እውቀት በእጅዎ ስልክ። የተወሳሰበ የህክምና ቋንቋ የሌለው፣ ለዕለት ተዕለት ተግባራዊ የሚሆን።",
+      "ለእናቶች፣ ለህፃናትና ለቤተሰቦች የተዘጋጁ ተግባራዊ የጤናና የአመጋገብ ትምህርቶችን ይመልከቱ።",
     pointsEn: [
-      "Bilingual in Amharic & English",
-      "Offline-accessible reading for core lessons",
-      "Ask Opal AI assistant for guidance anytime",
+      "Free lessons in Amharic and English",
+      "Pregnancy, infant feeding, and family health",
+      "Short reads designed for everyday use",
     ],
     pointsAm: [
-      "በአማርኛ እና በእንግሊዝኛ የተዘጋጀ",
-      "ዋና ትምህርቶችን ያለ ኢንተርኔት ማንበብ የሚያስችል",
-      "በየትኛውም ሰዓት ኦፓልን (Opal AI) ይጠይቁ",
+      "በአማርኛና በእንግሊዝኛ የቀረቡ ነፃ ትምህርቶች",
+      "ስለ እርግዝና፣ የህፃናት አመጋገብና የቤተሰብ ጤና",
+      "ለዕለት ተዕለት አጠቃቀም የተዘጋጁ አጫጭር ንባቦች",
     ],
     ctaLabelEn: "Explore Free Lessons",
     ctaLabelAm: "ትምህርቶችን ይጀምሩ",
@@ -318,55 +330,51 @@ export const audiencePathways: AudiencePathway[] = [
     tint: "bg-[#e5eddf] text-[#1c573e]",
   },
   {
-    id: "health-workers",
-    badgeEn: "Care Providers",
-    badgeAm: "ለጤና ባለሙያዎች",
-    titleEn: "For Health Workers & Counselors",
-    titleAm: "ለጤና ባለሙያዎችና አማካሪዎች",
+    id: "care",
+    badgeEn: "Support",
+    badgeAm: "ድጋፍ",
+    titleEn: "Find care or support",
+    titleAm: "የጤና ድጋፍ ያግኙ",
     descriptionEn:
-      "Equip your outreach team with structured educational materials and manage family consultation queues effortlessly.",
+      "See available maternal and child health services and find a clear way to request support.",
     descriptionAm:
-      "የማህበረሰብ ጤና አማካሪዎችን በተረጋገጡ ትምህርታዊ ቁሳቁሶች ይደግፉ፣ የደንበኞች የምክክር ጥያቄዎችን በቅደም ተከተል ያስተዳድሩ።",
+      "የሚገኙ የእናቶችና የህፃናት ጤና አገልግሎቶችን ይመልከቱ እና ድጋፍ ለመጠየቅ ያመቻችዎትን መንገድ ይምረጡ።",
     pointsEn: [
-      "Staff triage queue & consultation tracker",
-      "Standardized community health education cards",
-      "Secure client follow-up management",
+      "Review available services",
+      "Request a consultation",
+      "Call the support team",
     ],
-    pointsAm: [
-      "የደንበኞች ጥያቄ ማስተናገጃና ክትትል (Staff Queue)",
-      "ደረጃቸውን የጠበቁ የማስተማሪያ ካርዶች",
-      "ደህንነቱ የተጠበቀ የምክክር አስተዳደር",
-    ],
-    ctaLabelEn: "Access Staff Portal",
-    ctaLabelAm: "የሰራተኞች ፖርታል",
-    ctaHref: "/staff",
+    pointsAm: ["የሚገኙ አገልግሎቶችን ይመልከቱ", "የምክክር ቀጠሮ ይጠይቁ", "የድጋፍ ቡድኑን በስልክ ያነጋግሩ"],
+    ctaLabelEn: "View Services",
+    ctaLabelAm: "አገልግሎቶችን ይመልከቱ",
+    ctaHref: "/services",
     icon: Stethoscope,
     tint: "bg-[#f8e8df] text-[#c78157]",
   },
   {
-    id: "partners",
-    badgeEn: "Public Health Focus",
-    badgeAm: "ለአጋር ድርጅቶችና የጤና ተቋማት",
-    titleEn: "For Community & Public Health Partners",
-    titleAm: "ለአጋር ድርጅቶችና የህዝብ ጤና አስተማሪዎች",
+    id: "nutrition",
+    badgeEn: "Everyday nutrition",
+    badgeAm: "ዕለታዊ አመጋገብ",
+    titleEn: "Explore nutrition guidance",
+    titleAm: "የአመጋገብ መመሪያዎችን ይመልከቱ",
     descriptionEn:
-      "Scale high-impact maternal, newborn, and child health interventions through bilingual digital distribution.",
+      "Find practical guidance on maternal nutrition, child feeding, and familiar local foods.",
     descriptionAm:
-      "የእናቶች፣ አራስ እና ህፃናት ጤና እና የአመጋገብ ፕሮግራሞችን በዘመናዊ ዲጂታል ቴክኖሎጂ ተደራሽ ያድርጉ።",
+      "ስለ እናቶች አመጋገብ፣ የህፃናት አመጋገብና በአካባቢ ስለሚገኙ ምግቦች ተግባራዊ መመሪያዎችን ያግኙ።",
     pointsEn: [
-      "Health communication resources",
-      "Content publishing & curriculum management",
-      "Privacy-first population health reach",
+      "Pregnancy and maternal nutrition",
+      "Infant and child feeding",
+      "Ideas using familiar local foods",
     ],
     pointsAm: [
-      "የጤና ትምህርትና መረጃ ማስተላለፊያ",
-      "የትምህርት ይዘቶችን የማሳተምና የማስተዳደር ስርዓት",
-      "የማህበረሰብ ሚስጥርን የጠበቀ ዘመናዊ መድረክ",
+      "የእርግዝናና የእናቶች አመጋገብ",
+      "የጨቅላና የህፃናት አመጋገብ",
+      "በአካባቢ ምግቦች የተዘጋጁ ሀሳቦች",
     ],
-    ctaLabelEn: "Publisher Portal",
-    ctaLabelAm: "የአሳታሚዎች ፖርታል",
-    ctaHref: "/admin",
-    icon: Building2,
+    ctaLabelEn: "Browse Nutrition Lessons",
+    ctaLabelAm: "የአመጋገብ ትምህርቶችን ይመልከቱ",
+    ctaHref: "/learn",
+    icon: Leaf,
     tint: "bg-[#e5edf0] text-[#3d5a73]",
   },
 ];
