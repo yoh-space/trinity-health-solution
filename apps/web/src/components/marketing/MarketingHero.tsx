@@ -12,12 +12,16 @@ export function MarketingHero() {
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-cover bg-[center_32%] lg:hidden"
-        style={{ backgroundImage: "url('/images/mother-child-hero-mobile.webp')" }}
+        style={{
+          backgroundImage: "url('/images/mother-child-hero-mobile.webp')",
+        }}
       />
       <div
         aria-hidden="true"
         className="absolute inset-y-0 right-0 hidden w-[68%] bg-cover bg-[center_18%] lg:block"
-        style={{ backgroundImage: "url('/images/mother-child-hero-desktop.webp')" }}
+        style={{
+          backgroundImage: "url('/images/mother-child-hero-desktop.webp')",
+        }}
       />
       <div
         aria-hidden="true"
@@ -44,7 +48,9 @@ export function MarketingHero() {
               <>
                 A little more
                 <br />
-                <em className="font-serif italic text-[#e4d0a0]">well-informed.</em>
+                <em className="font-serif italic text-[#e4d0a0]">
+                  well-informed.
+                </em>
                 <br />
                 Every single day.
               </>
@@ -53,8 +59,8 @@ export function MarketingHero() {
 
           <p className="mt-6 max-w-[550px] text-sm leading-6 text-[#f2f0e9]/90 sm:text-base sm:leading-7">
             {t(
-              "Accessible health and nutrition education supporting mothers, girls, and families across antenatal and newborn care—grounded in Amharic, local dietary staples, and community health guidance.",
-              "ለእናቶች፣ ወጣት ልጃገረዶች እና ቤተሰቦች ከቅድመ ወሊድ እስከ ጨቅላ ህፃናት እንክብካቤ የተዘጋጀ ተደራሽ የጤና እና የአመጋገብ ትምህርት—በአማርኛ፣ በየቤታችን በሚገኙ የምግብ ዓይነቶች እና በማህበረሰብ ጤና መመሪያዎች ላይ ያተኮረ።"
+              "Practical health and food guidance for mothers, young women, and families—from pregnancy through a child’s early years. Available in Amharic and English, and shaped around everyday life in Ethiopia.",
+              "ለእናቶች፣ ለወጣት ሴቶችና ለቤተሰቦች ከእርግዝና ጀምሮ በልጅ የመጀመሪያ ዕድሜ ድረስ ተግባራዊ የጤናና የምግብ መረጃ። በአማርኛና በእንግሊዝኛ ይገኛል፣ ከዕለት ተዕለት የኢትዮጵያ ኑሮ ጋርም ይጣጣማል።",
             )}
           </p>
 
@@ -63,7 +69,7 @@ export function MarketingHero() {
               href="/learn"
               className="inline-flex min-h-12 items-center gap-3 rounded-md bg-[#c68e18] px-6 py-3 text-sm font-semibold text-[#fffdf8] shadow-sm transition-colors hover:bg-[#ad7911] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5d997]"
             >
-              {t("Explore Learning Library", "ትምህርቶችን ይጀምሩ")}
+              {t("Browse Free Lessons", "ነፃ ትምህርቶችን ይመልከቱ")}
               <ArrowRight
                 size={17}
                 aria-hidden="true"
@@ -76,14 +82,14 @@ export function MarketingHero() {
               className="inline-flex min-h-12 items-center gap-2.5 rounded-md border border-white/45 bg-white/10 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Smartphone size={16} aria-hidden="true" />
-              {t("Get Mobile App (APK)", "የአንድሮይድ መተግበሪያ")}
+              {t("Get the Android App", "የአንድሮይድ መተግበሪያ ያግኙ")}
             </a>
           </div>
 
           <p className="mt-6 border-t border-white/20 pt-4 text-xs leading-5 text-[#f2f0e9]/80 sm:text-sm">
             {t(
-              "Free and open access · Amharic + English · Grounded in community health",
-              "ነፃ እና ክፍት ተደራሽነት · አማርኛ እና እንግሊዝኛ · በማህበረሰብ ጤና ላይ የተመሰረተ"
+              "Free lessons · Amharic and English",
+              "ነፃ ትምህርቶች · አማርኛና እንግሊዝኛ",
             )}
           </p>
         </div>

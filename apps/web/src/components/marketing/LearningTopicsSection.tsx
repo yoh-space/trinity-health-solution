@@ -24,16 +24,16 @@ export function LearningTopicsSection() {
         <div>
           <h2 className="max-w-xl text-3xl font-medium leading-[1.08] tracking-[-0.05em] text-[#193b2d] sm:text-5xl">
             {t(
-              "Good health starts with understanding.",
-              "ጥሩ ጤና የሚጀምረው በማወቅና በመረዳት ነው።"
+              "Practical answers for everyday health.",
+              "ለዕለታዊ ጤና ተግባራዊ መልሶች።",
             )}
           </h2>
         </div>
         <div className="flex flex-col items-start gap-3 sm:items-end">
           <p className="max-w-sm text-sm leading-6 text-[#67776b]">
             {t(
-              "Short 3-minute lessons designed around everyday Ethiopian household routines, food staples, and parenting moments.",
-              "በዕለት ተዕለት የኢትዮጵያውያን የቤት ውስጥ ልምዶች፣ የምግብ ዓይነቶችና የቤተሰብ እንክብካቤ ላይ ያተኮሩ አጫጭር የ3 ደቂቃ ትምህርቶች።"
+              "Three-minute reads on pregnancy, feeding children, and keeping food safe.",
+              "ስለ እርግዝና፣ ህፃናትን ስለ መመገብና ምግብን በደህና ስለ ማዘጋጀት የ3 ደቂቃ ንባቦች።",
             )}
           </p>
           <Link
@@ -80,7 +80,7 @@ export function LearningTopicsSection() {
                         <Icon size={14} strokeWidth={2} aria-hidden="true" />
                       </span>
                       <span className="text-[11px] font-bold uppercase tracking-wider text-[#79887d]">
-                        {t("Lesson Module", "የትምህርት ክፍል")} {topic.number}
+                        {t("Lesson", "ትምህርት")} {topic.number}
                       </span>
                     </div>
                     <span className="flex items-center gap-1 text-[11px] font-semibold text-[#6f8475]">
@@ -94,7 +94,9 @@ export function LearningTopicsSection() {
                   </h3>
 
                   <p className="mt-2.5 text-xs leading-5 text-[#65766a]">
-                    {language === "am" ? topic.descriptionAm : topic.descriptionEn}
+                    {language === "am"
+                      ? topic.descriptionAm
+                      : topic.descriptionEn}
                   </p>
                 </div>
 
@@ -103,7 +105,7 @@ export function LearningTopicsSection() {
                     href={`/learn/${topic.slug}`}
                     className="inline-flex items-center gap-2 text-xs font-bold text-[#1c573e] transition group-hover:gap-3"
                   >
-                    {t("Read this note", "ትምህርቱን ያንብቡ")}
+                    {t("Read lesson", "ትምህርቱን ያንብቡ")}
                     <ArrowRight size={14} />
                   </Link>
                 </div>
