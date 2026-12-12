@@ -13,7 +13,7 @@ import { FloatingTelegramButton } from "@/components/common/FloatingTelegramButt
 export default function Home() {
   return (
     <MarketingLanguageProvider>
-      <div className="min-h-screen bg-[#fbfaf6] text-[#183b2d]">
+      <div className="min-h-screen bg-marketing-canvas text-[#183b2d]">
         <MarketingHeader />
         <main className="overflow-x-clip">
           <MarketingHero />

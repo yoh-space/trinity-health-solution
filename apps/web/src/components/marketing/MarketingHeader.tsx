@@ -38,10 +38,10 @@ export function MarketingHeader() {
         isHome ? "-mb-[75px]" : ""
       } ${
         isScrolled
-          ? "border-b border-[#183b2d]/10 bg-[#f5f2e9]/95 backdrop-blur-xl shadow-sm"
+          ? "border-b border-[#183b2d]/10 bg-marketing-canvas/95 backdrop-blur-xl shadow-sm"
           : isAtHeroTop
             ? "border-b border-white/25 bg-transparent"
-            : "border-b border-[#183b2d]/[0.06] bg-[#fbfaf6]/90 backdrop-blur-sm"
+            : "border-b border-[#183b2d]/[0.06] bg-marketing-canvas/90 backdrop-blur-sm"
       }`}
     >
       <nav
@@ -52,7 +52,9 @@ export function MarketingHeader() {
       >
         <div
           className={
-            isAtHeroTop ? "rounded-sm bg-[#fbfaf6]/95 px-2 py-1 shadow-sm" : ""
+            isAtHeroTop
+              ? "rounded-sm bg-marketing-canvas/95 px-2 py-1 shadow-sm"
+              : ""
           }
         >
           <Wordmark />
@@ -165,7 +167,7 @@ export function MarketingHeader() {
 
       {/* Mobile Slide-down Drawer */}
       {mobileMenuOpen && (
-        <div className="border-b border-[#183b2d]/10 bg-[#fbfaf6] px-5 py-5 shadow-lg lg:hidden">
+        <div className="border-b border-[#183b2d]/10 bg-marketing-canvas px-5 py-5 shadow-lg lg:hidden">
           <div className="flex flex-col gap-2.5">
             {navigationItems.map((item) => (
               <Link
