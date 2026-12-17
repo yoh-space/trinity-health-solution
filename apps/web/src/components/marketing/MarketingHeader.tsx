@@ -51,13 +51,7 @@ export function MarketingHeader() {
           isHome ? "h-[74px]" : isScrolled ? "h-[64px]" : "h-[74px]"
         }`}
       >
-        <div
-          className={
-            isAtHeroTop
-              ? "rounded-sm bg-marketing-canvas/95 px-2 py-1 shadow-sm"
-              : ""
-          }
-        >
+        <div>
           <Wordmark />
         </div>
 
