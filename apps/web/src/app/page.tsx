@@ -1,3 +1,5 @@
+import styles from "./landing.module.css";
+import { display, ethiopic } from "@/components/marketing/marketingFonts";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { MarketingHero } from "@/components/marketing/MarketingHero";
 import { AudiencePathways } from "@/components/marketing/AudiencePathways";
@@ -14,7 +16,9 @@ import { FloatingTelegramButton } from "@/components/common/FloatingTelegramButt
 export default function Home() {
   return (
     <MarketingLanguageProvider>
-      <div className="min-h-screen bg-marketing-canvas text-[#183b2d]">
+      <div
+        className={`${styles.landing} ${display.variable} ${ethiopic.variable} min-h-screen bg-marketing-canvas text-marketing-forest`}
+      >
         <MarketingHeader />
         <main className="overflow-x-clip">
           <MarketingHero />

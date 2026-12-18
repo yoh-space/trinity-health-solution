@@ -1,118 +1,64 @@
 "use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Clock } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { learningTopics } from "./marketingContent";
 import { useMarketingLanguage } from "./MarketingLanguageContext";
 
+const images: Record<string, string> = {
+  "home-food-safety": "kitchen-meal.jpg",
+  "pregnancy-nutrition-variety": "pregnancy-plate.jpg",
+  "child-complementary-feeding": "child-feeding.jpg",
+};
+
 export function LearningTopicsSection() {
   const { language, t } = useMarketingLanguage();
-
-  const lessonImages: Record<string, string> = {
-    "home-food-safety": "/images/kitchen-meal.jpg",
-    "pregnancy-nutrition-variety": "/images/pregnancy-plate.jpg",
-    "child-complementary-feeding": "/images/child-feeding.jpg",
-  };
-
   return (
-    <section
-      id="learning"
-      className="scroll-mt-20 mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-12"
-    >
-      <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-        <div>
-          <h2 className="max-w-xl text-3xl font-medium leading-[1.08] tracking-[-0.05em] text-[#193b2d] sm:text-5xl">
+    <section id="learning" lang={language} className="bg-marketing-ivory">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 className="max-w-2xl">
             {t(
               "Practical answers for everyday health.",
               "ለዕለታዊ ጤና ተግባራዊ መልሶች።",
             )}
           </h2>
-        </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
-          <p className="max-w-sm text-sm leading-6 text-[#67776b]">
-            {t(
-              "Three-minute reads on pregnancy, feeding children, and keeping food safe.",
-              "ስለ እርግዝና፣ ህፃናትን ስለ መመገብና ምግብን በደህና ስለ ማዘጋጀት የ3 ደቂቃ ንባቦች።",
-            )}
-          </p>
           <Link
             href="/learn"
-            className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1c573e] hover:underline"
+            className="inline-flex items-center gap-2 py-3 font-semibold text-marketing-primary hover:underline"
           >
-            {t("View All Lessons", "ሁሉንም ትምህርቶች ይመልከቱ")}
-            <ArrowRight size={14} />
+            {t("View all lessons", "ሁሉንም ትምህርቶች ይመልከቱ")}{" "}
+            <ArrowRight size={18} aria-hidden />
           </Link>
         </div>
-      </div>
-
-      <div className="mt-12 grid gap-6 md:grid-cols-3">
-        {learningTopics.map((topic) => {
-          const Icon = topic.icon;
-          const imageSrc = lessonImages[topic.slug];
-
-          return (
-            <article
-              key={topic.number}
-              className="group flex flex-col justify-between overflow-hidden rounded-[1.75rem] border border-[#e4e8dc] bg-white transition hover:-translate-y-1 hover:border-[#ccd7c6] hover:shadow-[0_20px_45px_rgba(28,60,40,0.08)]"
-            >
-              {/* Image Preview */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#eaf0e4]">
-                {imageSrc && (
+        <div className="mt-8 grid gap-9 md:grid-cols-3 md:gap-6">
+          {learningTopics.map((topic) => (
+            <article key={topic.slug}>
+              <Link className="group block" href={`/learn/${topic.slug}`}>
+                <div className="relative aspect-[4/3] overflow-hidden rounded-xl">
                   <Image
-                    src={imageSrc}
-                    alt={language === "am" ? topic.titleAm : topic.titleEn}
                     fill
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    src={`/images/${images[topic.slug]}`}
+                    alt=""
+                    sizes="(max-width:767px) 100vw, 33vw"
+                    className="object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
                   />
-                )}
-              </div>
-
-              {/* Card Body */}
-              <div className="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <div className="flex items-center justify-between text-xs text-[#5e7464]">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`grid size-7 place-items-center rounded-lg ${topic.tint}`}
-                      >
-                        <Icon size={14} strokeWidth={2} aria-hidden="true" />
-                      </span>
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#79887d]">
-                        {t("Lesson", "ትምህርት")} {topic.number}
-                      </span>
-                    </div>
-                    <span className="flex items-center gap-1 text-[11px] font-semibold text-[#6f8475]">
-                      <Clock size={12} />
-                      {t("3 min read", "የ3 ደቂቃ ንባብ")}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-4 text-xl font-bold tracking-tight text-[#1e3c2c]">
-                    {language === "am" ? topic.titleAm : topic.titleEn}
-                  </h3>
-
-                  <p className="mt-2.5 text-xs leading-5 text-[#65766a]">
-                    {language === "am"
-                      ? topic.descriptionAm
-                      : topic.descriptionEn}
-                  </p>
                 </div>
-
-                <div className="mt-6 border-t border-[#eef2ea] pt-4">
-                  <Link
-                    href={`/learn/${topic.slug}`}
-                    className="inline-flex items-center gap-2 text-xs font-bold text-[#1c573e] transition group-hover:gap-3"
-                  >
-                    {t("Read lesson", "ትምህርቱን ያንብቡ")}
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </div>
+                <p className="mt-5 text-sm text-marketing-muted">
+                  {t("Lesson", "ትምህርት")} {topic.number} ·{" "}
+                  {t("3 min read", "የ3 ደቂቃ ንባብ")}
+                </p>
+                <h3 className="mt-2 flex justify-between gap-3 text-xl font-semibold group-hover:underline underline-offset-4">
+                  {t(topic.titleEn, topic.titleAm)}{" "}
+                  <ArrowRight className="mt-1 shrink-0" aria-hidden size={20} />
+                </h3>
+                <p className="mt-2 leading-relaxed text-marketing-muted">
+                  {t(topic.descriptionEn, topic.descriptionAm)}
+                </p>
+              </Link>
             </article>
-          );
-        })}
+          ))}
+        </div>
       </div>
     </section>
   );
