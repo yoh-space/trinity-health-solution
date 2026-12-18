@@ -1,190 +1,261 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Globe, Menu, X, PhoneCall } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  ArrowRight,
+  Calendar,
+  ChevronDown,
+  Globe,
+  Menu,
+  MessageCircle,
+  PhoneCall,
+  Smartphone,
+  X,
+} from "lucide-react";
+import { ClientProfileMenu } from "@/components/common/ClientProfileMenu";
 import { Wordmark } from "./Wordmark";
 import { useMarketingLanguage } from "./MarketingLanguageContext";
-import { ClientProfileMenu } from "@/components/common/ClientProfileMenu";
+import { marketingNavigation } from "./marketingNavigation";
+import styles from "./MarketingHeader.module.css";
 
 export function MarketingHeader() {
-  const { language, toggleLanguage, t } = useMarketingLanguage();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
+  const { language, t, toggleLanguage } = useMarketingLanguage();
   const pathname = usePathname();
-  const isHome = pathname === "/";
-  const isAtHeroTop = isHome && !isScrolled;
+  const home = pathname === "/";
+  const [scrolled, setScrolled] = useState(false);
+  const [contact, setContact] = useState(false);
+  const [mobile, setMobile] = useState(false);
+  const [group, setGroup] = useState<string | null>(null);
+  const header = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const transparent = home && !scrolled;
+  const links = marketingNavigation(t);
+
+  function close() {
+    setGroup(null);
+    setMobile(false);
+  }
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 15);
+    const update = () => setScrolled(window.scrollY > 15);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    const section = home ? document.getElementById("contact") : null;
+    const observer = new IntersectionObserver(
+      ([entry]) => setContact(entry.isIntersecting),
+      { rootMargin: "-18% 0px -45%" },
+    );
+    if (section) observer.observe(section);
+    const layout = window.matchMedia("(min-width: 1160px)");
+    layout.addEventListener("change", close);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", update);
+      layout.removeEventListener("change", close);
     };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [home]);
 
-  const navigationItems = [
-    { labelEn: "Home", labelAm: "ዋና ገጽ", href: "/" },
-    { labelEn: "Get Support", labelAm: "ድጋፍ ያግኙ", href: "/services" },
-    { labelEn: "Our Products", labelAm: "ምርቶቻችን", href: "/products" },
-    { labelEn: "Learning Hub", labelAm: "የትምህርት ማዕከል", href: "/learn" },
-    { labelEn: "Contact", labelAm: "አግኙን", href: "/#contact" },
-  ];
+  useEffect(() => {
+    if (!mobile && !group) return;
+    function dismiss(event: Event) {
+      if (!header.current?.contains(event.target as Node)) close();
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("focusin", dismiss);
+    };
+  }, [mobile, group]);
+
+  const booking = (
+    <Link
+      href="/portal/consultations/new"
+      onClick={close}
+      className={styles.booking}
+    >
+      <Calendar size={17} aria-hidden />
+      {t("Book Consultation", "የምክክር ቀጠሮ ይያዙ")}
+    </Link>
+  );
+
+  function navigation(compact: boolean) {
+    return (
+      <ul className={styles.links}>
+        {links.map(({ id, label, href, items }) => {
+          const expanded = group === id;
+          const panelId = `${compact ? "mobile" : "desktop"}-${id}`;
+          const active =
+            id === "contact"
+              ? home && contact
+              : pathname === href ||
+                pathname.startsWith(href + "/") ||
+                (id === "services" && pathname === "/ask-opal");
+          return (
+            <li
+              key={id}
+              className="relative"
+              data-active={active}
+              onBlur={(event) => {
+                if (
+                  !compact &&
+                  expanded &&
+                  !event.currentTarget.contains(event.relatedTarget)
+                )
+                  setGroup(null);
+              }}
+            >
+              {items ? (
+                <>
+                  <button
+                    type="button"
+                    className={styles.item}
+                    aria-expanded={expanded}
+                    aria-controls={panelId}
+                    onClick={(event) => {
+                      trigger.current = event.currentTarget;
+                      setGroup(expanded ? null : id);
+                    }}
+                  >
+                    {label}
+                    <ChevronDown size={16} aria-hidden />
+                  </button>
+                  <div id={panelId} hidden={!expanded} className={styles.panel}>
+                    {items.map(
+                      ({ href: target, icon: Icon, label: title, detail }) => (
+                        <Link key={target} href={target} onClick={close}>
+                          <Icon size={20} strokeWidth={1.65} aria-hidden />
+                          <span>
+                            {title}
+                            <small>{detail}</small>
+                          </span>
+                        </Link>
+                      ),
+                    )}
+                    {id === "services" && (
+                      <Link
+                        href={href}
+                        onClick={close}
+                        className="border-t border-marketing-line"
+                      >
+                        {t("Explore all services", "ሁሉንም አገልግሎቶች ይመልከቱ")}
+                        <ArrowRight size={16} aria-hidden />
+                      </Link>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <Link
+                  className={styles.item}
+                  href={href}
+                  onClick={close}
+                  aria-current={
+                    active
+                      ? id === "contact"
+                        ? "location"
+                        : "page"
+                      : undefined
+                  }
+                >
+                  {label}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
 
   return (
     <header
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        isHome ? "-mb-[75px]" : ""
-      } ${
-        isScrolled
-          ? "border-b border-marketing-forest/10 bg-marketing-canvas/95 backdrop-blur-xl shadow-sm"
-          : isAtHeroTop
-            ? "border-b border-marketing-canvas/25 bg-transparent"
-            : "border-b border-marketing-forest/[0.06] bg-marketing-canvas/90 backdrop-blur-sm"
-      }`}
+      ref={header}
+      lang={language}
+      className={`${styles.header} ${home ? "-mb-[75px]" : ""} ${transparent ? "border-marketing-canvas/25 bg-transparent text-marketing-canvas" : "border-marketing-line bg-marketing-canvas text-marketing-forest"}`}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape") return;
+        if (group) {
+          setGroup(null);
+          trigger.current?.focus();
+        } else if (mobile) {
+          close();
+          toggle.current?.focus();
+        }
+      }}
     >
       <nav
-        aria-label="Main navigation"
-        className={`mx-auto flex max-w-7xl items-center justify-between px-3 min-[390px]:px-5 transition-all duration-200 sm:px-8 lg:px-12 ${
-          isHome ? "h-[74px]" : isScrolled ? "h-[64px]" : "h-[74px]"
-        }`}
+        aria-label={t("Main navigation", "ዋና ምናሌ")}
+        className="mx-auto flex h-[74px] max-w-7xl items-center justify-between gap-1 px-3 sm:px-8 lg:px-12"
       >
         <div
           className={
-            isAtHeroTop ? "[&_img]:brightness-0 [&_img]:invert" : undefined
+            transparent ? "[&_img]:brightness-0 [&_img]:invert" : undefined
           }
+          onFocus={close}
+          onClick={close}
         >
           <Wordmark />
         </div>
-
-        {/* Desktop Nav */}
-        <div className="hidden items-center gap-6 min-[1160px]:flex xl:gap-8">
-          {navigationItems.map((item) => {
-            const isActive =
-              (item.href === "/" && pathname === "/") ||
-              (item.href === "/services" &&
-                pathname?.startsWith("/services")) ||
-              (item.href === "/products" &&
-                pathname?.startsWith("/products")) ||
-              (item.href === "/learn" && pathname?.startsWith("/learn")) ||
-              (item.href === "/ask-opal" && pathname === "/ask-opal") ||
-              (item.href === "/#contact" && pathname === "/#contact");
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`text-sm font-semibold transition ${
-                  isAtHeroTop
-                    ? isActive
-                      ? "text-marketing-canvas underline decoration-marketing-canvas decoration-2 underline-offset-8"
-                      : "text-marketing-canvas/90 hover:text-marketing-canvas"
-                    : isActive
-                      ? "text-marketing-primary underline decoration-marketing-primary decoration-2 underline-offset-8"
-                      : "text-marketing-muted hover:text-marketing-primary"
-                }`}
-              >
-                {language === "am" ? item.labelAm : item.labelEn}
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Right Action Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-3">
-          {/* Language Switcher Button */}
+        <div className={styles.desktop}>{navigation(false)}</div>
+        <div className="flex items-center gap-1 sm:gap-3">
           <button
-            onClick={toggleLanguage}
-            className={`flex items-center gap-1.5 rounded-full border px-2 py-2 text-xs font-semibold shadow-xs transition active:scale-95 ${
-              isAtHeroTop
-                ? "border-marketing-canvas/35 bg-marketing-canvas/10 text-marketing-canvas backdrop-blur-sm hover:bg-marketing-canvas/20"
-                : "border-marketing-line bg-marketing-canvas/80 text-marketing-forest hover:border-marketing-primary hover:bg-marketing-canvas"
-            }`}
-            title="Switch Language / ቋንቋ ይቀይሩ"
+            type="button"
+            onClick={() => {
+              close();
+              toggleLanguage();
+            }}
+            className="flex min-h-10 cursor-pointer items-center gap-1.5 px-1 text-sm font-semibold hover:underline"
             aria-label={t("Switch to Amharic", "ወደ እንግሊዝኛ ይቀይሩ")}
           >
-            <Globe size={15} aria-hidden className="hidden min-[390px]:block" />
-            <span lang={language === "am" ? "en" : "am"}>
-              {t("አማርኛ", "English")}
-            </span>
+            <Globe size={16} aria-hidden className="hidden min-[390px]:block" />
+            <span lang={t("am", "en")}>{t("አማርኛ", "English")}</span>
           </button>
-
-          {/* Client Profile Tab (Signed In: Avatar + Options Modal / Signed Out: Sign In Tab) */}
-          <ClientProfileMenu />
-
-          {/* Primary Call to Action: Ask Opal */}
-          <Link
-            href="/ask-opal"
-            className="hidden items-center gap-1.5 rounded-full bg-marketing-primary px-4 py-2 text-xs font-bold text-marketing-canvas shadow-2xs transition hover:bg-marketing-forest active:scale-95 sm:inline-flex"
-          >
-            <span>{t("Ask Opal", "ኦፓልን ጠይቁ")}</span>
-          </Link>
-
-          {/* Mobile Menu Hamburger */}
+          <div onFocus={close} onPointerDown={close}>
+            <ClientProfileMenu />
+          </div>
+          <div className={styles.desktop}>{booking}</div>
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className={`grid size-10 place-items-center rounded-xl border min-[1160px]:hidden ${
-              isAtHeroTop
-                ? "border-marketing-canvas/40 bg-marketing-canvas/10 text-marketing-canvas"
-                : "border-marketing-line bg-marketing-canvas text-marketing-forest"
-            }`}
-            aria-expanded={mobileMenuOpen}
-            aria-label={t("Toggle navigation menu", "ምናሌ")}
+            type="button"
+            ref={toggle}
+            aria-label={t("Navigation menu", "ምናሌ")}
+            aria-expanded={mobile}
+            aria-controls="mobile-navigation"
+            className={styles.toggle}
+            onClick={() => {
+              setMobile(!mobile);
+              setGroup(null);
+            }}
           >
-            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+            {mobile ? <X aria-hidden /> : <Menu aria-hidden />}
           </button>
         </div>
-      </nav>
-
-      {/* Mobile Slide-down Drawer */}
-      {mobileMenuOpen && (
-        <div className="max-h-[calc(100dvh-75px)] overflow-auto border-b border-marketing-forest/10 bg-marketing-canvas px-5 py-5 shadow-lg min-[1160px]:hidden">
-          <div className="flex flex-col gap-2.5">
-            {navigationItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-marketing-forest hover:bg-marketing-sage"
-              >
-                {language === "am" ? item.labelAm : item.labelEn}
-              </Link>
-            ))}
-
-            <div className="mt-3 flex flex-col gap-2.5 border-t border-marketing-forest/10 pt-4">
-              <Link
-                href="/ask-opal"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-full bg-marketing-primary px-4 py-2.5 text-center text-xs font-bold text-marketing-canvas shadow-xs"
-              >
-                {t("Ask Opal", "ኦፓልን ጠይቁ")}
-              </Link>
-
-              <a
-                href="tel:+251988720194"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-marketing-line bg-marketing-canvas px-4 py-2.5 text-xs font-bold text-marketing-primary"
-              >
-                <PhoneCall size={13} />
-                <span>+251 98 872 0194</span>
-              </a>
-
-              <div className="flex items-center justify-center pt-2 text-xs font-semibold text-marketing-muted">
-                <Link
-                  href="/portal"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="hover:text-marketing-primary"
-                >
-                  {t(
-                    "Client Portal & Consultations →",
-                    "የተገልጋዮች ፖርታል እና ቀጠሮዎች →",
-                  )}
-                </Link>
-              </div>
-            </div>
+        <div id="mobile-navigation" className={styles.drawer} hidden={!mobile}>
+          {booking}
+          {navigation(true)}
+          <div className={styles.utilities}>
+            <Link href="/ask-opal" onClick={close}>
+              <MessageCircle size={18} aria-hidden />
+              {t("Ask Opal", "ኦፓልን ይጠይቁ")}
+            </Link>
+            <Link href="/#mobile-app" onClick={close}>
+              <Smartphone size={18} aria-hidden />
+              {t("Download Android app", "የአንድሮይድ መተግበሪያን ያውርዱ")}
+            </Link>
+            <a href="tel:+251988720194" onClick={close}>
+              <PhoneCall size={18} aria-hidden />
+              {t("Call our care team", "ለጤና ቡድናችን ይደውሉ")}
+              <strong>+251 98 872 0194</strong>
+            </a>
+            <a href="tel:952" onClick={close}>
+              {t("National health hotline", "ብሔራዊ የጤና ስልክ")}
+              <strong>952</strong>
+            </a>
           </div>
         </div>
-      )}
+      </nav>
     </header>
   );
 }

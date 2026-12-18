@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { type MarketingLanguage } from "./marketingContent";
@@ -15,27 +16,38 @@ interface MarketingLanguageContextType {
   t: (en: string, am: string) => string;
 }
 
-const MarketingLanguageContext =
-  createContext<MarketingLanguageContextType | undefined>(undefined);
+const MarketingLanguageContext = createContext<
+  MarketingLanguageContextType | undefined
+>(undefined);
+
+function readLanguage(): MarketingLanguage {
+  try {
+    return localStorage.getItem("trinity-marketing-lang") === "am"
+      ? "am"
+      : "en";
+  } catch {
+    return "en";
+  }
+}
+
+function subscribeLanguage(update: () => void) {
+  window.addEventListener("storage", update);
+  return () => window.removeEventListener("storage", update);
+}
 
 export function MarketingLanguageProvider({
   children,
 }: {
   children: ReactNode;
 }) {
-  const [language, setLanguageState] = useState<MarketingLanguage>(() => {
-    try {
-      const saved = typeof window === "undefined"
-        ? null
-        : window.localStorage.getItem("trinity-marketing-lang");
-      if (saved === "am" || saved === "en") {
-        return saved;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return "en";
-  });
+  // Match server HTML on hydration, then restore the browser preference.
+  const stored = useSyncExternalStore(
+    subscribeLanguage,
+    readLanguage,
+    () => "en" as const,
+  );
+  const [selected, setLanguageState] = useState<MarketingLanguage>();
+  const language = selected ?? stored;
 
   const setLanguage = (lang: MarketingLanguage) => {
     setLanguageState(lang);

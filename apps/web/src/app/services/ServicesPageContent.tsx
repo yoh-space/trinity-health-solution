@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
+import { serviceAnchors } from "@/components/marketing/marketingNavigation";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
 import {
@@ -50,7 +51,7 @@ function ServicesInner() {
 
   const staticServiceCategories = [
     {
-      id: "antenatal-care",
+      id: serviceAnchors.maternal,
       badgeEn: "Clinical Pillar 1",
       badgeAm: "ክሊኒካል ምሰሶ 1",
       categoryEn: "Preconception & Antenatal Care (ANC)",
@@ -82,7 +83,7 @@ function ServicesInner() {
       },
     },
     {
-      id: "lactation-infant-feeding",
+      id: serviceAnchors.breastfeeding,
       badgeEn: "Clinical Pillar 2",
       badgeAm: "ክሊኒካል ምሰሶ 2",
       categoryEn: "Lactation Specialty & Infant Feeding in Emergencies",
@@ -114,7 +115,7 @@ function ServicesInner() {
       },
     },
     {
-      id: "wash-infection-prevention",
+      id: serviceAnchors.child,
       badgeEn: "Clinical Pillar 3",
       badgeAm: "ክሊኒካል ምሰሶ 3",
       categoryEn: "Household WASH & Child Infection Defense",
@@ -288,6 +289,10 @@ function ServicesInner() {
 
         {/* 4 Flagship Pillars Deep Dive */}
         <section className="py-20 sm:py-28">
+          {/* Keep navigation usable if a published service has been renamed or retired. */}
+          {Object.values(serviceAnchors).filter(anchor =>
+            !displayServices.some((service: {id: string}) => service.id === anchor)
+          ).map(anchor => <span key={anchor} id={anchor} className="block scroll-mt-24" />)}
           <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
             <div className="text-center max-w-2xl mx-auto mb-16">
               <span className="text-xs font-bold uppercase tracking-wider text-[#1c573e]">
@@ -310,7 +315,8 @@ function ServicesInner() {
                 return (
                   <div
                     key={service.id}
-                    className="flex flex-col justify-between rounded-3xl border border-[#183b2d]/10 bg-white p-7 shadow-xs transition hover:shadow-md sm:p-9"
+                    id={service.id}
+                    className="scroll-mt-24 flex flex-col justify-between rounded-3xl border border-[#183b2d]/10 bg-white p-7 shadow-xs transition hover:shadow-md sm:p-9"
                   >
                     <div>
                       {/* Header Badge */}
