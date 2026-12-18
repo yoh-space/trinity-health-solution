@@ -100,6 +100,21 @@ Common setup pattern:
 - `CLERK_SECRET_KEY` = Clerk secret key for the web app
 - For Expo, use the matching Clerk publishable key in the app-specific env file
 
+For the native app, create `apps/native/.env.local` from `apps/native/.example.env`:
+
+```dotenv
+EXPO_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_your_actual_key_from_clerk
+```
+
+The native app does not use a fallback Clerk key. After changing either value, stop Metro and restart with a cleared cache:
+
+```bash
+pnpm --filter native-app start -- --clear
+```
+
+The Clerk Dashboard must use the same instance represented by the publishable key. Enable the Google or Apple provider before testing its button. The OAuth callback is registered through the app scheme `trinityhealth`, so the redirect URI is `trinityhealth://sso-callback`.
+
 ### 4. Run the workspace
 
 ```bash

@@ -17,6 +17,7 @@
     { "path": "/staff/appointments", "title": "Staff appointments" },
     { "path": "/staff/team", "title": "Team access" },
     { "path": "/notes", "title": "Notes" },
+    { "path": "/nutrition", "title": "Nutrition plans" },
     { "path": "/notes/:slug", "title": "Note details" },
     { "path": "/admin", "title": "Publisher portal" }
   ]

@@ -20,10 +20,13 @@ const LoginScreen = () => {
 
   const onPress = async ({ strategy }: { strategy: OAuthStrategy }) => {
     try {
-      const { createdSessionId, setActive } = await startSSOFlow({
-        strategy,
-        redirectUrl: AuthSession.makeRedirectUri({ path: "sso-callback" }),
-      });
+        const { createdSessionId, setActive } = await startSSOFlow({
+          strategy,
+          redirectUrl: AuthSession.makeRedirectUri({
+            scheme: "trinityhealth",
+            path: "sso-callback",
+          }),
+        });
       if (!createdSessionId || !setActive) return;
 
       await setActive({
