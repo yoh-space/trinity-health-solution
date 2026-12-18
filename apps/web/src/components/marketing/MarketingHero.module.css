@@ -1,0 +1,120 @@
+.hero {
+  --forest: var(--color-marketing-forest);
+  --shade: color-mix(in srgb, var(--forest) 78%, transparent);
+  --portrait: clamp(85vw, 39rem, 120vw);
+  padding-top: calc(var(--portrait) * 0.76);
+  position: relative;
+  isolation: isolate;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  height: var(--portrait);
+  background-image:
+    linear-gradient(
+      var(--shade),
+      transparent 28%,
+      transparent 59%,
+      var(--shade) 75%,
+      var(--forest)
+    ),
+    url("/images/mother-child-hero-mobile.webp");
+  background-size: cover;
+  background-position: center 46%;
+}
+
+.title {
+  font-size: clamp(2rem, 10.7vw, 4.25rem);
+  font-weight: 420;
+  line-height: 1.09;
+  letter-spacing: -0.045em;
+}
+
+.title:lang(am) {
+  line-height: 1.32;
+  letter-spacing: normal;
+}
+
+.title:lang(am) em {
+  font-style: normal;
+}
+
+.hero button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  cursor: pointer;
+}
+
+.hero button:hover {
+  color: var(--color-marketing-wheat);
+}
+
+.hero :focus-visible {
+  outline: 2px solid var(--color-marketing-ivory);
+  outline-offset: 4px;
+}
+
+@media (min-width: 1024px) {
+  .hero {
+    padding-top: 0;
+  }
+
+  .hero::before {
+    height: auto;
+    left: 32%;
+    background-image:
+      linear-gradient(
+        var(--shade),
+        transparent 21%,
+        transparent 62%,
+        var(--shade) 82%,
+        var(--forest)
+      ),
+      linear-gradient(90deg, var(--forest), var(--shade) 21%, transparent 54%),
+      url("/images/mother-child-hero-desktop.webp");
+    background-position: center 18%;
+  }
+
+  .title {
+    font-size: clamp(3.5rem, 6.1vw, 5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .copy,
+  .lesson {
+    animation: arrive 0.45s ease-out;
+  }
+
+  .title svg {
+    animation: draw 0.7s 0.25s ease-out backwards;
+  }
+
+  .hero a,
+  .hero button {
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}

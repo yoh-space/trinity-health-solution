@@ -9,7 +9,10 @@ export function AudiencePathways() {
   const { language, t } = useMarketingLanguage();
 
   return (
-    <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-12">
+    <section
+      id="pathways"
+      className="scroll-mt-20 mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-12"
+    >
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8a7550]">
           {t("Find what you need", "የሚፈልጉትን ያግኙ")}
