@@ -27,6 +27,35 @@ export type RecipeIngredient = {
 
 export type InfantAgeBand = "under6m" | "6to8m" | "9to11m" | "12to23m" | "2to5y";
 
+export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
+export type MealPlanAudience = "family" | "adult" | "adolescent" | "child" | "pregnantAdult";
+
+export type SelectableRecipe = {
+  id: string;
+  slug: string;
+  mealType: MealType;
+  suitableFor: string[];
+  allergens: string[];
+  ncdTags: string[];
+  ingredientFoodIds: string[];
+};
+
+export type MealPlanSelection = {
+  date: string;
+  mealType: MealType;
+  recipeId: string;
+};
+
+export type MealPlanSelectionOptions = {
+  startDate: string;
+  endDate: string;
+  audience: MealPlanAudience;
+  goals: string[];
+  excludedAllergens: string[];
+  excludedFoods: string[];
+  mealTypes?: MealType[];
+};
+
 const OPTIONAL_NUTRIENTS: Array<keyof NutrientTotals> = [
   "fiberG",
   "sodiumMg",
@@ -137,4 +166,55 @@ export function parseDateOnly(value: string): Date {
   const date = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime())) throw new Error("NUTRITION_INVALID_DATE");
   return date;
+}
+
+export function formatDateOnly(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next;
+}
+
+export function selectRecipesForMealPlan(
+  recipes: SelectableRecipe[],
+  options: MealPlanSelectionOptions,
+): MealPlanSelection[] {
+  const start = parseDateOnly(options.startDate);
+  const end = parseDateOnly(options.endDate);
+  if (end < start) throw new Error("NUTRITION_INVALID_DATE_RANGE");
+
+  const dayCount = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+  if (dayCount > 31) throw new Error("NUTRITION_DATE_RANGE_TOO_LARGE");
+
+  const mealTypes = options.mealTypes ?? ["breakfast", "lunch", "dinner"];
+  const selected: MealPlanSelection[] = [];
+  const usage = new Map<string, number>();
+
+  for (let day = 0; day < dayCount; day += 1) {
+    const date = formatDateOnly(addDays(start, day));
+    for (const mealType of mealTypes) {
+      const candidates = recipes
+        .filter((recipe) => recipe.mealType === mealType)
+        .filter((recipe) => recipe.suitableFor.includes(options.audience))
+        .filter((recipe) => !recipe.allergens.some((allergen) => options.excludedAllergens.includes(allergen)))
+        .filter((recipe) => !recipe.ingredientFoodIds.some((foodId) => options.excludedFoods.includes(foodId)))
+        .map((recipe) => ({
+          recipe,
+          score:
+            recipe.ncdTags.reduce((total, tag) => total + (options.goals.includes(tag) ? 10 : 0), 0) -
+            (usage.get(recipe.id) ?? 0) * 4,
+        }))
+        .sort((left, right) => right.score - left.score || left.recipe.slug.localeCompare(right.recipe.slug));
+
+      const candidate = candidates[0]?.recipe;
+      if (!candidate) throw new Error("NUTRITION_NO_SAFE_RECIPE_MATCH");
+      selected.push({ date, mealType, recipeId: candidate.id });
+      usage.set(candidate.id, (usage.get(candidate.id) ?? 0) + 1);
+    }
+  }
+
+  return selected;
 }

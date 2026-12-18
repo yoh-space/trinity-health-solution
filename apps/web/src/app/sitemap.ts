@@ -79,6 +79,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
       },
     },
     {
+      url: `${baseUrl}/nutrition/meal-plans`,
+      lastModified: now,
+      changeFrequency: "weekly",
+      priority: 0.7,
+      alternates: {
+        languages: {
+          en: `${baseUrl}/nutrition/meal-plans`,
+          am: `${baseUrl}/nutrition/meal-plans`,
+        },
+      },
+    },
+    {
       url: `${baseUrl}/portal`,
       lastModified: now,
       changeFrequency: "monthly",

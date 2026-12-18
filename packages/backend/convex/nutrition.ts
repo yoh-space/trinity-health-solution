@@ -1,6 +1,10 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { getInfantAgeBand, parseDateOnly } from "@trinity/nutrition";
+import {
+  getInfantAgeBand,
+  parseDateOnly,
+  selectRecipesForMealPlan,
+} from "@trinity/nutrition";
 
 const languageValidator = v.union(v.literal("en"), v.literal("am"));
 const ageBandValidator = v.union(
@@ -135,6 +139,106 @@ export const createMealPlan = mutation({
       createdAt: now,
       updatedAt: now,
     });
+  },
+});
+
+export const generateMealPlan = mutation({
+  args: {
+    title: v.string(),
+    language: languageValidator,
+    startDate: v.string(),
+    endDate: v.string(),
+    audience: audienceValidator,
+    goals: v.array(v.string()),
+    excludedAllergens: v.array(v.string()),
+    excludedFoods: v.array(v.string()),
+    sourceVersion: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = requireUserId(await ctx.auth.getUserIdentity());
+    assertDateRange(args.startDate, args.endDate);
+    if (!args.title.trim() || args.title.length > 120) {
+      throw new Error("NUTRITION_INVALID_PLAN_TITLE");
+    }
+    if (args.goals.length > 8 || args.excludedAllergens.length > 12 || args.excludedFoods.length > 30) {
+      throw new Error("NUTRITION_INVALID_PLAN_FILTERS");
+    }
+
+    const recipes = await ctx.db
+      .query("recipes")
+      .withIndex("by_reviewStatus_mealType", (q) => q.eq("reviewStatus", "approved"))
+      .collect();
+    const selections = selectRecipesForMealPlan(
+      recipes.map((recipe) => ({
+        id: recipe._id,
+        slug: recipe.slug,
+        mealType: recipe.mealType,
+        suitableFor: recipe.suitableFor,
+        allergens: recipe.allergens,
+        ncdTags: recipe.ncdTags,
+        ingredientFoodIds: recipe.ingredients.map((ingredient) => ingredient.foodId),
+      })),
+      {
+        startDate: args.startDate,
+        endDate: args.endDate,
+        audience: args.audience,
+        goals: args.goals,
+        excludedAllergens: args.excludedAllergens,
+        excludedFoods: args.excludedFoods,
+      },
+    );
+
+    const recipeById = new Map<string, (typeof recipes)[number]>(
+      recipes.map((recipe) => [recipe._id, recipe]),
+    );
+    const now = Date.now();
+    const planId = await ctx.db.insert("mealPlans", {
+      userId,
+      title: args.title.trim(),
+      language: args.language,
+      startDate: args.startDate,
+      endDate: args.endDate,
+      audience: args.audience,
+      goals: args.goals,
+      excludedAllergens: args.excludedAllergens,
+      excludedFoods: args.excludedFoods,
+      sourceVersion: args.sourceVersion,
+      status: "saved",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const generatedMeals = selections.map((selection) => {
+      const recipe = recipeById.get(selection.recipeId);
+      if (!recipe) throw new Error("NUTRITION_RECIPE_NOT_FOUND");
+      return { selection, recipe };
+    });
+
+    for (const { selection, recipe } of generatedMeals) {
+      await ctx.db.insert("mealPlanItems", {
+        planId,
+        date: selection.date,
+        mealType: selection.mealType,
+        recipeId: recipe._id,
+        servings: recipe.servings,
+        substitutions: [],
+        nutrientTotals: recipe.nutrientTotals,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+
+    return {
+      planId,
+      itemCount: generatedMeals.length,
+      meals: generatedMeals.map(({ selection, recipe }) => ({
+        date: selection.date,
+        mealType: selection.mealType,
+        title: recipe.title,
+        titleAm: recipe.titleAm,
+        nutrientTotals: recipe.nutrientTotals,
+      })),
+    };
   },
 });
 
