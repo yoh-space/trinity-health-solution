@@ -279,6 +279,18 @@ export function OpalHealthTools({ language, onSelectPrompt }: Props) {
                   </Text>
                   <Text style={styles.tdeeValue}>{calcResult.tdee} kcal/day</Text>
                 </View>
+                <View style={styles.bmiRow}>
+                  <Text style={styles.resultsLabel}>
+                    {am ? "BMI ግምት" : "Estimated BMI"}
+                  </Text>
+                  <Text style={styles.tdeeValue}>
+                    {calcResult.bmi} kg/m²
+                    <Text style={styles.bmiCategory}>
+                      {"  "}
+                      {calcResult.bmiCategory}
+                    </Text>
+                  </Text>
+                </View>
                 <View style={styles.macroGrid}>
                   <View style={styles.macroCell}>
                     <Text style={styles.macroName}>{am ? "ፕሮቲን" : "Protein"}</Text>
@@ -620,6 +632,12 @@ const styles = StyleSheet.create({
   },
   resultsLabel: { color: "#55705d", fontFamily: "Righteous_400Regular", fontSize: 13 },
   tdeeValue: { color: "#163826", fontFamily: "Righteous_400Regular", fontSize: 16 },
+  bmiRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  bmiCategory: { color: "#1c573e", fontFamily: "Righteous_400Regular", fontSize: 11 },
   macroGrid: { flexDirection: "row", gap: 8 },
   macroCell: {
     alignItems: "center",
