@@ -218,3 +218,291 @@ export function selectRecipesForMealPlan(
 
   return selected;
 }
+
+/**
+ * Pure validation/normalization for food-composition import rows.
+ *
+ * Shared by the Convex importer (server authority) and the future admin
+ * CSV preview, so a row rejected in preview is rejected identically on
+ * import. Values are never invented here: missing Amharic names, unknown
+ * allergen/NCD tags, and inconsistent nutrient data reject the row.
+ */
+
+export const FOOD_ALLERGENS = [
+  "egg",
+  "nuts",
+  "dairy",
+  "sesame",
+  "soy",
+  "gluten",
+  "fish",
+  "shellfish",
+] as const;
+
+export const FOOD_NCD_TAGS = [
+  "balanced",
+  "highFiber",
+  "lowerSodium",
+  "lowerAddedSugar",
+] as const;
+
+export type FoodImportRow = {
+  canonicalName: string;
+  nameAm: string;
+  aliases?: string[];
+  foodGroup: string;
+  basis: "per100g" | "perServing";
+  servingLabel?: string;
+  servingGrams?: number;
+  energyKcal: number;
+  proteinG: number;
+  carbohydrateG: number;
+  fatG: number;
+  fiberG?: number;
+  sodiumMg?: number;
+  addedSugarG?: number;
+  allergens?: string[];
+  ncdTags?: string[];
+};
+
+export type NormalizedFoodEntry = Required<
+  Pick<FoodImportRow, "canonicalName" | "nameAm" | "foodGroup" | "basis">
+> &
+  Omit<FoodImportRow, "canonicalName" | "nameAm" | "foodGroup" | "basis" | "aliases" | "allergens" | "ncdTags"> & {
+    normalizedName: string;
+    aliases: string[];
+    allergens: string[];
+    ncdTags: string[];
+  };
+
+export type FoodRowValidation = {
+  index: number;
+  canonicalName: string;
+  ok: boolean;
+  errors: string[];
+  warnings: string[];
+  value?: NormalizedFoodEntry;
+};
+
+export function normalizeFoodName(name: string): string {
+  return name
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase()
+    .replace(/[\u2019']/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function cleanList(values: string[] | undefined): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const value of values ?? []) {
+    const cleaned = value.trim();
+    const key = cleaned.toLowerCase();
+    if (!cleaned || seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+  }
+  return result;
+}
+
+function checkVocabulary(
+  label: string,
+  values: string[],
+  allowed: readonly string[],
+  errors: string[],
+): string[] {
+  const normalized = values.map((value) => value.trim()).filter(Boolean);
+  for (const value of normalized) {
+    if (!allowed.includes(value)) {
+      errors.push(`unknown ${label}: ${value}`);
+    }
+  }
+  return [...new Set(normalized)];
+}
+
+export function validateFoodImportRow(
+  row: FoodImportRow,
+  index: number,
+): FoodRowValidation {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const canonicalName = (row.canonicalName ?? "").trim();
+  const nameAm = (row.nameAm ?? "").trim();
+  const foodGroup = (row.foodGroup ?? "").trim();
+
+  if (!canonicalName) errors.push("canonicalName is required");
+  if (canonicalName.length > 120) errors.push("canonicalName exceeds 120 characters");
+  if (!nameAm) errors.push("nameAm is required (Amharic names are never invented)");
+  if (!foodGroup) errors.push("foodGroup is required");
+  if (row.basis !== "per100g" && row.basis !== "perServing") {
+    errors.push("basis must be per100g or perServing");
+  }
+
+  const basisGrams = row.basis === "perServing" ? row.servingGrams : 100;
+  if (row.basis === "perServing") {
+    if (!row.servingGrams || !Number.isFinite(row.servingGrams) || row.servingGrams <= 0) {
+      errors.push("perServing rows require servingGrams > 0");
+    } else if (row.servingGrams > 2000) {
+      errors.push("servingGrams exceeds 2000");
+    }
+    if (!row.servingLabel?.trim()) {
+      warnings.push("perServing row has no servingLabel");
+    }
+  }
+  if (row.basis === "per100g" && row.servingGrams !== undefined) {
+    warnings.push("servingGrams ignored for per100g rows");
+  }
+
+  const nutrients: Array<[string, number | undefined, boolean]> = [
+    ["energyKcal", row.energyKcal, true],
+    ["proteinG", row.proteinG, true],
+    ["carbohydrateG", row.carbohydrateG, true],
+    ["fatG", row.fatG, true],
+    ["fiberG", row.fiberG, false],
+    ["sodiumMg", row.sodiumMg, false],
+    ["addedSugarG", row.addedSugarG, false],
+  ];
+  for (const [label, value, required] of nutrients) {
+    if (value === undefined) {
+      if (required) errors.push(`${label} is required`);
+      continue;
+    }
+    if (!Number.isFinite(value) || value < 0) {
+      errors.push(`${label} must be a finite number >= 0`);
+    }
+  }
+
+  if (basisGrams && basisGrams > 0 && errors.length === 0) {
+    const macroCap = basisGrams;
+    for (const [label, value] of [
+      ["proteinG", row.proteinG],
+      ["carbohydrateG", row.carbohydrateG],
+      ["fatG", row.fatG],
+      ["fiberG", row.fiberG],
+      ["addedSugarG", row.addedSugarG],
+    ] as Array<[string, number | undefined]>) {
+      if (value !== undefined && value > macroCap) {
+        errors.push(`${label} exceeds the ${basisGrams}g basis weight`);
+      }
+    }
+    if (row.energyKcal > 9 * basisGrams) {
+      errors.push(`energyKcal exceeds the ${basisGrams}g basis maximum`);
+    }
+    if (
+      row.addedSugarG !== undefined &&
+      row.addedSugarG > row.carbohydrateG + 0.1
+    ) {
+      errors.push("addedSugarG exceeds carbohydrateG");
+    }
+    const atwater =
+      4 * row.proteinG + 4 * row.carbohydrateG + 9 * row.fatG + 2 * (row.fiberG ?? 0);
+    if (
+      Math.abs(row.energyKcal - atwater) > Math.max(30, 0.35 * Math.max(row.energyKcal, atwater))
+    ) {
+      warnings.push(
+        `energyKcal ${row.energyKcal} differs from Atwater estimate ${Math.round(atwater)}`,
+      );
+    }
+  }
+
+  const allergens = checkVocabulary(
+    "allergen",
+    row.allergens ?? [],
+    FOOD_ALLERGENS,
+    errors,
+  );
+  const ncdTags = checkVocabulary("ncdTag", row.ncdTags ?? [], FOOD_NCD_TAGS, errors);
+  const normalizedName = normalizeFoodName(canonicalName);
+  const aliases = cleanList(row.aliases).filter(
+    (alias) => normalizeFoodName(alias) !== normalizedName,
+  );
+
+  const ok = errors.length === 0;
+  return {
+    index,
+    canonicalName,
+    ok,
+    errors,
+    warnings,
+    value: ok
+      ? {
+          canonicalName,
+          normalizedName,
+          nameAm,
+          aliases,
+          foodGroup,
+          basis: row.basis,
+          servingLabel: row.servingLabel?.trim() || undefined,
+          servingGrams: row.basis === "perServing" ? row.servingGrams : undefined,
+          energyKcal: row.energyKcal,
+          proteinG: row.proteinG,
+          carbohydrateG: row.carbohydrateG,
+          fatG: row.fatG,
+          fiberG: row.fiberG,
+          sodiumMg: row.sodiumMg,
+          addedSugarG: row.addedSugarG,
+          allergens,
+          ncdTags,
+        }
+      : undefined,
+  };
+}
+
+export function validateFoodImportBatch(rows: FoodImportRow[]): {
+  results: FoodRowValidation[];
+  valid: number;
+  rejected: number;
+} {
+  const results = rows.map((row, index) => validateFoodImportRow(row, index));
+  const seen = new Map<string, number>();
+  for (const result of results) {
+    if (!result.value) continue;
+    const first = seen.get(result.value.normalizedName);
+    if (first !== undefined) {
+      result.ok = false;
+      result.errors.push(
+        `duplicate canonicalName in batch (first at row ${first})`,
+      );
+      result.value = undefined;
+    } else {
+      seen.set(result.value.normalizedName, result.index);
+    }
+  }
+  const valid = results.filter((result) => result.ok).length;
+  return { results, valid, rejected: results.length - valid };
+}
+
+/** Field-for-field equality used for idempotent re-import detection. */
+export function foodEntriesEqual(
+  a: NormalizedFoodEntry,
+  b: Partial<NormalizedFoodEntry>,
+): boolean {
+  const scalarKeys = [
+    "canonicalName",
+    "normalizedName",
+    "nameAm",
+    "foodGroup",
+    "basis",
+    "servingLabel",
+    "servingGrams",
+    "energyKcal",
+    "proteinG",
+    "carbohydrateG",
+    "fatG",
+    "fiberG",
+    "sodiumMg",
+    "addedSugarG",
+  ] as const;
+  for (const key of scalarKeys) {
+    if (a[key] !== b[key]) return false;
+  }
+  for (const key of ["aliases", "allergens", "ncdTags"] as const) {
+    const left = [...(a[key] ?? [])].sort();
+    const right = [...(b[key] ?? [])].sort();
+    if (JSON.stringify(left) !== JSON.stringify(right)) return false;
+  }
+  return true;
+}

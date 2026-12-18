@@ -249,6 +249,7 @@ export default defineSchema({
   foodCompositionEntries: defineTable({
     sourceId: v.id("nutritionSources"),
     canonicalName: v.string(),
+    normalizedName: v.optional(v.string()),
     nameAm: v.string(),
     aliases: v.array(v.string()),
     foodGroup: v.string(),
@@ -265,9 +266,12 @@ export default defineSchema({
     allergens: v.array(v.string()),
     ncdTags: v.array(v.string()),
     status: v.union(v.literal("draft"), v.literal("approved"), v.literal("archived")),
+    reviewedBy: v.optional(v.string()),
+    reviewedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
+    .index("by_source_normalizedName", ["sourceId", "normalizedName"])
     .index("by_source_status", ["sourceId", "status"])
     .index("by_canonicalName", ["canonicalName"])
     .index("by_status_foodGroup", ["status", "foodGroup"]),
