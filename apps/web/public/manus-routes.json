@@ -1,6 +1,7 @@
 {
   "routes": [
     { "path": "/", "title": "Trinity Health Solution" },
+    { "path": "/about", "title": "About Trinity Health Solution" },
     { "path": "/learn", "title": "Learning library" },
     { "path": "/learn/:slug", "title": "Learning note" },
     { "path": "/ask-opal", "title": "Ask Opal" },
@@ -18,6 +19,11 @@
     { "path": "/staff/team", "title": "Team access" },
     { "path": "/notes", "title": "Notes" },
     { "path": "/nutrition", "title": "Nutrition plans" },
+    { "path": "/nutrition/calculator", "title": "Nutrition calculator" },
+    { "path": "/nutrition/food-composition", "title": "Food composition table" },
+    { "path": "/nutrition/infant-feeding", "title": "Infant feeding" },
+    { "path": "/nutrition/ncd", "title": "Nutrition for chronic conditions" },
+    { "path": "/nutrition/recipes", "title": "Personal recipes" },
     { "path": "/nutrition/meal-plans", "title": "Meal-plan builder" },
     { "path": "/notes/:slug", "title": "Note details" },
     { "path": "/admin", "title": "Publisher portal" }
