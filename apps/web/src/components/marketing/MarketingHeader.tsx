@@ -39,24 +39,28 @@ export function MarketingHeader() {
         isHome ? "-mb-[75px]" : ""
       } ${
         isScrolled
-          ? "border-b border-[#183b2d]/10 bg-marketing-canvas/95 backdrop-blur-xl shadow-sm"
+          ? "border-b border-marketing-forest/10 bg-marketing-canvas/95 backdrop-blur-xl shadow-sm"
           : isAtHeroTop
-            ? "border-b border-white/25 bg-transparent"
-            : "border-b border-[#183b2d]/[0.06] bg-marketing-canvas/90 backdrop-blur-sm"
+            ? "border-b border-marketing-canvas/25 bg-transparent"
+            : "border-b border-marketing-forest/[0.06] bg-marketing-canvas/90 backdrop-blur-sm"
       }`}
     >
       <nav
         aria-label="Main navigation"
-        className={`mx-auto flex max-w-7xl items-center justify-between px-5 transition-all duration-200 sm:px-8 lg:px-12 ${
+        className={`mx-auto flex max-w-7xl items-center justify-between px-3 min-[390px]:px-5 transition-all duration-200 sm:px-8 lg:px-12 ${
           isHome ? "h-[74px]" : isScrolled ? "h-[64px]" : "h-[74px]"
         }`}
       >
-        <div>
+        <div
+          className={
+            isAtHeroTop ? "[&_img]:brightness-0 [&_img]:invert" : undefined
+          }
+        >
           <Wordmark />
         </div>
 
         {/* Desktop Nav */}
-        <div className="hidden items-center gap-6 lg:flex xl:gap-8">
+        <div className="hidden items-center gap-6 min-[1160px]:flex xl:gap-8">
           {navigationItems.map((item) => {
             const isActive =
               (item.href === "/" && pathname === "/") ||
@@ -74,11 +78,11 @@ export function MarketingHeader() {
                 className={`text-sm font-semibold transition ${
                   isAtHeroTop
                     ? isActive
-                      ? "text-white underline decoration-white decoration-2 underline-offset-8"
-                      : "text-white/90 hover:text-white"
+                      ? "text-marketing-canvas underline decoration-marketing-canvas decoration-2 underline-offset-8"
+                      : "text-marketing-canvas/90 hover:text-marketing-canvas"
                     : isActive
-                      ? "text-[#1c573e] underline decoration-[#1c573e] decoration-2 underline-offset-8"
-                      : "text-[#495c50] hover:text-[#1c573e]"
+                      ? "text-marketing-primary underline decoration-marketing-primary decoration-2 underline-offset-8"
+                      : "text-marketing-muted hover:text-marketing-primary"
                 }`}
               >
                 {language === "am" ? item.labelAm : item.labelEn}
@@ -88,49 +92,21 @@ export function MarketingHeader() {
         </div>
 
         {/* Right Action Controls */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3">
           {/* Language Switcher Button */}
           <button
             onClick={toggleLanguage}
-            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold shadow-xs transition active:scale-95 ${
+            className={`flex items-center gap-1.5 rounded-full border px-2 py-2 text-xs font-semibold shadow-xs transition active:scale-95 ${
               isAtHeroTop
-                ? "border-white/35 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20"
-                : "border-[#d2dbd0] bg-white/80 text-[#254734] hover:border-[#1c573e] hover:bg-white"
+                ? "border-marketing-canvas/35 bg-marketing-canvas/10 text-marketing-canvas backdrop-blur-sm hover:bg-marketing-canvas/20"
+                : "border-marketing-line bg-marketing-canvas/80 text-marketing-forest hover:border-marketing-primary hover:bg-marketing-canvas"
             }`}
             title="Switch Language / ቋንቋ ይቀይሩ"
+            aria-label={t("Switch to Amharic", "ወደ እንግሊዝኛ ይቀይሩ")}
           >
-            <Globe
-              size={13}
-              className={isAtHeroTop ? "text-white" : "text-[#1c573e]"}
-            />
-            <span
-              className={
-                language === "am"
-                  ? isAtHeroTop
-                    ? "font-bold text-white"
-                    : "font-bold text-[#1c573e]"
-                  : isAtHeroTop
-                    ? "text-white/70"
-                    : "text-[#718075]"
-              }
-            >
-              አማ
-            </span>
-            <span className={isAtHeroTop ? "text-white/55" : "text-[#a4aca1]"}>
-              /
-            </span>
-            <span
-              className={
-                language === "en"
-                  ? isAtHeroTop
-                    ? "font-bold text-white"
-                    : "font-bold text-[#1c573e]"
-                  : isAtHeroTop
-                    ? "text-white/70"
-                    : "text-[#718075]"
-              }
-            >
-              EN
+            <Globe size={15} aria-hidden className="hidden min-[390px]:block" />
+            <span lang={language === "am" ? "en" : "am"}>
+              {t("አማርኛ", "English")}
             </span>
           </button>
 
@@ -140,7 +116,7 @@ export function MarketingHeader() {
           {/* Primary Call to Action: Ask Opal */}
           <Link
             href="/ask-opal"
-            className="hidden items-center gap-1.5 rounded-full bg-[#1c573e] px-4 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-[#154631] active:scale-95 sm:inline-flex"
+            className="hidden items-center gap-1.5 rounded-full bg-marketing-primary px-4 py-2 text-xs font-bold text-marketing-canvas shadow-2xs transition hover:bg-marketing-forest active:scale-95 sm:inline-flex"
           >
             <span>{t("Ask Opal", "ኦፓልን ጠይቁ")}</span>
           </Link>
@@ -148,12 +124,13 @@ export function MarketingHeader() {
           {/* Mobile Menu Hamburger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className={`grid size-10 place-items-center rounded-xl border lg:hidden ${
+            className={`grid size-10 place-items-center rounded-xl border min-[1160px]:hidden ${
               isAtHeroTop
-                ? "border-white/40 bg-white/10 text-white"
-                : "border-[#d2ddd0] bg-white text-[#244c39]"
+                ? "border-marketing-canvas/40 bg-marketing-canvas/10 text-marketing-canvas"
+                : "border-marketing-line bg-marketing-canvas text-marketing-forest"
             }`}
-            aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
+            aria-label={t("Toggle navigation menu", "ምናሌ")}
           >
             {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -162,41 +139,41 @@ export function MarketingHeader() {
 
       {/* Mobile Slide-down Drawer */}
       {mobileMenuOpen && (
-        <div className="border-b border-[#183b2d]/10 bg-marketing-canvas px-5 py-5 shadow-lg lg:hidden">
+        <div className="max-h-[calc(100dvh-75px)] overflow-auto border-b border-marketing-forest/10 bg-marketing-canvas px-5 py-5 shadow-lg min-[1160px]:hidden">
           <div className="flex flex-col gap-2.5">
             {navigationItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-lg px-3 py-2 text-sm font-semibold text-[#385141] hover:bg-[#eaf0e4]"
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-marketing-forest hover:bg-marketing-sage"
               >
                 {language === "am" ? item.labelAm : item.labelEn}
               </Link>
             ))}
 
-            <div className="mt-3 flex flex-col gap-2.5 border-t border-[#183b2d]/10 pt-4">
+            <div className="mt-3 flex flex-col gap-2.5 border-t border-marketing-forest/10 pt-4">
               <Link
                 href="/ask-opal"
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-full bg-[#1c573e] px-4 py-2.5 text-center text-xs font-bold text-white shadow-xs"
+                className="rounded-full bg-marketing-primary px-4 py-2.5 text-center text-xs font-bold text-marketing-canvas shadow-xs"
               >
                 {t("Ask Opal", "ኦፓልን ጠይቁ")}
               </Link>
 
               <a
                 href="tel:+251988720194"
-                className="inline-flex items-center justify-center gap-2 rounded-full border border-[#cbd5c9] bg-white px-4 py-2.5 text-xs font-bold text-[#1c573e]"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-marketing-line bg-marketing-canvas px-4 py-2.5 text-xs font-bold text-marketing-primary"
               >
                 <PhoneCall size={13} />
                 <span>+251 98 872 0194</span>
               </a>
 
-              <div className="flex items-center justify-center pt-2 text-xs font-semibold text-[#546b5b]">
+              <div className="flex items-center justify-center pt-2 text-xs font-semibold text-marketing-muted">
                 <Link
                   href="/portal"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="hover:text-[#1c573e]"
+                  className="hover:text-marketing-primary"
                 >
                   {t(
                     "Client Portal & Consultations →",

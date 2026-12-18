@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Fraunces, Noto_Serif_Ethiopic } from "next/font/google";
+import { display, ethiopic } from "./marketingFonts";
 import { ArrowDown, ArrowRight, Smartphone } from "lucide-react";
 import { useMarketingLanguage } from "./MarketingLanguageContext";
 import { HeroFeaturedLesson } from "./HeroFeaturedLesson";
 import styles from "./MarketingHero.module.css";
-
-const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"] });
-const ethiopic = Noto_Serif_Ethiopic({ subsets: ["ethiopic"], preload: false });
 
 export function MarketingHero() {
   const { language, t } = useMarketingLanguage();
@@ -24,13 +21,9 @@ export function MarketingHero() {
         <div
           className={`${styles.copy} my-auto max-w-xl lg:max-w-[54%] lg:py-8`}
         >
-          <p className="flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-marketing-wheat [&:lang(am)]:tracking-normal">
-            <span className="h-px w-10 bg-current" />
-            {t("Health & nutrition in Ethiopia", "ጤናና አመጋገብ በኢትዮጵያ")}
-          </p>
           <h1
             id="hero-title"
-            className={`${heading.className} ${styles.title} mt-5`}
+            className={`${heading.className} ${styles.title}`}
           >
             {t("A little more", "ትንሽ እውቀት።")}
             <br />

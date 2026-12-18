@@ -1,0 +1,56 @@
+.landing main h2 {
+  font-family: var(--landing-serif);
+  font-size: clamp(2.1rem, 4vw, 3.55rem);
+  letter-spacing: -0.045em;
+  font-weight: 420;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.landing main h2:lang(am) {
+  font-family: var(--landing-ethiopic);
+  line-height: 1.35;
+  letter-spacing: normal;
+}
+.landing main section[id] {
+  scroll-margin-top: 4.75rem;
+  padding-block: clamp(3.5rem, 7vw, 6.5rem);
+}
+.landing :is(main, footer, header) :is(a, summary, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.landing summary {
+  list-style: none;
+  cursor: pointer;
+}
+.landing summary::-webkit-details-marker {
+  display: none;
+}
+.landing footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing main details[open] > div,
+  .landing figure img {
+    animation: enter 0.35s ease-out;
+  }
+  @supports (animation-timeline: view()) {
+    .landing main section[id] h2,
+    .landing main article {
+      animation: enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 28%;
+    }
+  }
+}
+@keyframes enter {
+  from {
+    opacity: 0.35;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

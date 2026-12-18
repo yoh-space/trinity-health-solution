@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -9,8 +10,7 @@ import {
   Baby,
   MessageCircle,
   Stethoscope,
-  CheckCircle2,
-  ShieldCheck,
+  Plus,
   Droplets,
 } from "lucide-react";
 import { useMarketingLanguage } from "./MarketingLanguageContext";
@@ -38,8 +38,6 @@ export function ServicesSection() {
   const staticServices = [
     {
       id: "lactation-support",
-      badgeEn: "Maternal Health",
-      badgeAm: "የእናቶች ጤና",
       titleEn: "Breastfeeding and recovery after birth",
       titleAm: "ጡት ማጥባትና ከወሊድ በኋላ እንክብካቤ",
       descriptionEn:
@@ -62,13 +60,9 @@ export function ServicesSection() {
       ctaLabelAm: "የእናቶች መመሪያዎችን ያንብቡ",
       ctaHref: "/learn",
       icon: Heart,
-      tint: "bg-[#eef6f0] text-[#1c573e]",
-      border: "border-[#d8e7dc]",
     },
     {
       id: "infant-nutrition",
-      badgeEn: "Child Nutrition",
-      badgeAm: "የህፃናት አመጋገብ",
       titleEn: "Feeding young children with local foods",
       titleAm: "ለህፃናት ከአካባቢ ምግቦች ማዘጋጀት",
       descriptionEn:
@@ -87,17 +81,13 @@ export function ServicesSection() {
         "የደም ማነስንና የተመጣጠነ ምግብ እጥረትን መከላከያ",
         "በቤት ውስጥ የመጠጥ ውሃን አስተማማኝ የማድረጊያ ዘዴዎች",
       ],
-      ctaLabelEn: "Explore Pantry Recipes",
-      ctaLabelAm: "የምግብ አሰራሮችን ይመልከቱ",
-      ctaHref: "/#pantry",
+      ctaLabelEn: "Read about feeding your child",
+      ctaLabelAm: "ስለ ህፃናት አመጋገብ ያንብቡ",
+      ctaHref: "/learn/child-complementary-feeding",
       icon: Baby,
-      tint: "bg-[#f9f1e8] text-[#b45d34]",
-      border: "border-[#eedece]",
     },
     {
       id: "opal-assistant",
-      badgeEn: "Health questions",
-      badgeAm: "የጤና ጥያቄዎች",
       titleEn: "Ask Opal about health",
       titleAm: "ኦፓልን ስለ ጤና ይጠይቁ",
       descriptionEn:
@@ -120,13 +110,9 @@ export function ServicesSection() {
       ctaLabelAm: "ኦፓልን አሁን ይጠይቁ",
       ctaHref: "/ask-opal",
       icon: MessageCircle,
-      tint: "bg-[#edf3f8] text-[#2c5878]",
-      border: "border-[#d8e4ef]",
     },
     {
       id: "care-consultations",
-      badgeEn: "Personal support",
-      badgeAm: "የባለሙያ ድጋፍ",
       titleEn: "Talk with a care team",
       titleAm: "ከጤና ባለሙያ ጋር ይነጋገሩ",
       descriptionEn:
@@ -149,8 +135,6 @@ export function ServicesSection() {
       ctaLabelAm: "የባለሙያ ቀጠሮ ይያዙ",
       ctaHref: "/portal/consultations/new",
       icon: Stethoscope,
-      tint: "bg-[#f2eff8] text-[#5e3d7e]",
-      border: "border-[#e0d8ee]",
     },
   ];
 
@@ -158,8 +142,6 @@ export function ServicesSection() {
     liveServices && liveServices.length > 0
       ? liveServices.slice(0, 4).map((s: any) => ({
           id: s.slug || s._id,
-          badgeEn: s.badgeEn,
-          badgeAm: s.badgeAm,
           titleEn: s.categoryEn,
           titleAm: s.categoryAm,
           descriptionEn: s.taglineEn,
@@ -170,108 +152,77 @@ export function ServicesSection() {
           ctaLabelAm: s.primaryCtaLabelAm,
           ctaHref: s.primaryCtaHref,
           icon: getServiceIcon(s.icon),
-          tint: s.accent?.split(" border-")[0] || "bg-[#eef6f0] text-[#1c573e]",
-          border: s.accent?.includes("border-")
-            ? "border-" + s.accent.split("border-")[1]
-            : "border-[#d8e7dc]",
         }))
       : staticServices;
 
   return (
-    <section id="services" className="scroll-mt-20 bg-white py-20 sm:py-28">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-        {/* Section Header */}
-        <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#cbd8c6] bg-[#f4f7f2] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#1c573e]">
-            <ShieldCheck size={14} className="text-[#1c573e]" />
-            <span>{t("How We Can Help", "እንዴት ልንረዳዎ እንችላለን")}</span>
-          </div>
-
-          <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-[#163826] sm:text-4xl lg:text-5xl">
-            {t("Support for mothers and children", "ለእናቶችና ለህፃናት ድጋፍ")}
-          </h2>
-
-          <div className="mt-5">
-            <Link
-              href="/services"
-              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-[#1c573e] hover:underline underline-offset-4"
-            >
-              <span>{t("See all services →", "ሁሉንም አገልግሎቶች ይመልከቱ →")}</span>
-            </Link>
-          </div>
-        </div>
-
-        {/* 4 Core Services Grid */}
-        <div className="mt-14 grid gap-8 md:grid-cols-2">
-          {displayServices.map((service: any) => {
+    <section
+      id="services"
+      lang={language}
+      className="mx-auto grid max-w-7xl items-start gap-10 px-5 sm:px-8 lg:grid-cols-[2fr_3fr] lg:gap-20 lg:px-12"
+    >
+      <div>
+        <h2>{t("Support for mothers and children", "ለእናቶችና ለህፃናት ድጋፍ")}</h2>
+        <Image
+          src="/images/health-worker-consultation.jpg"
+          width={720}
+          height={480}
+          sizes="(min-width:1024px) 40vw, 100vw"
+          alt=""
+          className="mt-8 aspect-[16/10] w-full rounded-xl object-cover"
+        />
+      </div>
+      <div>
+        {displayServices.map(
+          (service: (typeof staticServices)[number], index: number) => {
             const Icon = service.icon;
             const features =
               language === "am" ? service.featuresAm : service.featuresEn;
-
             return (
-              <div
+              <details
                 key={service.id}
-                className={`group flex flex-col justify-between rounded-3xl border ${service.border} bg-[#fafcf9] p-7 shadow-xs transition duration-300 hover:-translate-y-1 hover:shadow-lg sm:p-9`}
+                name="support"
+                open={index === 0}
+                className="group border-b border-marketing-line"
               >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <div
-                      className={`grid size-12 place-items-center rounded-2xl ${service.tint}`}
-                    >
-                      <Icon size={22} strokeWidth={2} />
-                    </div>
-                    <span className="rounded-full border border-[#d6e2d8] bg-white px-3 py-1 text-[11px] font-bold text-[#355742]">
-                      {language === "am" ? service.badgeAm : service.badgeEn}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-6 text-xl font-bold tracking-tight text-[#163826] sm:text-2xl">
-                    {language === "am" ? service.titleAm : service.titleEn}
-                  </h3>
-
-                  <p className="mt-3 text-xs leading-relaxed text-[#53685a] sm:text-sm">
-                    {language === "am"
-                      ? service.descriptionAm
-                      : service.descriptionEn}
-                  </p>
-
-                  {/* Bullet points */}
-                  <div className="mt-6 border-t border-[#e6eee6] pt-5">
-                    <ul className="space-y-2.5">
-                      {features.map((feature: string, fIdx: number) => (
-                        <li
-                          key={fIdx}
-                          className="flex items-start gap-2.5 text-xs text-[#2c4737] sm:text-sm"
-                        >
-                          <CheckCircle2
-                            size={16}
-                            className="shrink-0 mt-0.5 text-[#1c573e]"
-                          />
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Bottom CTA Button */}
-                <div className="mt-8 border-t border-[#e6eee6] pt-5">
+                <summary className="flex items-center gap-4 py-6 text-lg font-semibold hover:text-marketing-primary sm:text-xl">
+                  <Icon
+                    aria-hidden
+                    strokeWidth={1.6}
+                    className="shrink-0 text-marketing-primary"
+                  />
+                  {t(service.titleEn, service.titleAm)}
+                  <Plus
+                    aria-hidden
+                    className="ml-auto shrink-0 group-open:rotate-45 motion-safe:transition-transform"
+                  />
+                </summary>
+                <div className="pb-6 leading-relaxed text-marketing-muted sm:pl-10">
+                  <p>{t(service.descriptionEn, service.descriptionAm)}</p>
+                  <ul className="my-4 list-disc space-y-2 pl-5 text-sm">
+                    {features?.map((feature) => (
+                      <li key={feature}>{feature}</li>
+                    ))}
+                  </ul>
                   <Link
                     href={service.ctaHref}
-                    className="inline-flex items-center gap-2 font-bold text-xs text-[#1c573e] hover:text-[#123e2b] transition group-hover:translate-x-1"
+                    className="inline-flex items-center gap-2 py-2 font-semibold text-marketing-primary hover:underline"
                   >
-                    <span>
-                      {language === "am"
-                        ? service.ctaLabelAm
-                        : service.ctaLabelEn}
-                    </span>
-                    <ArrowRight size={14} />
+                    {t(service.ctaLabelEn, service.ctaLabelAm)}{" "}
+                    <ArrowRight aria-hidden size={18} />
                   </Link>
                 </div>
-              </div>
+              </details>
             );
-          })}
-        </div>
+          },
+        )}
+        <Link
+          href="/services"
+          className="mt-6 inline-flex items-center gap-3 rounded-lg bg-marketing-primary px-5 py-3 font-semibold text-marketing-ivory hover:bg-marketing-forest"
+        >
+          {t("See all services", "ሁሉንም አገልግሎቶች ይመልከቱ")}{" "}
+          <ArrowRight aria-hidden size={18} />
+        </Link>
       </div>
     </section>
   );
