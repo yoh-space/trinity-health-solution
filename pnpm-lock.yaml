@@ -171,6 +171,9 @@ importers:
       '@radix-ui/react-slot':
         specifier: ^1.2.4
         version: 1.2.4(@types/react@19.2.14)(react@19.2.5)
+      '@trinity/nutrition':
+        specifier: workspace:*
+        version: link:../../packages/nutrition
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1

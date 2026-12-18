@@ -21,6 +21,7 @@ import {
   Menu,
   X,
   ShoppingBag,
+  Salad,
 } from "lucide-react";
 import { Badge } from "./ui/badge";
 
@@ -88,6 +89,12 @@ export function AdminSidebar({
           id: "products-studio",
           label: "Products Studio",
           icon: ShoppingBag,
+          isTab: true,
+        },
+        {
+          id: "nutrition-studio",
+          label: "Nutrition Studio",
+          icon: Salad,
           isTab: true,
         },
       ],

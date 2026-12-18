@@ -22,6 +22,7 @@ import { AdminStaffRoster, TeamMemberItem } from "@/components/admin/AdminStaffR
 import { AdminAppointments, AppointmentItem } from "@/components/admin/AdminAppointments";
 import { ServicesStudio } from "@/components/admin/services/ServicesStudio";
 import { ProductsStudio } from "@/components/admin/products/ProductsStudio";
+import { NutritionStudio } from "@/components/admin/nutrition/NutritionStudio";
 
 type BoundedCount = number | "100+";
 
@@ -468,6 +469,10 @@ export default function AdminManager() {
 
         {activeTab === "products-studio" && (
           <ProductsStudio />
+        )}
+
+        {activeTab === "nutrition-studio" && (
+          <NutritionStudio />
         )}
 
         {activeTab === "curriculum" && (

@@ -242,10 +242,28 @@ export const importFoodCompositionBatch = mutation({
 export const listFoodEntriesForAdmin = query({
   args: {
     status: v.optional(statusValidator),
+    sourceId: v.optional(v.id("nutritionSources")),
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
     await requireAdminOrClinician(ctx);
+    if (args.sourceId && args.status) {
+      return await ctx.db
+        .query("foodCompositionEntries")
+        .withIndex("by_source_status", (q) =>
+          q.eq("sourceId", args.sourceId!).eq("status", args.status!),
+        )
+        .order("desc")
+        .paginate(args.paginationOpts);
+    }
+    if (args.sourceId) {
+      return await ctx.db
+        .query("foodCompositionEntries")
+        .withIndex("by_source_normalizedName", (q) =>
+          q.eq("sourceId", args.sourceId!),
+        )
+        .paginate(args.paginationOpts);
+    }
     if (args.status) {
       return await ctx.db
         .query("foodCompositionEntries")
@@ -274,5 +292,44 @@ export const setFoodEntryStatus = mutation({
       updatedAt: now,
     });
     return { entryId: args.entryId, status: args.status };
+  },
+});
+
+export const setFoodEntryStatusBatch = mutation({
+  args: {
+    entryIds: v.array(v.id("foodCompositionEntries")),
+    status: statusValidator,
+  },
+  handler: async (ctx, args) => {
+    const admin = await requireActiveStaff(ctx, "admin");
+    if (args.entryIds.length === 0) {
+      throw new Error("NUTRITION_STATUS_BATCH_EMPTY");
+    }
+    if (args.entryIds.length > MAX_BATCH_ROWS) {
+      throw new Error(`NUTRITION_STATUS_BATCH_TOO_LARGE:${MAX_BATCH_ROWS}`);
+    }
+    const now = Date.now();
+    const results: Array<{ entryId: string; ok: boolean; error?: string }> = [];
+    for (const entryId of [...new Set(args.entryIds)]) {
+      const entry = await ctx.db.get(entryId);
+      if (!entry) {
+        results.push({ entryId, ok: false, error: "not found" });
+        continue;
+      }
+      await ctx.db.patch(entryId, {
+        status: args.status,
+        reviewedBy:
+          args.status === "approved" ? admin.subject : entry.reviewedBy,
+        reviewedAt: args.status === "approved" ? now : entry.reviewedAt,
+        updatedAt: now,
+      });
+      results.push({ entryId, ok: true });
+    }
+    return {
+      status: args.status,
+      updated: results.filter((result) => result.ok).length,
+      failed: results.filter((result) => !result.ok).length,
+      results,
+    };
   },
 });

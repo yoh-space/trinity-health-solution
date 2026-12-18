@@ -506,3 +506,179 @@ export function foodEntriesEqual(
   }
   return true;
 }
+
+/**
+ * Pure CSV parser for the food-composition contract
+ * (docs/food-composition-import.md). Shared by admin preview; the
+ * Convex importer re-validates every row server-side.
+ */
+
+export const FOOD_CSV_COLUMNS = [
+  "canonicalName",
+  "nameAm",
+  "aliases",
+  "foodGroup",
+  "basis",
+  "servingLabel",
+  "servingGrams",
+  "energyKcal",
+  "proteinG",
+  "carbohydrateG",
+  "fatG",
+  "fiberG",
+  "sodiumMg",
+  "addedSugarG",
+  "allergens",
+  "ncdTags",
+] as const;
+
+const REQUIRED_CSV_COLUMNS = [
+  "canonicalName",
+  "nameAm",
+  "foodGroup",
+  "basis",
+  "energyKcal",
+  "proteinG",
+  "carbohydrateG",
+  "fatG",
+] as const;
+
+const NUMERIC_CSV_COLUMNS = new Set([
+  "servingGrams",
+  "energyKcal",
+  "proteinG",
+  "carbohydrateG",
+  "fatG",
+  "fiberG",
+  "sodiumMg",
+  "addedSugarG",
+]);
+
+export type FoodCsvParseResult = {
+  entries: Array<{ line: number; row: FoodImportRow }>;
+  errors: Array<{ line: number; message: string }>;
+};
+
+function splitCsvRecords(text: string): string[][] {
+  const records: string[][] = [];
+  let record: string[] = [];
+  let field = "";
+  let inQuotes = false;
+  const input = text.replace(/^\uFEFF/, "");
+  for (let i = 0; i < input.length; i += 1) {
+    const char = input[i];
+    if (inQuotes) {
+      if (char === '"') {
+        if (input[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += char;
+      }
+    } else if (char === '"' && field === "") {
+      inQuotes = true;
+    } else if (char === ",") {
+      record.push(field);
+      field = "";
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && input[i + 1] === "\n") i += 1;
+      record.push(field);
+      field = "";
+      records.push(record);
+      record = [];
+    } else {
+      field += char;
+    }
+  }
+  if (field !== "" || record.length > 0) {
+    record.push(field);
+    records.push(record);
+  }
+  return records.filter(
+    (row) => !(row.length === 1 && row[0].trim() === ""),
+  );
+}
+
+export function parseFoodCompositionCsv(text: string): FoodCsvParseResult {
+  const records = splitCsvRecords(text);
+  const errors: FoodCsvParseResult["errors"] = [];
+  if (records.length === 0) {
+    return { entries: [], errors: [{ line: 1, message: "CSV file is empty" }] };
+  }
+  const headers = records[0].map((header) => header.trim());
+  for (const header of headers) {
+    if (!(FOOD_CSV_COLUMNS as readonly string[]).includes(header)) {
+      errors.push({ line: 1, message: `unknown column: ${header}` });
+    }
+  }
+  for (const required of REQUIRED_CSV_COLUMNS) {
+    if (!headers.includes(required)) {
+      errors.push({ line: 1, message: `missing required column: ${required}` });
+    }
+  }
+  if (errors.length > 0) return { entries: [], errors };
+
+  const entries: FoodCsvParseResult["entries"] = [];
+  for (let r = 1; r < records.length; r += 1) {
+    const line = r + 1;
+    const cells = records[r];
+    if (cells.length !== headers.length) {
+      errors.push({
+        line,
+        message: `expected ${headers.length} columns, found ${cells.length}`,
+      });
+      continue;
+    }
+    const raw: Record<string, string> = {};
+    headers.forEach((header, i) => {
+      raw[header] = cells[i].trim();
+    });
+    const numeric: Record<string, number | undefined> = {};
+    let rowOk = true;
+    for (const column of NUMERIC_CSV_COLUMNS) {
+      const value = raw[column];
+      if (value === undefined || value === "") {
+        numeric[column] = undefined;
+        continue;
+      }
+      const parsed = Number(value);
+      if (!Number.isFinite(parsed)) {
+        errors.push({ line, message: `${column} is not a number: ${value}` });
+        rowOk = false;
+      } else {
+        numeric[column] = parsed;
+      }
+    }
+    if (!rowOk) continue;
+    const list = (value: string | undefined) =>
+      (value ?? "")
+        .split("|")
+        .map((item) => item.trim())
+        .filter(Boolean);
+    entries.push({
+      line,
+      row: {
+        canonicalName: raw.canonicalName ?? "",
+        nameAm: raw.nameAm ?? "",
+        aliases: list(raw.aliases),
+        foodGroup: raw.foodGroup ?? "",
+        basis: raw.basis as FoodImportRow["basis"],
+        servingLabel: raw.servingLabel || undefined,
+        servingGrams: numeric.servingGrams,
+        energyKcal: numeric.energyKcal as number,
+        proteinG: numeric.proteinG as number,
+        carbohydrateG: numeric.carbohydrateG as number,
+        fatG: numeric.fatG as number,
+        fiberG: numeric.fiberG,
+        sodiumMg: numeric.sodiumMg,
+        addedSugarG: numeric.addedSugarG,
+        allergens: list(raw.allergens),
+        ncdTags: list(raw.ncdTags),
+      },
+    });
+  }
+  return { entries, errors };
+}
