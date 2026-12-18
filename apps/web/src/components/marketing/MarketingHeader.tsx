@@ -137,12 +137,12 @@ export function MarketingHeader() {
           {/* Client Profile Tab (Signed In: Avatar + Options Modal / Signed Out: Sign In Tab) */}
           <ClientProfileMenu />
 
-          {/* Primary Call to Action: Explore lessons */}
+          {/* Primary Call to Action: Ask Opal */}
           <Link
-            href="/learn"
+            href="/ask-opal"
             className="hidden items-center gap-1.5 rounded-full bg-[#1c573e] px-4 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-[#154631] active:scale-95 sm:inline-flex"
           >
-            <span>{t("Explore Lessons", "ትምህርቶችን ይመልከቱ")}</span>
+            <span>{t("Ask Opal", "ኦፓልን ጠይቁ")}</span>
           </Link>
 
           {/* Mobile Menu Hamburger */}
@@ -177,11 +177,11 @@ export function MarketingHeader() {
 
             <div className="mt-3 flex flex-col gap-2.5 border-t border-[#183b2d]/10 pt-4">
               <Link
-                href="/learn"
+                href="/ask-opal"
                 onClick={() => setMobileMenuOpen(false)}
                 className="rounded-full bg-[#1c573e] px-4 py-2.5 text-center text-xs font-bold text-white shadow-xs"
               >
-                {t("Explore Free Lessons", "ትምህርቶችን ይጀምሩ")}
+                {t("Ask Opal", "ኦፓልን ጠይቁ")}
               </Link>
 
               <a
