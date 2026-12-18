@@ -1,33 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
-import {
-  Heart,
-  Baby,
-  Droplets,
-  BookOpen,
-  ShoppingBag,
-  PhoneCall,
-  MessageSquare,
-  CheckCircle2,
-  Gift,
-  Building2,
-  ArrowRight,
-} from "lucide-react";
-import { MarketingHeader } from "@/components/marketing/MarketingHeader";
-import { MarketingFooter } from "@/components/marketing/MarketingFooter";
-import {
-  MarketingLanguageProvider,
-  useMarketingLanguage,
-} from "@/components/marketing/MarketingLanguageContext";
-import { BackToTopButton } from "@/components/common/BackToTopButton";
-import { FloatingOpalChat } from "@/components/chat/FloatingOpalChat";
-import { FloatingTelegramButton } from "@/components/common/FloatingTelegramButton";
-
+import { Heart, Baby, Droplets, BookOpen, ShoppingBag } from "lucide-react";
+import { Guide, Intro, Booking } from "@/components/marketing/Guide";
+import { useMarketingLanguage } from "@/components/marketing/MarketingLanguageContext";
 interface Product {
+  coverImageUrl?: string;
+  inStock?: boolean;
   id: string;
   category: "lactation" | "weaning" | "wash" | "learning";
   badgeEn: string;
@@ -72,7 +55,8 @@ const PRODUCTS: Product[] = [
       "ከወሊድ በኋላ የምግብ መፈጨትን እና የሆድ መነፋትን ያስታግሳል",
       "ለእናቶችና ህፃናት ደህንነት የተመረመረ",
     ],
-    idealForEn: "Nursing mothers seeking to boost or maintain breast milk volume.",
+    idealForEn:
+      "Nursing mothers seeking to boost or maintain breast milk volume.",
     idealForAm: "የጡት ወተት መጠናቸው እንዲጨምር ለሚፈልጉ አጥቢ እናቶች።",
     formatEn: "Pack of 30 biodegradable tea sachets",
     formatAm: "የ30 ቀን መጠጫ ከረጢቶች",
@@ -102,7 +86,8 @@ const PRODUCTS: Product[] = [
       "ከወሊድ በኋላ በቀላሉ የሚፈጭ እና ሆድ የማይከብድ",
       "በ5 ደቂቃ ውስጥ ተፈልቶ የሚደርስ",
     ],
-    idealForEn: "Mothers in the first 6 months postpartum and recovering from delivery.",
+    idealForEn:
+      "Mothers in the first 6 months postpartum and recovering from delivery.",
     idealForAm: "ከወሊድ በኋላ ባሉት የመጀመሪያ 6 ወራት ውስጥ ላሉ አራስ እናቶች።",
     formatEn: "1 kg sealed protective pouch",
     formatAm: "1 ኪ.ግ የታሸገ ከረጢት",
@@ -132,7 +117,8 @@ const PRODUCTS: Product[] = [
       "ህፃናት እንዳይታነቁ በደቃቁ የተፈጨ",
       "የዓለም ጤና ድርጅት የህፃናት ተጨማሪ ምግብ መስፈርትን ያሟላ",
     ],
-    idealForEn: "Infants aged 6 to 24 months transitioning into complementary feeding.",
+    idealForEn:
+      "Infants aged 6 to 24 months transitioning into complementary feeding.",
     idealForAm: "ከ6 ወር እስከ 24 ወር የእድሜ ክልል ውስጥ ላሉ ህፃናት።",
     formatEn: "500g resealable freshness pack",
     formatAm: "500 ግራም እንደገና የሚታሸግ ከረጢት",
@@ -192,7 +178,8 @@ const PRODUCTS: Product[] = [
       "ማገዶ ወይም ኤሌክትሪክ አያስፈልገውም",
       "ውሃ በሚቋረጥበት ወይም ድንገተኛ አደጋ ባለበት ወቅት አስፈላጊ",
     ],
-    idealForEn: "Households relying on untreated water sources or emergency supplies.",
+    idealForEn:
+      "Households relying on untreated water sources or emergency supplies.",
     idealForAm: "ንጹህ የቧንቧ ውሃ ለማያገኙ ወይም ለድንገተኛ ጊዜ ቤተሰቦች።",
     formatEn: "60 Tablets (Treats 1,200 Liters) + 10 Test Strips",
     formatAm: "60 ኪኒኖች (1,200 ሊትር ያጠራል) + 10 መመርመሪያዎች",
@@ -222,7 +209,8 @@ const PRODUCTS: Product[] = [
       "ከ6-8፣ ከ9-11 እና ከ12-23 ወራት ያሉትን ደረጃዎች ያካትታል",
       "ለእናቶች፣ ለአባቶች፣ ለአያቶች እና ለተንከባካቢዎች ተስማሚ",
     ],
-    idealForEn: "Caregivers and community workers seeking intuitive feeding guides.",
+    idealForEn:
+      "Caregivers and community workers seeking intuitive feeding guides.",
     idealForAm: "ቀላል እና ግልጽ የህፃናት አመጋገብ መመሪያ ለሚፈልጉ ወላጆች።",
     formatEn: "24 Laminated Double-Sided Cards on Binder Ring",
     formatAm: "24 ባለሁለት ገጽ ምስላዊ ካርዶች",
@@ -237,7 +225,7 @@ function ProductsInner() {
     "all" | "lactation" | "weaning" | "wash" | "learning"
   >("all");
 
-  const activeProducts =
+  const activeProducts: Product[] =
     liveProducts && liveProducts.length > 0
       ? liveProducts.map((p: any) => ({
           id: p.slug || p._id,
@@ -257,379 +245,183 @@ function ProductsInner() {
           formatEn: p.formatEn,
           formatAm: p.formatAm,
           coverImageUrl: p.coverImageUrl,
-          inStock: p.inStock ?? true,
+          inStock: p.inStock,
         }))
       : PRODUCTS;
 
-  const filteredProducts =
-    selectedCategory === "all"
-      ? activeProducts
-      : activeProducts.filter((p: any) => p.category === selectedCategory);
-
+  const [search, setSearch] = useState("");
+  const categories = {
+    all: t("All", "ሁሉም"),
+    lactation: t("Lactation", "ጡት ማጥባት"),
+    weaning: t("Child feeding", "የህፃናት አመጋገብ"),
+    wash: t("Safe water", "ንጹህ ውሃ"),
+    learning: t("Learning", "ትምህርት"),
+  };
+  const filtered = activeProducts.filter(
+    (p) =>
+      (selectedCategory === "all" || p.category === selectedCategory) &&
+      [p.titleEn, p.titleAm, p.subtitleEn, p.subtitleAm, p.badgeEn, p.badgeAm]
+        .join(" ")
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
   return (
-    <div className="min-h-screen bg-[#fbfaf6] text-[#183b2d]">
-      <MarketingHeader />
-
-      <main className="overflow-x-clip">
-        {/* Hero Section */}
-        <section className="relative border-b border-[#183b2d]/10 bg-linear-to-b from-[#f2f7ef] to-[#fbfaf6] py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-            <div className="max-w-3xl">
-              <h1 className="text-3xl font-extrabold tracking-tight text-[#16382b] sm:text-5xl sm:leading-tight">
-                {t(
-                  "Wholesome Essentials for Motherhood and Early Childhood",
-                  "ለእናትነት እና ለህፃናት ጤናማ እድገት የተዘጋጁ ተፈጥሯዊ ምርቶች"
-                )}
-              </h1>
-              <p className="mt-4 text-base leading-relaxed text-[#4a5f51] sm:text-lg">
-                {t(
-                  "Designed by maternal health experts for Ethiopian families. From herbal lactation support to complementary infant feeding packs, safe water defense, and educational toolkits.",
-                  "በእናቶች ጤና ባለሙያዎች ለኢትዮጵያውያን ቤተሰቦች የተዘጋጀ። የተፈጥሮ የጡት ወተት ማሳደጊያዎችን፣ የህፃናት ተጨማሪ ምግቦችን፣ የንጹህ ውሃ ማጣሪያዎችን እና የትምህርት መገልገያዎችን በአንድ ላይ ያግኙ።"
-                )}
-              </p>
-
-              {/* Order channels strip */}
-              <div className="mt-8 flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-                <a
-                  href="https://t.me/Trinity_health_solution"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#1c573e] px-5 py-2.5 font-bold text-white shadow-xs transition hover:bg-[#154631] active:scale-95"
+    <>
+      <Intro
+        title={t("Everyday essentials for families.", "ለቤተሰብ የዕለት ተዕለት ግብዓቶች።")}
+        copy={t(
+          "Explore feeding, hygiene and learning supplies. Contact our team for current prices, ingredients and availability.",
+          "የምግብ፣ የንጽህናና የትምህርት አቅርቦቶችን ይመልከቱ። ለዋጋ፣ ለይዘትና ለአቅርቦት መረጃ ያግኙን።",
+        )}
+        image="child-feeding.jpg"
+      >
+        <a className="action" href="https://t.me/Trinity_health_solution">
+          {t("Ask on Telegram", "በቴሌግራም ይጠይቁ")}
+        </a>
+        <a className="more" href="tel:+251988720194">
+          +251 98 872 0194
+        </a>
+      </Intro>
+      <div className="wrap stack">
+        <div className="row justify-between">
+          <div className="row">
+            {(Object.keys(categories) as Array<keyof typeof categories>).map(
+              (c) => (
+                <button
+                  className="chip"
+                  aria-pressed={selectedCategory === c}
+                  key={c}
+                  onClick={() => setSelectedCategory(c)}
                 >
-                  <MessageSquare size={15} />
-                  <span>{t("Order via Telegram Desk", "በቴሌግራም ይዘዙ")}</span>
-                </a>
-                <a
-                  href="tel:+251988720194"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#cbd8cb] bg-white px-4 py-2.5 font-bold text-[#1c573e] shadow-xs transition hover:bg-[#f6faf6] active:scale-95"
-                >
-                  <PhoneCall size={14} />
-                  <span>+251 98 872 0194</span>
-                </a>
-                <span className="text-xs text-[#627768]">
-                  {t(
-                    "Home Delivery in Bahir Dar • Regional Courier Available",
-                    "በባህር ዳር የቤት ለቤት አቅርቦት • በክልሎች በፖስታ ይደርሳል"
-                  )}
-                </span>
-              </div>
-            </div>
+                  {categories[c]}
+                </button>
+              ),
+            )}
           </div>
-        </section>
-
-        {/* Filter Bar */}
-        <section className="sticky top-[64px] z-30 border-b border-[#183b2d]/10 bg-[#fbfaf6]/95 backdrop-blur-md py-4">
-          <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-semibold no-scrollbar">
-              <button
-                onClick={() => setSelectedCategory("all")}
-                className={`shrink-0 rounded-full px-4 py-2 transition ${
-                  selectedCategory === "all"
-                    ? "bg-[#1c573e] text-white shadow-xs"
-                    : "bg-white text-[#455c4d] hover:bg-[#eaf1e6] border border-[#d2ddd1]"
-                }`}
+          <label className="field w-full sm:w-72">
+            <span className="sr-only">
+              {t("Search products", "ምርቶችን ይፈልጉ")}
+            </span>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("Search products", "ምርቶችን ይፈልጉ")}
+            />
+          </label>
+        </div>
+        <p role="status" className="hint">
+          {filtered.length} {t("products", "ምርቶች")}
+        </p>
+        {!filtered.length && (
+          <button
+            className="more"
+            onClick={() => {
+              setSearch("");
+              setSelectedCategory("all");
+            }}
+          >
+            {t("Reset filters", "ሁሉንም አሳይ")}
+          </button>
+        )}
+        <div className="grid gap-x-12 gap-y-8 md:grid-cols-2 items-start">
+          {filtered.map((p) => {
+            const Icon =
+              {
+                lactation: Heart,
+                weaning: Baby,
+                wash: Droplets,
+                learning: BookOpen,
+              }[p.category] ?? ShoppingBag;
+            return (
+              <article
+                key={p.id}
+                className="stack reveal border-t border-marketing-line pt-6"
               >
-                {t("All Products (6)", "ሁሉም ምርቶች (6)")}
-              </button>
-              <button
-                onClick={() => setSelectedCategory("lactation")}
-                className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 transition ${
-                  selectedCategory === "lactation"
-                    ? "bg-[#1c573e] text-white shadow-xs"
-                    : "bg-white text-[#455c4d] hover:bg-[#eaf1e6] border border-[#d2ddd1]"
-                }`}
-              >
-                <Heart size={13} />
-                <span>{t("Lactation & Recovery", "የጡት ማጥባትና አራስ")}</span>
-              </button>
-              <button
-                onClick={() => setSelectedCategory("weaning")}
-                className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 transition ${
-                  selectedCategory === "weaning"
-                    ? "bg-[#1c573e] text-white shadow-xs"
-                    : "bg-white text-[#455c4d] hover:bg-[#eaf1e6] border border-[#d2ddd1]"
-                }`}
-              >
-                <Baby size={13} />
-                <span>{t("Infant Complementary Feeding", "የህፃናት ተጨማሪ ምግብ")}</span>
-              </button>
-              <button
-                onClick={() => setSelectedCategory("wash")}
-                className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 transition ${
-                  selectedCategory === "wash"
-                    ? "bg-[#1c573e] text-white shadow-xs"
-                    : "bg-white text-[#455c4d] hover:bg-[#eaf1e6] border border-[#d2ddd1]"
-                }`}
-              >
-                <Droplets size={13} />
-                <span>{t("Clean Water & WASH", "ንጹህ ውሃና ንጽህና")}</span>
-              </button>
-              <button
-                onClick={() => setSelectedCategory("learning")}
-                className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 transition ${
-                  selectedCategory === "learning"
-                    ? "bg-[#1c573e] text-white shadow-xs"
-                    : "bg-white text-[#455c4d] hover:bg-[#eaf1e6] border border-[#d2ddd1]"
-                }`}
-              >
-                <BookOpen size={13} />
-                <span>{t("Learning Toolkits", "የትምህርት መገልገያዎች")}</span>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Product Grid */}
-        <section className="py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredProducts.map((product: any) => (
-                <div
-                  key={product.id}
-                  className="flex flex-col justify-between rounded-3xl border border-[#183b2d]/10 bg-white p-7 shadow-xs transition hover:shadow-md"
-                >
-                  <div>
-                    {product.coverImageUrl && (
-                      <div className="mb-4 overflow-hidden rounded-2xl border border-[#e2eae2]">
-                        <img
-                          src={product.coverImageUrl}
-                          alt={product.titleEn}
-                          className="h-44 w-full object-cover"
-                        />
-                      </div>
-                    )}
-
-                    {/* Badge & Format */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className="rounded-full bg-[#eef6f0] px-3 py-1 text-[11px] font-bold text-[#1c573e]">
-                          {language === "am" ? product.badgeAm : product.badgeEn}
-                        </span>
-                        {product.inStock === false && (
-                          <span className="rounded-full bg-[#fcedeb] px-2 py-0.5 text-[10px] font-bold text-[#a63939]">
-                            {language === "am" ? "አልቋል" : "Out of Stock"}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] font-medium text-[#728577]">
-                        {language === "am" ? product.formatAm : product.formatEn}
-                      </span>
-                    </div>
-
-                    {/* Titles */}
-                    <h3 className="mt-4 text-xl font-bold text-[#16382b]">
-                      {language === "am" ? product.titleAm : product.titleEn}
-                    </h3>
-                    <p className="text-xs font-semibold text-[#86593a]">
-                      {language === "am" ? product.subtitleAm : product.subtitleEn}
-                    </p>
-
-                    {/* Description */}
-                    <p className="mt-3 text-xs leading-relaxed text-[#516456]">
-                      {language === "am"
-                        ? product.descriptionAm
-                        : product.descriptionEn}
-                    </p>
-
-                    {/* Feature Highlights */}
-                    <div className="mt-5 border-t border-[#183b2d]/[0.08] pt-4">
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-[#35513f]">
-                        {t("Key Benefits:", "ዋና ዋና ጥቅሞች፡")}
-                      </h4>
-                      <ul className="mt-2.5 space-y-1.5 text-xs text-[#435a4c]">
-                        {(language === "am"
-                          ? product.highlightsAm
-                          : product.highlightsEn
-                        ).map((h: string, i: number) => (
-                          <li key={i} className="flex items-start gap-2">
-                            <CheckCircle2
-                              size={14}
-                              className="mt-0.5 shrink-0 text-[#1c573e]"
-                            />
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {/* Ideal For */}
-                    <div className="mt-4 rounded-xl bg-[#f8faf5] p-3 text-xs text-[#526658]">
-                      <span className="font-bold text-[#1c573e]">
-                        {t("Ideal For: ", "የሚመከረው ለ፡ ")}
-                      </span>
-                      <span>
-                        {language === "am"
-                          ? product.idealForAm
-                          : product.idealForEn}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Order Call to Action */}
-                  <div className="mt-7 flex flex-col gap-2 border-t border-[#183b2d]/[0.06] pt-4">
-                    <a
-                      href="https://t.me/Trinity_health_solution"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1c573e] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#154631] active:scale-95"
-                    >
-                      <ShoppingBag size={14} />
-                      <span>{t("Inquire / Order via Telegram", "በቴሌግራም ያዙ")}</span>
-                    </a>
-                    <a
-                      href="tel:+251988720194"
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#cbd5c9] bg-white px-4 py-2 text-xs font-bold text-[#274f3b] transition hover:bg-[#f6f9f5]"
-                    >
-                      <PhoneCall size={13} />
-                      <span>{t("Call Support Desk", "በስልክ ደውለው ያዙ")}</span>
-                    </a>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Diaspora Care Gifting & Institutional Programs */}
-        <section className="border-t border-[#183b2d]/10 bg-[#f4f7ee] py-18 sm:py-24">
-          <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-            <div className="grid gap-8 lg:grid-cols-2">
-              {/* Diaspora Care Track */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#183b2d]/10 bg-white p-8 shadow-xs">
-                <div>
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-[#fdf3e7] text-[#b45d34]">
-                    <Gift size={24} />
-                  </div>
-                  <h3 className="mt-5 text-xl font-bold text-[#16382b] sm:text-2xl">
-                    {t(
-                      "For Ethiopian Diaspora: Send Maternal Care Packages Home",
-                      "በውጭ ሀገር ለሚኖሩ፡ ለቤተሰብዎ የእናቶችና ህፃናት እንክብካቤ ፓኬጅ ይላኩ"
-                    )}
-                  </h3>
-                  <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#516456]">
-                    {t(
-                      "Living abroad and want to support an expecting sister, daughter, or relative in Ethiopia? Sponsor a full 3-month postpartum recovery and infant nutrition care kit delivered directly to their doorstep in Bahir Dar or regional towns.",
-                      "በውጭ ሀገር ሆነው በኢትዮጵያ ላሉ ወላጅ እህት፣ ልጅ ወይም ቤተሰብ የተመጣጠነ ምግብና እንክብካቤ ማድረስ ይፈልጋሉ? የተሟላ የ3 ወር የአራስ እና የህፃናት እንክብካቤ ፓኬጅ በስማቸው በቤት ለቤት አድራሻ እናደርሳለን።"
-                    )}
-                  </p>
-                  <ul className="mt-4 space-y-2 text-xs text-[#43594b]">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 size={14} className="text-[#1c573e]" />
-                      <span>{t("Secure online diaspora payment options", "በኦንላይን የዲያስፖራ ክፍያ")}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 size={14} className="text-[#1c573e]" />
-                      <span>{t("Direct door-to-door delivery with personalized greeting note", "ከግል መልእክት ጋር በቤት ለቤት የሚደርስ")}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 size={14} className="text-[#1c573e]" />
-                      <span>{t("Includes access to Trinity Care Telemedicine consultations", "የትሪኒቲ የባለሙያ ምክክርን ያካተተ")}</span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="mt-6 pt-4 border-t border-[#183b2d]/[0.06]">
-                  <a
-                    href="https://t.me/Trinity_health_solution"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#1c573e] px-5 py-3 text-xs font-bold text-white transition hover:bg-[#154631]"
-                  >
-                    <span>{t("Inquire for Diaspora Gifting", "የዲያስፖራ እንክብካቤ ፓኬጅ ያዙ")}</span>
-                    <ArrowRight size={14} />
+                {p.coverImageUrl ? (
+                  <a href={p.coverImageUrl} target="_blank" rel="noreferrer">
+                    <Image
+                      unoptimized
+                      width={600}
+                      height={400}
+                      className="aspect-[3/2] w-full object-contain rounded-xl bg-marketing-ivory"
+                      src={p.coverImageUrl}
+                      alt={t(p.titleEn, p.titleAm)}
+                    />
                   </a>
-                </div>
-              </div>
-
-              {/* Institutional & NGO Procurement Track */}
-              <div className="flex flex-col justify-between rounded-3xl border border-[#183b2d]/10 bg-white p-8 shadow-xs">
-                <div>
-                  <div className="flex size-12 items-center justify-center rounded-2xl bg-[#eef6f0] text-[#1c573e]">
-                    <Building2 size={24} />
+                ) : (
+                  <div className="row text-marketing-primary">
+                    <Icon strokeWidth={1.5} />
+                    {categories[p.category]}
                   </div>
-                  <h3 className="mt-5 text-xl font-bold text-[#16382b] sm:text-2xl">
-                    {t(
-                      "Institutional & Humanitarian Distribution",
-                      "ለተቋማት፣ ለጤና ጣቢያዎች እና ለረድኤት ድርጅቶች በጅምላ ማቅረብ"
+                )}
+                <h3 className="text-2xl">{t(p.titleEn, p.titleAm)}</h3>
+                <p>{t(p.formatEn, p.formatAm)}</p>
+                {p.inStock !== undefined && (
+                  <strong>
+                    {p.inStock
+                      ? t("In stock", "ይገኛል")
+                      : t("Out of stock", "አልቋል")}
+                  </strong>
+                )}
+                <details className="fold">
+                  <summary>{t("Product details", "የምርት ዝርዝር")}</summary>
+                  <div className="stack">
+                    {liveProducts?.length ? (
+                      <>
+                        <p>{t(p.descriptionEn, p.descriptionAm)}</p>
+                        <ul className="list-disc pl-5">
+                          {(language === "am"
+                            ? p.highlightsAm
+                            : p.highlightsEn
+                          )?.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                      </>
+                    ) : (
+                      <p>{t(p.subtitleEn, p.subtitleAm)}</p>
                     )}
-                  </h3>
-                  <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[#516456]">
-                    {t(
-                      "We partner with health centers, regional health bureaus, NGOs, and humanitarian agencies to supply safe water kits, visual nutrition flipcharts, and infant complementary porridge mixes at subsidized institutional volumes.",
-                      "ከጤና ጣቢያዎች፣ ከክልል ጤና ቢሮዎች እና ከረድኤት ድርጅቶች ጋር በመተባበር የውሃ ማጣሪያ ኪቶችን፣ ምስላዊ የትምህርት ካርዶችን እና የህፃናት ምግቦችን በጅምላ እናቀርባለን።"
-                    )}
-                  </p>
-                  <ul className="mt-4 space-y-2 text-xs text-[#43594b]">
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 size={14} className="text-[#1c573e]" />
-                      <span>{t("Customized labeling in Amharic, Afan Oromo, Tigrigna, Somali", "በተለያዩ የሀገር ውስጥ ቋንቋዎች የተዘጋጀ")}</span>
-                    </li>
-                    <li className="flex items-center gap-2">
-                      <CheckCircle2 size={14} className="text-[#1c573e]" />
-                      <span>{t("Rapid emergency dispatch for displaced populations", "ለተፈናቀሉ ወገኖች በፍጥነት የሚደርስ ድጋፍ")}</span>
-                    </li>
-                  </ul>
-                </div>
-                <div className="mt-6 pt-4 border-t border-[#183b2d]/[0.06]">
-                  <Link
-                    href="/#partners"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#1c573e] px-5 py-3 text-xs font-bold text-[#1c573e] transition hover:bg-[#eef6f0]"
-                  >
-                    <span>{t("Partner & Institutional Inquiries", "የተቋማት አጋርነት ይጠይቁ")}</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Bottom Help Strip */}
-        <section className="bg-linear-to-r from-[#173a2b] via-[#1c573e] to-[#254f38] py-14 text-white">
-          <div className="mx-auto max-w-5xl px-5 text-center sm:px-8">
-            <h2 className="text-xl font-extrabold sm:text-3xl">
-              {t(
-                "Need Help Selecting the Right Essentials?",
-                "የትኛው ምርት ለልጅዎ ወይም ለቤተሰብዎ እንደሚስማማ እርዳታ ይፈልጋሉ?"
-              )}
-            </h2>
-            <p className="mx-auto mt-2.5 max-w-xl text-xs sm:text-sm text-[#d4e8dd]">
-              {t(
-                "Ask Opal AI for immediate guidance or call our maternal support team directly at +251 98 872 0194.",
-                "ኦፓል AIን በመጠየቅ ፈጣን መመሪያ ያግኙ ወይም በስልክ ቁጥር +251 98 872 0194 ደውለው ያማክሩን።"
-              )}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/ask-opal"
-                className="inline-flex items-center gap-2 rounded-full bg-[#f2e7c9] px-6 py-2.5 text-xs font-bold text-[#173b2c] shadow-xs hover:bg-[#ede0be]"
-              >
-                <MessageSquare size={14} />
-                <span>{t("Ask Opal AI Assistant", "ኦፓልን AI ይጠይቁ")}</span>
-              </Link>
-              <a
-                href="tel:+251988720194"
-                className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/20"
-              >
-                <PhoneCall size={13} />
-                <span>+251 98 872 0194</span>
-              </a>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <MarketingFooter />
-      <BackToTopButton />
-      <FloatingTelegramButton />
-        <FloatingOpalChat />
-    </div>
+                    <p>{t(p.idealForEn, p.idealForAm)}</p>
+                    <small>
+                      {t(
+                        "Check the label for allergens and preparation instructions before use.",
+                        "ከመጠቀምዎ በፊት የአለርጂና የዝግጅት መረጃውን ያንብቡ።",
+                      )}
+                    </small>
+                    <div className="row">
+                      <a
+                        className="more"
+                        href="https://t.me/Trinity_health_solution"
+                      >
+                        {t("Ask about this product", "ስለዚህ ምርት ይጠይቁ")}
+                      </a>
+                      <a className="more" href="tel:+251988720194">
+                        {t("Call", "ይደውሉ")}
+                      </a>
+                    </div>
+                  </div>
+                </details>
+              </article>
+            );
+          })}
+        </div>
+        <div className="notice row justify-between">
+          <Link className="more" href="/ask-opal">
+            {t("Ask Opal", "ኦፓልን ይጠይቁ")}
+          </Link>
+          <a href="mailto:partnerships@trinityhealth.et" className="more">
+            {t("Bulk orders and partnerships", "የጅምላ ትዕዛዝና አጋርነት")}
+          </a>
+        </div>
+      </div>
+    </>
   );
 }
-
 export function ProductsPageContent() {
   return (
-    <MarketingLanguageProvider>
+    <Guide>
       <ProductsInner />
-    </MarketingLanguageProvider>
+    </Guide>
   );
 }

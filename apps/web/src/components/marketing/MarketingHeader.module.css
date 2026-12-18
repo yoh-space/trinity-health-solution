@@ -108,7 +108,7 @@
 .utilities strong {
   margin-left: auto;
 }
-@media (min-width: 1160px) {
+@media (min-width: 1240px) {
   .desktop {
     display: block;
   }
@@ -118,7 +118,7 @@
   }
   .links {
     display: flex;
-    gap: clamp(1rem, 1.65vw, 1.75rem);
+    gap: clamp(1rem, 1.25vw, 1.75rem);
   }
   .item::after {
     content: "";

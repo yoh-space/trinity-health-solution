@@ -25,7 +25,6 @@ export function MarketingHeader() {
   const pathname = usePathname();
   const home = pathname === "/";
   const [scrolled, setScrolled] = useState(false);
-  const [contact, setContact] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [group, setGroup] = useState<string | null>(null);
   const header = useRef<HTMLElement>(null);
@@ -43,20 +42,13 @@ export function MarketingHeader() {
     const update = () => setScrolled(window.scrollY > 15);
     update();
     window.addEventListener("scroll", update, { passive: true });
-    const section = home ? document.getElementById("contact") : null;
-    const observer = new IntersectionObserver(
-      ([entry]) => setContact(entry.isIntersecting),
-      { rootMargin: "-18% 0px -45%" },
-    );
-    if (section) observer.observe(section);
-    const layout = window.matchMedia("(min-width: 1160px)");
+    const layout = window.matchMedia("(min-width: 1240px)");
     layout.addEventListener("change", close);
     return () => {
-      observer.disconnect();
       window.removeEventListener("scroll", update);
       layout.removeEventListener("change", close);
     };
-  }, [home]);
+  }, []);
 
   useEffect(() => {
     if (!mobile && !group) return;
@@ -89,11 +81,9 @@ export function MarketingHeader() {
           const expanded = group === id;
           const panelId = `${compact ? "mobile" : "desktop"}-${id}`;
           const active =
-            id === "contact"
-              ? home && contact
-              : pathname === href ||
-                pathname.startsWith(href + "/") ||
-                (id === "services" && pathname === "/ask-opal");
+            pathname === href ||
+            pathname.startsWith(href + "/") ||
+            (id === "services" && pathname === "/ask-opal");
           return (
             <li
               key={id}
@@ -152,13 +142,7 @@ export function MarketingHeader() {
                   className={styles.item}
                   href={href}
                   onClick={close}
-                  aria-current={
-                    active
-                      ? id === "contact"
-                        ? "location"
-                        : "page"
-                      : undefined
-                  }
+                  aria-current={active ? "page" : undefined}
                 >
                   {label}
                 </Link>

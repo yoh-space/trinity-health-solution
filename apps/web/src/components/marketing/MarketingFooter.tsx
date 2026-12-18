@@ -144,12 +144,12 @@ export function MarketingFooter() {
                 <MessageSquare size={14} className="shrink-0" />
                 <span>@Trinity_health_solution</span>
               </a>
-              <a
-                href="#contact"
+              <Link
+                href="/about#contact"
                 className="text-sm text-marketing-canvas/75 hover:text-marketing-canvas pt-1"
               >
                 {t("Visit Contact & Office Info →", "የአድራሻ ዝርዝሮችን ይመልከቱ →")}
-              </a>
+              </Link>
             </div>
           </div>
         </div>

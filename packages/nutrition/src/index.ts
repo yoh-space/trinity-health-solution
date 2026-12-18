@@ -682,3 +682,57 @@ export function parseFoodCompositionCsv(text: string): FoodCsvParseResult {
   }
   return { entries, errors };
 }
+
+// A partial micronutrient sum must never be presented as a complete recipe or day.
+export function completeTotals(rows: NutrientTotals[]): NutrientTotals {
+  if (!rows.length) throw new Error("EMPTY_NUTRITION_TOTAL");
+  for (const row of rows) {
+    if (
+      [
+        row.energyKcal,
+        row.proteinG,
+        row.carbohydrateG,
+        row.fatG,
+        ...OPTIONAL_NUTRIENTS.map((key) => row[key] ?? 0),
+      ].some((n) => !Number.isFinite(n) || n < 0)
+    )
+      throw new Error("INVALID_NUTRIENT");
+  }
+  const total = rows.reduce(addNutrients, emptyNutrients());
+  for (const key of OPTIONAL_NUTRIENTS)
+    if (rows.some((row) => row[key] === undefined)) delete total[key];
+  return total;
+}
+export function recipePortion(
+  ingredients: RecipeIngredient[],
+  servings: number,
+) {
+  return calculatePerServingNutrients(
+    completeTotals(ingredients.map((i) => nutrientsForGrams(i.food, i.grams))),
+    servings,
+  );
+}
+
+export const nutrientGoals = {
+  lowerSodium: "sodiumMg",
+  lowerAddedSugar: "addedSugarG",
+  highFiber: "fiberG",
+} as const;
+export function rankPortions<
+  T extends { totals: NutrientTotals; allergens: string[]; foodIds: string[] },
+>(rows: T[], goal: string, excluded: string[], excludedFoods: string[]) {
+  const key = Object.prototype.hasOwnProperty.call(nutrientGoals, goal)
+    ? nutrientGoals[goal as keyof typeof nutrientGoals]
+    : undefined;
+  const matches = rows.filter(
+    (row) =>
+      !row.allergens.some((a) => excluded.includes(a)) &&
+      !row.foodIds.some((id) => excludedFoods.includes(id)) &&
+      (!key || row.totals[key] !== undefined),
+  );
+  if (key)
+    matches.sort(
+      (a, b) => (a.totals[key]! - b.totals[key]!) * (key === "fiberG" ? -1 : 1),
+    );
+  return matches;
+}

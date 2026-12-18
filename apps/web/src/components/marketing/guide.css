@@ -1,0 +1,203 @@
+@layer components {
+  .guide {
+    --ink: var(--color-marketing-forest);
+    --leaf: var(--color-marketing-primary);
+    --line: var(--color-marketing-line);
+    --soft: var(--color-marketing-sage);
+    --paper: var(--color-marketing-canvas);
+    --muted: var(--color-marketing-muted);
+    line-height: 1.6;
+  }
+  .guide :is(.wrap, .rail) {
+    width: min(100% - clamp(2.5rem, 8vw, 6rem), 74rem);
+    margin-inline: auto;
+  }
+  .guide .wrap {
+    padding-block: clamp(2.5rem, 5vw, 5rem);
+  }
+  .guide :is(h1, h2, .display) {
+    font: 420 clamp(2rem, 3.5vw, 3.4rem)/1.1 var(--landing-serif);
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+  .guide h1 {
+    font-size: clamp(2.5rem, 5.2vw, 5rem);
+  }
+  .guide :is(h1, h2, .display):lang(am) {
+    font-family: var(--landing-ethiopic);
+    line-height: 1.3;
+    letter-spacing: normal;
+  }
+  .guide h3 {
+    font-weight: 650;
+    font-size: 1.18rem;
+    line-height: 1.35;
+  }
+  .guide :is(button, summary) {
+    cursor: pointer;
+  }
+  .guide :is(button, a, summary, input, select, textarea):focus-visible {
+    outline: 3px solid var(--leaf);
+    outline-offset: 3px;
+  }
+  .guide :is(button, input, select):disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .guide :is(.action, .chip, .more) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.8rem;
+    padding: 0.6rem 1rem;
+    font-weight: 600;
+    font-size: 0.94rem;
+    border-radius: 0.5rem;
+  }
+  .guide .action {
+    background: var(--leaf);
+    color: var(--paper);
+  }
+  .guide .action:hover {
+    background: var(--ink);
+  }
+  .guide .chip {
+    border: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .guide .chip:hover {
+    background: var(--soft);
+  }
+  .guide .chip:is([aria-pressed="true"], [aria-current="page"]) {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .guide .more {
+    color: var(--leaf);
+    padding-inline: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.25rem;
+  }
+  .guide .row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  .guide .stack {
+    display: grid;
+    gap: 1.2rem;
+    align-content: start;
+    min-width: 0;
+  }
+  .guide .panel {
+    padding: clamp(1rem, 2.3vw, 2rem);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    background: var(--paper);
+    min-width: 0;
+  }
+  .guide :is(.hint, small) {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+  .guide .notice {
+    padding: 1rem 1.2rem;
+    background: var(--soft);
+    border-radius: 0.65rem;
+  }
+  .guide .field {
+    display: grid;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    min-width: 0;
+  }
+  .guide .field :is(input, select, textarea) {
+    min-width: 0;
+    width: 100%;
+    padding: 0.67rem 0.8rem;
+    border: 1px solid var(--muted);
+    border-radius: 0.5rem;
+    background: var(--paper);
+    font-weight: 400;
+    font-size: 1rem;
+  }
+  .guide .fold {
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 6rem;
+  }
+  .guide .fold summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    font-weight: 600;
+    padding-block: 0.5rem;
+    list-style: none;
+  }
+  .guide .fold summary::-webkit-details-marker {
+    display: none;
+  }
+  .guide .fold summary::after {
+    content: "+";
+    font-size: 1.5rem;
+    font-weight: 400;
+  }
+  .guide .fold[open] summary::after {
+    content: "−";
+  }
+  .guide .fold[open] summary {
+    color: var(--leaf);
+  }
+  .guide .scroll {
+    overflow: auto;
+    min-width: 0;
+  }
+  .guide table {
+    width: 100%;
+    font-variant-numeric: tabular-nums;
+    font-size: 0.92rem;
+  }
+  .guide :is(th, td) {
+    padding: 0.9rem 0.7rem;
+    text-align: right;
+    border-bottom: 1px solid var(--line);
+  }
+  .guide :is(th, td):first-child {
+    text-align: left;
+  }
+  .guide :is(h1, h2, h3, p, summary) {
+    overflow-wrap: anywhere;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .guide :is(.wrap, .fold[open] > div, .reveal) {
+      animation: guide-in 0.38s ease-out;
+    }
+    .guide :is(.action, .chip, summary) {
+      transition:
+        background-color 0.2s,
+        color 0.2s;
+    }
+  }
+  @keyframes guide-in {
+    from {
+      opacity: 0.3;
+      transform: translateY(0.5rem);
+    }
+  }
+  @media print {
+    body:has(.print-plan) :is(header, footer, .fixed, .no-print),
+    .print-plan :is(button, select, input) {
+      display: none !important;
+    }
+    .guide .print-plan {
+      display: block;
+    }
+    .guide .scroll {
+      overflow: visible;
+    }
+  }
+}

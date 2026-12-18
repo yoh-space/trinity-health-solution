@@ -2,7 +2,7 @@
 
 import { useAction, useQuery } from "convex/react";
 import { anyApi } from "convex/server";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   ShieldCheck,
   Send,
@@ -55,7 +55,7 @@ const PROMPT_SUGGESTIONS: PromptItem[] = [
 export function OpalChat() {
   const askOpal = useAction(anyApi.opal.ask);
   const hasSavedProfile = useQuery(anyApi.onboarding.hasProfile);
-  const { language, setLanguage } = useMarketingLanguage();
+  const { language, t } = useMarketingLanguage();
   const am = language === "am";
 
   // Active view tab on mobile screens
@@ -90,6 +90,25 @@ export function OpalChat() {
       structured?: OpalStructuredAnswer;
     }>
   >([]);
+
+  const thread = useRef<HTMLDivElement>(null);
+  const [previous, setPrevious] = useState<Array<typeof messages>>([]);
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [messages, isSending, mobileTab]);
+  function switchChat(index?: number) {
+    if (isSending) return;
+    const next = index === undefined ? [] : previous[index];
+    const others = previous.filter((_, i) => i !== index);
+    setPrevious((messages.length ? [messages, ...others] : others).slice(0, 5));
+    setMessages(next);
+    setError("");
+    setDraft("");
+    setPendingQuestion(null);
+    setMobileTab("chat");
+    setHasConsented(false);
+    setProfileContext({ includeProfileContext: false, goals: [] });
+  }
 
   // Initiates question sending with Just-In-Time consent modal check
   const handleInitiateAsk = (questionText: string) => {
@@ -129,7 +148,7 @@ export function OpalChat() {
       audience?: "myself" | "child" | "caregiver";
       ageBand?: "under5" | "age5to17" | "age18to39" | "age40to59" | "age60plus";
       goals: Array<"healthyEating" | "familyMeals">;
-    }
+    },
   ) => {
     setError("");
     setIsSending(true);
@@ -149,7 +168,9 @@ export function OpalChat() {
                 ? {}
                 : {
                     guestProfileContext: {
-                      ...(context.audience ? { audience: context.audience } : {}),
+                      ...(context.audience
+                        ? { audience: context.audience }
+                        : {}),
                       ...(context.ageBand ? { ageBand: context.ageBand } : {}),
                       goals: context.goals,
                     },
@@ -169,6 +190,8 @@ export function OpalChat() {
         },
       ]);
     } catch (reqError) {
+      setDraft(text);
+      setMessages((curr) => curr.slice(0, -1));
       setError(getOpalErrorMessage(reqError, language));
     } finally {
       setIsSending(false);
@@ -177,49 +200,30 @@ export function OpalChat() {
 
   return (
     <div className="py-6 sm:py-10">
-      {/* Top Header Section */}
-      <section className="border-b border-[#e2eae1] pb-6 sm:pb-8">
-        <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-[#163826] sm:text-4xl">
-                {am ? "ኦፓል የጤና መመሪያ" : "Ask Opal Health Guidance"}
-              </h1>
-              <p className="mt-1.5 text-xs text-[#5a6e60] sm:text-sm max-w-2xl leading-relaxed">
-                {am
-                  ? "በትሪኒቲ በተረጋገጡ የጤናና የአመጋገብ ትምህርቶች ላይ የተመሰረተ ፈጣንና አስተማማኝ መረጃ።"
-                  : "Evidence-backed family health education and instant clinical reference tools."}
-              </p>
-            </div>
-
-            {/* Language Switcher */}
-            <div className="flex rounded-full border border-[#cbd8cb] bg-white p-0.5 text-xs font-bold shadow-2xs self-start sm:self-auto">
-              {(["en", "am"] as const).map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setLanguage(val)}
-                  className={`rounded-full px-3.5 py-1.5 transition ${
-                    language === val
-                      ? "bg-[#1c573e] text-white shadow-2xs"
-                      : "text-[#5e7564] hover:text-[#183b2d]"
-                  }`}
-                >
-                  {val === "en" ? "English" : "አማርኛ"}
-                </button>
-              ))}
-            </div>
-          </div>
-
+      <section className="rail">
+        <div className="row justify-between">
+          <h1>{t("Ask Opal", "ኦፓልን ይጠይቁ")}</h1>
+          <a className="more" href="tel:952">
+            {t("National health hotline", "ብሔራዊ የጤና ስልክ")} · 952
+          </a>
+        </div>
+        <p className="hint mt-3">
+          {t(
+            "AI health education in English and Amharic. For urgent symptoms, seek immediate medical care.",
+            "በአማርኛና በእንግሊዝኛ በሰው ሰራሽ አስተውሎት የታገዘ የጤና ትምህርት። ለአስቸኳይ ምልክቶች ወዲያውኑ ሕክምና ይፈልጉ።",
+          )}
+        </p>
+        <div>
           {/* Mobile Tab Switcher */}
-          <div className="mt-6 flex rounded-2xl border border-[#d2ddd0] bg-white p-1 text-xs font-bold lg:hidden">
+          <div className="mt-6 flex rounded-2xl border border-marketing-line bg-marketing-canvas p-1 text-xs font-bold lg:hidden">
             <button
               type="button"
+              aria-pressed={mobileTab === "chat"}
               onClick={() => setMobileTab("chat")}
               className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 transition ${
                 mobileTab === "chat"
-                  ? "bg-[#1c573e] text-white shadow-xs"
-                  : "text-[#556e5d]"
+                  ? "bg-marketing-primary text-marketing-canvas shadow-xs"
+                  : "text-marketing-muted"
               }`}
             >
               <MessageSquare size={14} />
@@ -227,11 +231,12 @@ export function OpalChat() {
             </button>
             <button
               type="button"
+              aria-pressed={mobileTab === "tools"}
               onClick={() => setMobileTab("tools")}
               className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 transition ${
                 mobileTab === "tools"
-                  ? "bg-[#1c573e] text-white shadow-xs"
-                  : "text-[#556e5d]"
+                  ? "bg-marketing-primary text-marketing-canvas shadow-xs"
+                  : "text-marketing-muted"
               }`}
             >
               <Activity size={14} />
@@ -250,9 +255,34 @@ export function OpalChat() {
               mobileTab === "tools" ? "block" : "hidden lg:block"
             }`}
           >
+            {previous.length > 0 && (
+              <details className="fold mb-4">
+                <summary>
+                  {t("Recent chats on this page", "የዚህ ገጽ ውይይቶች")}
+                </summary>
+                <div className="stack">
+                  {previous.map((chat, i) => (
+                    <button
+                      key={i}
+                      disabled={isSending}
+                      className="truncate text-left hover:underline"
+                      onClick={() => switchChat(i)}
+                    >
+                      {chat[0].text}
+                    </button>
+                  ))}
+                  <button className="more" onClick={() => setPrevious([])}>
+                    {t("Clear recent chats", "ውይይቶችን አጽዳ")}
+                  </button>
+                </div>
+              </details>
+            )}
             <OpalQuickTools
               language={language}
-              onSelectPrompt={(text) => handleInitiateAsk(text)}
+              onSelectPrompt={(text) => {
+                setMobileTab("chat");
+                handleInitiateAsk(text);
+              }}
             />
           </div>
 
@@ -262,21 +292,21 @@ export function OpalChat() {
               mobileTab === "chat" ? "block" : "hidden lg:block"
             }`}
           >
-            <div className="flex flex-col rounded-3xl border border-[#d8e3d6] bg-white shadow-xs min-h-[580px]">
+            <div className="flex flex-col rounded-xl border border-marketing-line bg-marketing-canvas shadow-xs h-[clamp(30rem,75dvh,48rem)]">
               {/* Chat Sub-Header */}
-              <div className="flex items-center justify-between border-b border-[#edf3ec] px-5 py-3.5 sm:px-6">
+              <div className="flex items-center justify-between border-b border-marketing-line px-5 py-3.5 sm:px-6">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex size-7 items-center justify-center rounded-lg bg-[#eaf4eb] text-[#1c573e]">
+                  <div className="flex size-7 items-center justify-center rounded-lg bg-marketing-sage text-marketing-primary">
                     <MessageSquare size={15} />
                   </div>
                   <div>
-                    <h2 className="text-xs font-bold uppercase tracking-wider text-[#163826]">
-                      {am ? "የኦፓል የጤና ውይይት" : "Curated Health Dialogue"}
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-marketing-forest">
+                      {am ? "የኦፓል የጤና ውይይት" : "Ask Opal"}
                     </h2>
-                    <p className="text-[10px] text-[#698270]">
+                    <p className="text-xs text-marketing-muted">
                       {am
                         ? "በGoogle Gemini እና በትሪኒቲ ትምህርቶች የተደገፈ"
-                        : "Verified against Trinity curriculum"}
+                        : "AI assistant · Check important advice with your care team"}
                     </p>
                   </div>
                 </div>
@@ -284,31 +314,42 @@ export function OpalChat() {
                 {messages.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setMessages([])}
-                    className="flex items-center gap-1 text-[11px] font-semibold text-[#668270] hover:text-[#183b2d]"
+                    disabled={isSending}
+                    onClick={() => switchChat()}
+                    className="flex items-center gap-1 text-sm font-semibold text-marketing-muted hover:text-marketing-forest"
                   >
                     <RotateCcw size={12} />
-                    <span>{am ? "አዲስ ውይይት" : "Reset chat"}</span>
+                    <span>{am ? "አዲስ ውይይት" : "New chat"}</span>
                   </button>
                 )}
               </div>
 
               {/* Message Thread */}
-              <div className="flex-1 p-5 sm:p-6 space-y-4 overflow-y-auto max-h-[600px]">
+              <div
+                ref={thread}
+                role="log"
+                aria-live="polite"
+                className="min-h-0 flex-1 p-4 sm:p-6 space-y-4 overflow-y-auto wrap-anywhere"
+              >
                 {/* Empty State Welcome Card */}
                 {messages.length === 0 && (
                   <div className="space-y-6">
-                    <div className="rounded-2xl border border-[#e2ece0] bg-[#f8faf7] p-5 text-xs sm:text-sm leading-relaxed text-[#3a5241]">
+                    <div className="rounded-2xl border border-marketing-line bg-marketing-sage p-5 text-xs sm:text-sm leading-relaxed text-marketing-muted">
                       <div className="flex items-start gap-3">
-                        <ShieldCheck size={20} className="text-[#1c573e] shrink-0 mt-0.5" />
+                        <ShieldCheck
+                          size={20}
+                          className="text-marketing-primary shrink-0 mt-0.5"
+                        />
                         <div>
-                          <p className="font-bold text-[#163826] text-sm mb-1">
-                            {am ? "እንኳን ወደ ኦፓል በደህና መጡ" : "Welcome to Opal Health Guide"}
+                          <p className="font-bold text-marketing-forest text-sm mb-1">
+                            {am
+                              ? "እንኳን ወደ ኦፓል በደህና መጡ"
+                              : "Welcome to Opal Health Guide"}
                           </p>
                           <p>
                             {am
                               ? "ስለ ህፃናት አመጋገብ፣ የእርግዝና እንክብካቤ፣ አስተማማኝ ውሃ እና የምግብ ንጽህና ጥያቄ ይጠይቁ።"
-                              : "Ask about infant feeding, maternal nutrition, water safety, and household health. Inquiries are formulated against Trinity's verified community health curriculum."}
+                              : "Ask about feeding, maternal nutrition or safe water. Leave out names and other identifying information."}
                           </p>
                         </div>
                       </div>
@@ -316,8 +357,8 @@ export function OpalChat() {
 
                     {/* Quick Inquiry Chips */}
                     <div>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[#526a58] mb-2.5">
-                        {am ? "የተለመዱ ጥያቄዎች (በ 1-ክሊክ ይጠይቁ)" : "Common Inquiries (1-Click Ask)"}
+                      <span className="block text-sm font-bold uppercase tracking-wider text-marketing-muted mb-2.5">
+                        {am ? "የተለመዱ ጥያቄዎች (በ 1-ክሊክ ይጠይቁ)" : "Try a question"}
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {PROMPT_SUGGESTIONS.map((item, idx) => {
@@ -329,9 +370,9 @@ export function OpalChat() {
                               type="button"
                               onClick={() => handleInitiateAsk(text)}
                               disabled={isSending}
-                              className="group flex items-start gap-2.5 rounded-2xl border border-[#d2ded2] bg-white p-3 text-left text-xs font-semibold text-[#274431] shadow-2xs hover:border-[#1c573e] hover:bg-[#f6faf5] transition active:scale-98"
+                              className="group flex items-start gap-2.5 rounded-2xl border border-marketing-line bg-marketing-canvas p-3 text-left text-xs font-semibold text-marketing-muted shadow-2xs hover:border-marketing-primary hover:bg-marketing-sage transition active:scale-98"
                             >
-                              <div className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-[#eaf4eb] text-[#1c573e] mt-0.5 group-hover:bg-[#1c573e] group-hover:text-white transition">
+                              <div className="flex size-6 shrink-0 items-center justify-center rounded-lg bg-marketing-sage text-marketing-primary mt-0.5 group-hover:bg-marketing-primary group-hover:text-marketing-canvas transition">
                                 <Icon size={13} />
                               </div>
                               <span className="leading-snug">{text}</span>
@@ -349,8 +390,8 @@ export function OpalChat() {
                     key={`${message.role}-${index}`}
                     className={`${
                       message.role === "user"
-                        ? "ml-auto max-w-[85%] rounded-2xl bg-[#1c573e] p-4 text-white shadow-xs text-xs sm:text-sm leading-relaxed"
-                        : "max-w-full rounded-2xl border border-[#dce8de] bg-[#fbfdfb] p-4 sm:p-5 text-[#22392c] shadow-2xs"
+                        ? "ml-auto max-w-[85%] rounded-2xl bg-marketing-primary p-4 text-marketing-canvas shadow-xs text-xs sm:text-sm leading-relaxed"
+                        : "max-w-full rounded-2xl border border-marketing-line bg-marketing-sage p-4 sm:p-5 text-marketing-forest shadow-2xs"
                     }`}
                   >
                     {message.role === "user" ? (
@@ -368,21 +409,28 @@ export function OpalChat() {
                 ))}
 
                 {isSending && (
-                  <div className="flex items-center gap-2 text-xs font-semibold text-[#547963] p-2">
-                    <div className="size-2 rounded-full bg-[#1c573e] animate-ping" />
-                    <span>{am ? "ኦፓል መልስ እያዘጋጀ ነው..." : "Opal is preparing guidance..."}</span>
+                  <div className="flex items-center gap-2 text-xs font-semibold text-marketing-muted p-2">
+                    <div className="size-2 rounded-full bg-marketing-primary motion-safe:animate-pulse" />
+                    <span>
+                      {am
+                        ? "ኦፓል መልስ እያዘጋጀ ነው..."
+                        : "Opal is preparing guidance..."}
+                    </span>
                   </div>
                 )}
 
                 {error && (
-                  <p role="alert" className="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-800">
+                  <p
+                    role="alert"
+                    className="rounded-xl bg-marketing-ivory border border-marketing-alert p-3 text-xs text-marketing-alert"
+                  >
                     {error}
                   </p>
                 )}
               </div>
 
               {/* Chat Input Dock */}
-              <div className="border-t border-[#edf3ec] p-4 sm:p-5 bg-[#fafcf9] rounded-b-3xl">
+              <div className="border-t border-marketing-line p-4 sm:p-5 bg-marketing-sage rounded-b-xl">
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -391,6 +439,7 @@ export function OpalChat() {
                   className="flex items-center gap-2"
                 >
                   <input
+                    aria-label={t("Your question", "ጥያቄዎ")}
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     maxLength={1000}
@@ -400,20 +449,20 @@ export function OpalChat() {
                         ? "ስለ ውሃ ንጽህና፣ ህፃናት አመጋገብ ወይም እርግዝና ይጠይቁ..."
                         : "Ask about infant feeding, water safety, nutrition..."
                     }
-                    className="min-w-0 flex-1 rounded-2xl border border-[#cbd8cb] bg-white px-4 py-3 text-xs sm:text-sm text-[#183b2d] placeholder:text-[#889e8f] outline-hidden focus:border-[#1c573e] focus:ring-1 focus:ring-[#1c573e]"
+                    className="min-w-0 flex-1 rounded-2xl border border-marketing-line bg-marketing-canvas px-4 py-3 text-xs sm:text-sm text-marketing-forest placeholder:text-marketing-muted outline-hidden focus:border-marketing-primary focus:ring-1 focus:ring-marketing-primary"
                   />
 
                   <button
                     type="submit"
                     disabled={!draft.trim() || isSending}
                     aria-label={am ? "ላክ" : "Send question"}
-                    className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[#1c573e] text-white shadow-xs hover:bg-[#154631] transition disabled:cursor-not-allowed disabled:opacity-40 active:scale-95"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-marketing-primary text-marketing-canvas shadow-xs hover:bg-marketing-forest transition disabled:cursor-not-allowed disabled:opacity-40 active:scale-95"
                   >
                     <Send size={15} />
                   </button>
                 </form>
 
-                <p className="mt-2 text-center text-[10px] text-[#718778]">
+                <p className="mt-2 text-center text-xs text-marketing-muted">
                   {am
                     ? "ኦፓል አጠቃላይ የትምህርት መረጃ ብቻ ይሰጣል፤ ለግል የህክምና ምርመራ ወይም መድኃኒት ማዘዣ ብቁ የጤና ባለሙያ ያማክሩ።"
                     : "Educational guidance only, not individual medical diagnosis or therapy."}

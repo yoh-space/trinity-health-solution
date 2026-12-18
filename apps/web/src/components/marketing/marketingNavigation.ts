@@ -4,7 +4,9 @@ import {
   Heart,
   Leaf,
   MessageCircle,
-  Salad,
+  Calculator,
+  Table2,
+  ClipboardList,
   Stethoscope,
   Utensils,
 } from "lucide-react";
@@ -17,6 +19,7 @@ export const serviceAnchors = {
 
 export function marketingNavigation(t: (en: string, am: string) => string) {
   return [
+    { id: "home", href: "/", label: t("Home", "ዋና ገጽ") },
     {
       id: "services",
       label: t("Services", "አገልግሎቶች"),
@@ -44,6 +47,15 @@ export function marketingNavigation(t: (en: string, am: string) => string) {
           detail: t(
             "Safe water, hygiene and infection prevention",
             "ንጹህ ውሃ፣ ንጽህናና በሽታን መከላከል",
+          ),
+        },
+        {
+          icon: Utensils,
+          href: "/nutrition",
+          label: t("Nutrition & dietetics", "ምግብና አመጋገብ"),
+          detail: t(
+            "Meal planning and nutrition tools",
+            "የምግብ ዕቅድና የአመጋገብ መሣሪያዎች",
           ),
         },
         {
@@ -78,24 +90,39 @@ export function marketingNavigation(t: (en: string, am: string) => string) {
           ),
         },
         {
-          icon: Salad,
-          href: "/learn/pregnancy-nutrition-variety",
-          label: t("Pregnancy nutrition", "የእርግዝና አመጋገብ"),
-          detail: t("Eating well during pregnancy", "በእርግዝና ወቅት የተመጣጠነ ምግብ"),
+          icon: ClipboardList,
+          href: "/nutrition/ncd",
+          label: t("NCD nutrition", "ለማይተላለፉ በሽታዎች"),
+          detail: t("Plan around health goals", "በጤና ግብዎ መሠረት ያቅዱ"),
+        },
+        {
+          icon: Baby,
+          href: "/nutrition/infant-feeding",
+          label: t("Infant & child feeding", "የህፃናት አመጋገብ"),
+          detail: t("From birth through age five", "ከልደት እስከ አምስት ዓመት"),
+        },
+        {
+          icon: Calculator,
+          href: "/nutrition/calculator",
+          label: t("Nutrition calculator", "የአመጋገብ ማስያ"),
+          detail: t("BMI, calories and protein", "BMI፣ ካሎሪና ፕሮቲን"),
+        },
+        {
+          icon: Table2,
+          href: "/nutrition/food-composition",
+          label: t("Food composition", "የምግብ ይዘት"),
+          detail: t("Compare nutrients by portion", "በመጠን ያወዳድሩ"),
         },
         {
           icon: BookOpen,
-          href: "/learn/child-complementary-feeding",
-          label: t("Infant & child feeding", "የጨቅላና የህፃናት አመጋገብ"),
-          detail: t(
-            "Introducing foods from six months",
-            "ከስድስት ወር ጀምሮ ተጨማሪ ምግብ",
-          ),
+          href: "/nutrition/recipes",
+          label: t("My recipes", "የምግብ አሰራሮቼ"),
+          detail: t("Add ingredients and servings", "ግብዓቶችንና መጠንን ያስገቡ"),
         },
       ],
     },
     { id: "learn", href: "/learn", label: t("Learn", "ትምህርቶች") },
     { id: "products", href: "/products", label: t("Products", "ምርቶች") },
-    { id: "contact", href: "/#contact", label: t("Contact", "ያግኙን") },
+    { id: "about", href: "/about", label: t("About", "ስለ እኛ") },
   ];
 }
