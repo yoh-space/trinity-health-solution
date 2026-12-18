@@ -58,3 +58,18 @@ shared by the Convex importer and the future admin CSV preview.
    values to pass validation.
 5. Clinical review of warnings, allergens, and Amharic names.
 6. Approve source and entries explicitly; only then seed recipes.
+
+## Admin Nutrition Studio (Phase B)
+
+Admin → Catalog & Content Studio → Nutrition Studio:
+
+1. Create/select the source (exact name, version, jurisdiction).
+2. Upload the CSV; preview shows valid/rejected rows with the same
+   validator the server runs. Fix rejected rows in the file.
+3. Import valid rows — they land as draft in chunks of at most 200.
+   The aggregated report can be downloaded; re-running the same file
+   is safe because import is idempotent.
+4. Review entries (status + source filters, search), then approve
+   per entry or bulk-approve the selected page. Approval stamps the
+   reviewer. Changed approved rows are reported on re-import, never
+   silently applied.
