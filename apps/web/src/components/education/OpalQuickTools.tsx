@@ -327,6 +327,16 @@ export function OpalQuickTools({ language, onSelectPrompt }: OpalQuickToolsProps
                   </span>
                 </div>
 
+                <div className="flex items-center justify-between">
+                  <span className="text-[#55705d]">{am ? "BMI ግምት" : "Estimated BMI"}</span>
+                  <span className="font-extrabold text-[#163826] text-sm">
+                    {calcResult.bmi} kg/m²
+                    <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#1c573e] border border-[#dce8da]">
+                      {calcResult.bmiCategory}
+                    </span>
+                  </span>
+                </div>
+
                 <div className="grid grid-cols-3 gap-1.5 pt-1 text-center">
                   <div className="rounded-xl bg-white p-2 border border-[#dce8da]">
                     <span className="block text-[10px] text-[#698572] font-semibold">

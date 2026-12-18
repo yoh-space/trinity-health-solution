@@ -18,9 +18,18 @@ export type EnergyEstimateInput = {
   activity: ActivityLevel;
 };
 
+export type BmiCategory =
+  | "underweight"
+  | "healthy"
+  | "overweight"
+  | "obesity";
+
 export type EnergyEstimate = {
   bmr: number;
   tdee: number;
+  /** Adult BMI (kg/m²), rounded to one decimal. */
+  bmi: number;
+  bmiCategory: BmiCategory;
   proteinGrams: number;
   fatGrams: { min: number; max: number };
   carbohydrateGrams: { min: number; max: number };
@@ -59,10 +68,22 @@ export function calculateEnergyEstimate(
   const bmr =
     10 * weightKg + 6.25 * heightCm - 5 * age + (sex === "male" ? 5 : -161);
   const tdee = bmr * ACTIVITY_FACTORS[activity];
+  const heightM = heightCm / 100;
+  const bmi = Math.round((weightKg / (heightM * heightM)) * 10) / 10;
+  const bmiCategory: BmiCategory =
+    bmi < 18.5
+      ? "underweight"
+      : bmi < 25
+        ? "healthy"
+        : bmi < 30
+          ? "overweight"
+          : "obesity";
 
   return {
     bmr: Math.round(bmr),
     tdee: Math.round(tdee),
+    bmi,
+    bmiCategory,
     proteinGrams: Math.round(weightKg * 0.8),
     fatGrams: {
       min: Math.round((tdee * 0.2 * 10) / 9) / 10,
