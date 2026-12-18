@@ -19,7 +19,7 @@ import { GuestHomeHeader } from "../components/public/GuestHomeHeader";
 import { HomeLessonCard } from "../components/public/HomeLessonCard";
 import { HomeQuickLink } from "../components/public/HomeQuickLink";
 import { homeCopy } from "../components/public/homeContent";
-import { AUTHENTICATED_HOME_TABS } from "../constants/authRoutes";
+import { AUTHENTICATED_HOME_TABS, opalRouteFor } from "../constants/authRoutes";
 import { useTrinityStore } from "../store/useTrinityStore";
 
 // ─── Static fallback services (shown if Convex has no published services yet) ──
@@ -315,7 +315,7 @@ export default function TrinityHomeScreen() {
                   } else {
                     // Deep-link or just navigate to opal tab for in-app links
                     if (url.includes("ask-opal") || url.includes("opal")) {
-                      router.push("/(app)/(tabs)/opal" as Href);
+                      router.push(opalRouteFor(isSignedIn) as Href);
                     } else if (url.includes("learn")) {
                       router.push(isSignedIn ? "/(app)/(tabs)/learn" : "/public/learn" as Href);
                     } else {
