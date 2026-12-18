@@ -2,6 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
+import Link from "next/link";
 
 const ageBands = [
   { id: "under6m", label: "Birth to under 6 months", labelAm: "ከተወለደ እስከ 6 ወር በታች" },
@@ -60,7 +61,7 @@ export function NutritionHub() {
               The meal-plan engine is being connected to reviewed recipes, serving units, allergen rules, and nutrition-source versions. AI meal ideas remain separate from clinical nutrition calculations.
             </p>
           </div>
-          <span className="inline-flex w-fit rounded-full bg-white px-4 py-2 text-sm font-semibold text-[#365b41]">Reference data pending review</span>
+          <Link href="/nutrition/meal-plans" className="inline-flex w-fit rounded-full bg-[#16803f] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#106d35]">Build a meal plan</Link>
         </div>
       </section>
 
