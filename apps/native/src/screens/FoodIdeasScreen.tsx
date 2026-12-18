@@ -368,6 +368,18 @@ export default function FoodIdeasScreen() {
             </View>
           ) : null}
           {hasGenerated ? <View style={styles.results}><Text style={styles.resultsTitle}>{am ? "የሚስማሙ ቀላል ሀሳቦች" : "More simple ideas"}</Text>{matches.length ? matches.map((recipe) => <View key={recipe.id} style={styles.recipe}><Ionicons name="restaurant-outline" size={20} color="#367A49" /><Text style={styles.recipeText}>{am ? recipe.am : recipe.en}</Text></View>) : <Text style={styles.hint}>{am ? "ከተመረጡት ግብዓቶች ጋር የሚስማማ ሀሳብ የለም።" : "No additional sample ideas match those selections."}</Text>}</View> : null}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push("/public/infant-feeding" as Href)}
+            style={styles.nutritionLink}
+          >
+            <View style={styles.nutritionLinkIcon}><Ionicons name="heart-outline" size={18} color="#16803F" /></View>
+            <View style={styles.nutritionLinkCopy}>
+              <Text style={styles.nutritionLinkTitle}>{am ? "የህፃናት አመጋገብ መመሪያ" : "Infant and child feeding guidance"}</Text>
+              <Text style={styles.nutritionLinkText}>{am ? "በዕድሜ የተመሰረተ የተፈቀደ መመሪያ ይመልከቱ።" : "Browse reviewed guidance by age category."}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color="#6C8975" />
+          </Pressable>
           <View style={styles.bottomSpace} />
         </ScrollView>
         <Pressable accessibilityLabel="Ask Opal" onPress={() => router.push(opalRoute as Href)} style={styles.opal}><Ionicons name="chatbubble-ellipses-outline" size={17} color="#FFFFFF" /><Text style={styles.opalText}>Ask Opal</Text></Pressable>
@@ -613,6 +625,38 @@ const styles = StyleSheet.create({
     fontFamily: "Righteous_400Regular",
     fontSize: 15,
     lineHeight: 20,
+  },
+  nutritionLink: {
+    alignItems: "center",
+    backgroundColor: "#EAF5EA",
+    borderColor: "#D1E4D2",
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 18,
+    padding: 12,
+  },
+  nutritionLinkIcon: {
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    height: 36,
+    justifyContent: "center",
+    width: 36,
+  },
+  nutritionLinkCopy: { flex: 1 },
+  nutritionLinkTitle: {
+    color: "#285638",
+    fontFamily: "Righteous_400Regular",
+    fontSize: 14,
+  },
+  nutritionLinkText: {
+    color: "#5A6C5F",
+    fontFamily: "Righteous_400Regular",
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 3,
   },
   bottomSpace: { height: 48 },
   opal: {
