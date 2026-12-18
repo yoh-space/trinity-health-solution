@@ -11,7 +11,7 @@ import {
 const DEFAULT_MODEL = "gemini-2.5-flash";
 const FILE_SEARCH_MODEL = "gemini-2.5-flash";
 const FALLBACK_FILE_SEARCH_MODEL = "gemini-2.5-flash";
-const DEFAULT_FILE_SEARCH_STORE_NAME =
+export const DEFAULT_FILE_SEARCH_STORE_NAME =
   "fileSearchStores/trinity-health-solution-app-yj2tjeqz3qi8";
 const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 

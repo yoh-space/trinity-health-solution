@@ -6,7 +6,7 @@
 
 ## Product outcome
 
-Trinity Health Solution should let a user select a household or child context, choose dietary goals and exclusions, and receive a saved meal plan whose nutrient totals come from versioned food-composition records. The plan may use AI to explain recipes or suggest substitutions, but AI must not invent nutrient values or replace the approved rule engine.
+Opal generates every new self-service adult meal plan with Gemini File Search. The user supplies age, weight, health status, available foods or grains, recipe choices and meal preferences. The server verifies ingredients, exclusions and portions, then calculates totals from approved food-composition records. If the documents or selections cannot support a plan, offer the Trinity team request without generating a substitute schedule.
 
 A caregiver should also be able to open a feeding plan for a child’s age band and see age-appropriate foods, textures, frequency guidance, safety notes, and referral prompts. The infant feature should be curated first. Personalization should be limited to safe inputs such as age, feeding stage, available foods, and known exclusions until clinical review approves more advanced behavior.
 
@@ -310,9 +310,9 @@ All public read functions must return only approved records. Draft and clinical-
 
 Add user-owned functions with server-side identity checks:
 
-- `createMealPlan` validates date range, audience, goals, exclusions, and approved source version.
-- `generateMealPlan` selects approved recipes using deterministic rules and writes plan items in a transaction-like mutation flow.
-- `replaceMealPlanItem` validates substitutions and recalculates totals.
+- `mealPlanner.generate` requires an authenticated adult, consent, a profile, a schedule and available foods or recipes.
+- `plannerData.options` checks ownership and composition data before Opal selects foods and portions. The server validates the result and requires evidence from File Search.
+- `plannerData.store` saves the schedule and document titles internally. `plannerData.open` checks ownership and food versions on each read.
 - `saveMealPlan` changes draft to saved.
 - `listMyMealPlans` uses the user/date index and pagination.
 - `getMyMealPlan` verifies ownership before returning items.
@@ -367,7 +367,7 @@ Rules:
 
 ## AI boundaries
 
-Continue using Gemini/Opal for language assistance only:
+Opal generates the schedule under Trinity’s health guidelines and can also help users with these tasks.
 
 - explain a recipe in plain language;
 - translate or simplify approved instructions;
@@ -499,7 +499,7 @@ Use a two-step status for sensitive records: `clinicalReview` then `approved`. R
 
 ### AI privacy
 
-The default meal-plan and infant-plan flows should be deterministic and should not call Gemini. If a user explicitly requests an explanation, send only the selected approved recipe or public guidance text and omit identifiers and private profile data.
+After consent, share age in years, weight in kg, health category, goal, duration, slots and selected food composition with Gemini. Keep user identifiers, recipe titles and calendar dates out of the prompt. Keep age, weight and health status out of saved menus. Infant feeding uses curated age bands.
 
 ## Migration and seed strategy
 
@@ -585,7 +585,7 @@ For each age band and NCD goal, review:
 
 **Exit criteria:** all published records have source, version, units, and reviewer metadata.
 
-### Milestone 3: deterministic engine
+### Milestone 3. AI selection and deterministic calculations
 
 **Output:** shared calculation package, recipe totals, meal-plan rule engine, age-band calculator, and unit tests.
 

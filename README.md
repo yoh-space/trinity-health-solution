@@ -149,7 +149,11 @@ pnpm --filter @packages/backend dev
 
 The repo includes a Vercel deployment flow for the web app and a Convex-powered backend setup.
 
-A typical production deployment path for the web app looks like:
+For automatic deployment, set `CONVEX_DEPLOY_KEY` in Vercel's production environment only. Its production target must match `NEXT_PUBLIC_CONVEX_URL`. The build runs the web compilation through the Convex CLI before publishing the backend. Previews build only the web app. Without a key, deploy the backend separately before releasing the website. Production builds check the infant feeding and food composition queries. Empty approved datasets are valid responses.
+
+The adult meal planner requires `GEMINI_API_KEY` and an accessible Trinity File Search store in Convex. Set `GEMINI_FILE_SEARCH_STORE_NAME` to the approved store for that deployment. Verify retrieval with a consented test profile and approved foods. Plans require titled document evidence. The production build does not send test health data to Gemini.
+
+For a manual release from an authenticated checkout, run the following command.
 
 ```bash
 cd packages/backend

@@ -1,8 +1,8 @@
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
-import { parseDateOnly, recipePortion } from "@trinity/nutrition";
+import { recipePortion } from "@trinity/nutrition";
 import { query, mutation, type QueryCtx } from "./_generated/server";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { Doc } from "./_generated/dataModel";
 
 async function ownerId(ctx: Pick<QueryCtx, "auth">) {
   const identity = await ctx.auth.getUserIdentity();
@@ -10,7 +10,10 @@ async function ownerId(ctx: Pick<QueryCtx, "auth">) {
   return identity.tokenIdentifier;
 }
 
-async function published(ctx: QueryCtx, food: Doc<"foodCompositionEntries">) {
+export async function published(
+  ctx: QueryCtx,
+  food: Doc<"foodCompositionEntries">,
+) {
   if (food.status !== "approved") return null;
   const source = await ctx.db.get(food.sourceId);
   if (!source || source.status !== "approved") return null;
@@ -131,7 +134,10 @@ export const saveRecipe = mutation({
   },
 });
 
-async function readRecipe(ctx: QueryCtx, recipe: Doc<"personalRecipes">) {
+export async function readRecipe(
+  ctx: QueryCtx,
+  recipe: Doc<"personalRecipes">,
+) {
   const ingredients = await resolveIngredients(ctx, recipe.ingredients);
   if (ingredients.length !== recipe.ingredients.length) return null;
   return {
@@ -166,55 +172,6 @@ export const recipes = query({
     };
   },
 });
-export const saveMenu = mutation({
-  args: {
-    title: v.string(),
-    meals: v.array(
-      v.object({
-        date: v.string(),
-        recipeId: v.id("personalRecipes"),
-        portions: v.number(),
-      }),
-    ),
-  },
-  handler: async (ctx, { title, meals }) => {
-    const owner = await ownerId(ctx);
-    if (
-      !title.trim() ||
-      title.length > 100 ||
-      !meals.length ||
-      meals.length > 124
-    )
-      throw Error("INVALID_MENU");
-    const recipes = new Map<Id<"personalRecipes">, Doc<"personalRecipes">>();
-    const slots = new Set<string>();
-    for (const meal of meals) {
-      parseDateOnly(meal.date);
-      if (!(meal.portions > 0 && meal.portions <= 100))
-        throw Error("INVALID_PORTION");
-      let recipe = recipes.get(meal.recipeId);
-      if (!recipe) {
-        const record = await ctx.db.get(meal.recipeId);
-        if (
-          !record ||
-          record.owner !== owner ||
-          !(await readRecipe(ctx, record))
-        )
-          throw Error("RECIPE_UNAVAILABLE");
-        recipes.set(meal.recipeId, record);
-        recipe = record;
-      }
-      const slot = meal.date + recipe.mealType;
-      if (slots.has(slot)) throw Error("DUPLICATE_SLOT");
-      slots.add(slot);
-    }
-    return ctx.db.insert("personalMenus", {
-      owner,
-      title: title.trim(),
-      meals,
-    });
-  },
-});
 export const menus = query({
   args: {},
   handler: async (ctx) => {
@@ -223,7 +180,14 @@ export const menus = query({
       .query("personalMenus")
       .withIndex("by_owner", (q) => q.eq("owner", owner))
       .order("desc")
-      .take(20);
+      .take(20)
+      .then((rows) =>
+        rows.map(({ _id, title, documents }) => ({
+          _id,
+          title,
+          ai: !!documents,
+        })),
+      );
   },
 });
 export const remove = mutation({

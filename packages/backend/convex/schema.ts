@@ -286,6 +286,15 @@ export default defineSchema({
     })),
   }).index("by_owner", ["owner"]),
   personalMenus: defineTable({
+    // Older menus reference saved recipes. AI plans keep versioned food portions only.
+    documents: v.optional(v.array(v.string())),
+    schedule: v.optional(v.array(v.object({
+      date: v.string(), slot: v.string(), recipes: v.array(v.string()),
+      ingredients: v.array(v.object({
+        foodId: v.id("foodCompositionEntries"), grams: v.number(),
+        version: v.string(), updatedAt: v.number(),
+      })),
+    }))),
     owner: v.string(),
     title: v.string(),
     meals: v.array(v.object({

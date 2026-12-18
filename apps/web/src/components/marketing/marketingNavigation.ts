@@ -85,8 +85,8 @@ export function marketingNavigation(t: (en: string, am: string) => string) {
           href: "/nutrition/meal-plans",
           label: t("Meal plans", "የምግብ ዕቅዶች"),
           detail: t(
-            "Build a meal plan for your family",
-            "ለቤተሰብዎ የምግብ ዕቅድ ያዘጋጁ",
+            "Plan with Opal or ask the Trinity team",
+            "ከኦፓል ጋር ያቅዱ ወይም የትሪኒቲን ቡድን ይጠይቁ",
           ),
         },
         {

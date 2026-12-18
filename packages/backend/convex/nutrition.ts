@@ -3,13 +3,10 @@ import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import {
   getInfantAgeBand,
-  recipePortion,
-  scaleNutrients,
   parseDateOnly,
-  selectRecipesForMealPlan,
+  recipePortion,
 } from "@trinity/nutrition";
 
-const languageValidator = v.union(v.literal("en"), v.literal("am"));
 const ageBandValidator = v.union(
   v.literal("under6m"),
   v.literal("6to8m"),
@@ -34,14 +31,6 @@ const audienceValidator = v.union(
 function requireUserId(identity: { subject?: string } | null): string {
   if (!identity?.subject) throw new Error("NUTRITION_SIGN_IN_REQUIRED");
   return identity.subject;
-}
-
-function assertDateRange(startDate: string, endDate: string) {
-  const start = parseDateOnly(startDate);
-  const end = parseDateOnly(endDate);
-  if (end < start) throw new Error("NUTRITION_INVALID_DATE_RANGE");
-  const days = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
-  if (days > 31) throw new Error("NUTRITION_DATE_RANGE_TOO_LARGE");
 }
 
 export const listApprovedRecipes = query({
@@ -112,53 +101,8 @@ export const getApprovedInfantPlanForBirthDate = query({
   },
 });
 
-export const createMealPlan = mutation({
-  args: {
-    title: v.string(),
-    language: languageValidator,
-    startDate: v.string(),
-    endDate: v.string(),
-    audience: audienceValidator,
-    goals: v.array(v.string()),
-    excludedAllergens: v.array(v.string()),
-    excludedFoods: v.array(v.string()),
-    sourceVersion: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const userId = requireUserId(await ctx.auth.getUserIdentity());
-    assertDateRange(args.startDate, args.endDate);
-    if (!args.title.trim() || args.title.length > 120) {
-      throw new Error("NUTRITION_INVALID_PLAN_TITLE");
-    }
-    if (
-      args.goals.length > 8 ||
-      args.excludedAllergens.length > 12 ||
-      args.excludedFoods.length > 30
-    ) {
-      throw new Error("NUTRITION_INVALID_PLAN_FILTERS");
-    }
-
-    const now = Date.now();
-    return await ctx.db.insert("mealPlans", {
-      userId,
-      title: args.title.trim(),
-      language: args.language,
-      startDate: args.startDate,
-      endDate: args.endDate,
-      audience: args.audience,
-      goals: args.goals,
-      excludedAllergens: args.excludedAllergens,
-      excludedFoods: args.excludedFoods,
-      sourceVersion: args.sourceVersion,
-      status: "draft",
-      createdAt: now,
-      updatedAt: now,
-    });
-  },
-});
-
 // Recheck source and food approval at use time. A recipe can outlive its source.
-async function reviewedPortion(ctx: QueryCtx, recipe: Doc<"recipes">) {
+export async function reviewedPortion(ctx: QueryCtx, recipe: Doc<"recipes">) {
   const source = await ctx.db.get(recipe.sourceId);
   if (
     source?.status !== "approved" ||
@@ -188,125 +132,6 @@ async function reviewedPortion(ctx: QueryCtx, recipe: Doc<"recipes">) {
     nutrientTotals: recipePortion(ingredients, recipe.servings),
   };
 }
-
-export const generateMealPlan = mutation({
-  args: {
-    title: v.string(),
-    language: languageValidator,
-    startDate: v.string(),
-    endDate: v.string(),
-    audience: audienceValidator,
-    goals: v.array(v.string()),
-    excludedAllergens: v.array(v.string()),
-    excludedFoods: v.array(v.string()),
-    sourceVersion: v.string(),
-  },
-  handler: async (ctx, args) => {
-    const userId = requireUserId(await ctx.auth.getUserIdentity());
-    assertDateRange(args.startDate, args.endDate);
-    if (!args.title.trim() || args.title.length > 120) {
-      throw new Error("NUTRITION_INVALID_PLAN_TITLE");
-    }
-    if (
-      args.goals.length > 8 ||
-      args.excludedAllergens.length > 12 ||
-      args.excludedFoods.length > 30
-    ) {
-      throw new Error("NUTRITION_INVALID_PLAN_FILTERS");
-    }
-
-    const recipes = [];
-    for (const slot of ["breakfast", "lunch", "dinner"] as const) {
-      const candidates = await ctx.db
-        .query("recipes")
-        .withIndex("by_reviewStatus_mealType", (q) =>
-          q.eq("reviewStatus", "approved").eq("mealType", slot),
-        )
-        .order("desc")
-        .take(60);
-      for (const candidate of candidates) {
-        if (!candidate.suitableFor.includes(args.audience)) continue;
-        const recipe = await reviewedPortion(ctx, candidate);
-        if (recipe) recipes.push(recipe);
-      }
-    }
-    const selections = selectRecipesForMealPlan(
-      recipes.map((recipe) => ({
-        id: recipe._id,
-        slug: recipe.slug,
-        mealType: recipe.mealType,
-        suitableFor: recipe.suitableFor,
-        allergens: recipe.allergens,
-        ncdTags: recipe.ncdTags,
-        ingredientFoodIds: recipe.ingredients.map(
-          (ingredient) => ingredient.foodId,
-        ),
-      })),
-      {
-        startDate: args.startDate,
-        endDate: args.endDate,
-        audience: args.audience,
-        goals: args.goals,
-        excludedAllergens: args.excludedAllergens,
-        excludedFoods: args.excludedFoods,
-      },
-    );
-
-    const recipeById = new Map<string, (typeof recipes)[number]>(
-      recipes.map((recipe) => [recipe._id, recipe]),
-    );
-    const generatedMeals = selections.map((selection) => {
-      const recipe = recipeById.get(selection.recipeId);
-      if (!recipe) throw new Error("NUTRITION_RECIPE_NOT_FOUND");
-      return { selection, recipe };
-    });
-
-    const now = Date.now();
-    const planId = await ctx.db.insert("mealPlans", {
-      userId,
-      title: args.title.trim(),
-      language: args.language,
-      startDate: args.startDate,
-      endDate: args.endDate,
-      audience: args.audience,
-      goals: args.goals,
-      excludedAllergens: args.excludedAllergens,
-      excludedFoods: args.excludedFoods,
-      sourceVersion: [
-        ...new Set(generatedMeals.map((m) => m.recipe.version)),
-      ].join(", "),
-      status: "saved",
-      createdAt: now,
-      updatedAt: now,
-    });
-
-    for (const { selection, recipe } of generatedMeals) {
-      await ctx.db.insert("mealPlanItems", {
-        planId,
-        date: selection.date,
-        mealType: selection.mealType,
-        recipeId: recipe._id,
-        servings: 1,
-        substitutions: [],
-        nutrientTotals: recipe.nutrientTotals,
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
-
-    return {
-      planId,
-      itemCount: generatedMeals.length,
-      meals: generatedMeals.map(({ selection, recipe }) => ({
-        date: selection.date,
-        mealType: selection.mealType,
-        title: recipe.title,
-        titleAm: recipe.titleAm,
-        nutrientTotals: recipe.nutrientTotals,
-      })),
-    };
-  },
-});
 
 export const getMyMealPlan = query({
   args: { planId: v.id("mealPlans") },
@@ -344,65 +169,6 @@ export const archiveMealPlan = mutation({
       throw new Error("NUTRITION_PLAN_NOT_FOUND");
     await ctx.db.patch(args.planId, {
       status: "archived",
-      updatedAt: Date.now(),
-    });
-  },
-});
-
-export const replaceMealPlanItem = mutation({
-  args: {
-    itemId: v.id("mealPlanItems"),
-    recipeId: v.id("recipes"),
-    servings: v.number(),
-  },
-  handler: async (ctx, args) => {
-    const userId = requireUserId(await ctx.auth.getUserIdentity());
-    if (
-      !Number.isInteger(args.servings) ||
-      args.servings <= 0 ||
-      args.servings > 20
-    ) {
-      throw new Error("NUTRITION_INVALID_SERVINGS");
-    }
-    const item = await ctx.db.get(args.itemId);
-    const recipe = await ctx.db.get(args.recipeId);
-    if (!item || !recipe || recipe.reviewStatus !== "approved") {
-      throw new Error("NUTRITION_RECIPE_NOT_FOUND");
-    }
-    const plan = await ctx.db.get(item.planId);
-    if (!plan || plan.userId !== userId || plan.status === "archived") {
-      throw new Error("NUTRITION_PLAN_NOT_FOUND");
-    }
-    const portion = await reviewedPortion(ctx, recipe);
-    if (
-      !portion ||
-      recipe.mealType !== item.mealType ||
-      !recipe.suitableFor.includes(plan.audience)
-    )
-      throw Error("NUTRITION_RECIPE_NOT_FOUND");
-    if (
-      portion.allergens.some((allergen) =>
-        plan.excludedAllergens.includes(allergen),
-      )
-    ) {
-      throw new Error("NUTRITION_ALLERGEN_CONFLICT");
-    }
-    if (
-      recipe.ingredients.some((ingredient) =>
-        plan.excludedFoods.includes(ingredient.foodId),
-      )
-    ) {
-      throw new Error("NUTRITION_FOOD_CONFLICT");
-    }
-    const nutrientTotals = scaleNutrients(
-      portion.nutrientTotals,
-      args.servings,
-    );
-    await ctx.db.patch(args.itemId, {
-      recipeId: args.recipeId,
-      servings: args.servings,
-      nutrientTotals,
-      substitutions: [],
       updatedAt: Date.now(),
     });
   },

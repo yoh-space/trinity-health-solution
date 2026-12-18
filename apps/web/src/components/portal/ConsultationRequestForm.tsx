@@ -7,7 +7,7 @@ import { useMutation } from "convex/react";
 import { anyApi } from "convex/server";
 import { ArrowLeft, CheckCircle2, AlertCircle, PlusCircle, ShieldCheck } from "lucide-react";
 
-export function ConsultationRequestForm() {
+export function ConsultationRequestForm({ mealPlanning = false }: { mealPlanning?: boolean }) {
   const { user, isSignedIn } = useUser();
   const { openSignIn } = useClerk();
   const createCareRequest = useMutation(anyApi.careRequests.create);
@@ -17,7 +17,7 @@ export function ConsultationRequestForm() {
   const [error, setError] = useState<string | null>(null);
 
   const [type, setType] = useState<"counselling" | "clinical">("counselling");
-  const [category, setCategory] = useState("General family nutrition");
+  const [category, setCategory] = useState(mealPlanning ? "Personalized meal planning" : "General family nutrition");
   const [contactMethod, setContactMethod] = useState<"phone" | "email">("phone");
   const [contactDetails, setContactDetails] = useState(
     user?.primaryPhoneNumber?.phoneNumber || user?.primaryEmailAddress?.emailAddress || ""
@@ -28,7 +28,7 @@ export function ConsultationRequestForm() {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!isSignedIn) {
-      openSignIn({ fallbackRedirectUrl: "/portal", signUpFallbackRedirectUrl: "/portal" });
+      openSignIn({ fallbackRedirectUrl: window.location.href, signUpFallbackRedirectUrl: window.location.href });
       return;
     }
     if (!contactDetails.trim()) {
@@ -160,6 +160,7 @@ export function ConsultationRequestForm() {
             onChange={(event) => setCategory(event.target.value)}
             className="w-full rounded-xl border border-[#cbd8cb] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#163826] outline-none focus:border-[#1c573e]"
           >
+            <option>Personalized meal planning</option>
             <option>General family nutrition</option>
             <option>Pregnancy and breastfeeding nutrition</option>
             <option>Child and infant complementary feeding</option>
