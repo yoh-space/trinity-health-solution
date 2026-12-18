@@ -45,13 +45,24 @@ function getHeroImage(item: EducationItem): string {
   return CATEGORY_FALLBACK_IMAGES.default;
 }
 
+// Public marketing URLs remain stable when the library uses shorter IDs.
+const lessonAliases = new Map([
+  ["pregnancy-nutrition-variety", "pregnancy"],
+  ["child-complementary-feeding", "child-nutrition"],
+  ["home-food-safety", "food-safety"],
+]);
+
 export function EducationArticle({ slug }: { slug: string }) {
   const remote = useQuery(anyApi.education.listPublished) as
     | EducationItem[]
     | undefined;
-  const item = (remote?.length ? remote : fallbackEducation).find(
-    (entry) => entry._id === slug,
-  );
+  const alias = lessonAliases.get(slug);
+  const item =
+    remote?.find((entry) => entry._id === slug) ??
+    (alias && remote?.find((entry) => entry._id === alias)) ??
+    (alias || !remote?.length
+      ? fallbackEducation.find((entry) => entry._id === (alias ?? slug))
+      : undefined);
   const { language, setLanguage } = useMarketingLanguage();
 
   if (!item)

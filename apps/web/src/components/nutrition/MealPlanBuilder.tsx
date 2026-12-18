@@ -1,212 +1,589 @@
 "use client";
-
-import { useAuth } from "@clerk/nextjs";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { anyApi } from "convex/server";
-import { useMemo, useState } from "react";
+import { useContext, useState } from "react";
+import Link from "next/link";
+import {
+  completeTotals,
+  scaleNutrients,
+  rankPortions,
+  type MealType,
+  type NutrientTotals,
+} from "@trinity/nutrition";
+import { NutritionContext } from "./NutritionFrame";
+import {
+  useCookbook,
+  useNutritionLabels,
+  amount,
+  Totals,
+  DeleteEntry,
+} from "./Cookbook";
+import { Booking } from "../marketing/Guide";
 
-const audienceOptions = [
-  { value: "family", label: "Family" },
-  { value: "adult", label: "Adult" },
-  { value: "adolescent", label: "Adolescent" },
-  { value: "child", label: "Child" },
-  { value: "pregnantAdult", label: "Pregnant adult" },
-] as const;
-
-const goalOptions = [
-  { value: "balanced", label: "Balanced everyday eating" },
-  { value: "highFiber", label: "Higher fiber" },
-  { value: "lowerSodium", label: "Lower sodium" },
-  { value: "lowerAddedSugar", label: "Lower added sugar" },
-] as const;
-
-const allergenOptions = [
-  { value: "egg", label: "Egg" },
-  { value: "nuts", label: "Peanuts and tree nuts" },
-  { value: "dairy", label: "Milk and dairy" },
-  { value: "sesame", label: "Sesame" },
-] as const;
-
-function dateOnly(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
-
-function defaultEndDate() {
-  const date = new Date();
-  date.setUTCDate(date.getUTCDate() + 6);
-  return dateOnly(date);
-}
+type Meal = { date: string; recipeId: string; portions: number };
+type Menu = { title: string; meals: Meal[]; _id: string };
+type Reviewed = {
+  date: string;
+  title: string;
+  titleAm: string;
+  mealType: MealType;
+  nutrientTotals: NutrientTotals;
+};
+const dateAfter = (date: string, offset: number) =>
+  new Date(Date.parse(date) + offset * 86400000).toISOString().slice(0, 10);
+const toggle = (values: string[], v: string) =>
+  values.includes(v) ? values.filter((x) => x !== v) : [...values, v];
 
 export function MealPlanBuilder() {
-  const { isSignedIn, isLoaded } = useAuth();
-  const generateMealPlan = useMutation(anyApi.nutrition.generateMealPlan);
-  const [title, setTitle] = useState("My family meal plan");
-  const [startDate, setStartDate] = useState(dateOnly(new Date()));
-  const [endDate, setEndDate] = useState(defaultEndDate);
-  const [audience, setAudience] = useState<(typeof audienceOptions)[number]["value"]>("family");
-  const [goals, setGoals] = useState<string[]>(["balanced"]);
-  const [excludedAllergens, setExcludedAllergens] = useState<string[]>([]);
-  const [error, setError] = useState("");
-  const [result, setResult] = useState<{
-    planId: string;
-    itemCount: number;
-    meals: Array<{
-      date: string;
-      mealType: string;
-      title: string;
-      nutrientTotals: { energyKcal: number; proteinG: number };
-    }>;
-  } | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  const dateError = useMemo(() => {
-    if (!startDate || !endDate) return "Choose a start and end date.";
-    if (endDate < startDate) return "The end date must be on or after the start date.";
-    return "";
-  }, [endDate, startDate]);
-
-  const toggleValue = (value: string, current: string[], setCurrent: (next: string[]) => void) => {
-    setCurrent(current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
+  const { t, language, name, slots, goals } = useNutritionLabels();
+  const { isAuthenticated, isLoading, dishes, saved } = useCookbook();
+  const { estimate, goal, setGoal } = useContext(NutritionContext);
+  const create = useMutation(anyApi.cookbook.saveMenu);
+  const generate = useMutation(anyApi.nutrition.generateMealPlan);
+  const menus = useQuery(
+    anyApi.cookbook.menus,
+    isAuthenticated ? {} : "skip",
+  ) as Menu[] | undefined;
+  const [personal, setPersonal] = useState(true);
+  const [title, setTitle] = useState("");
+  const [start, setStart] = useState(() =>
+    new Date().toISOString().slice(0, 10),
+  );
+  const [end, setEnd] = useState(start);
+  const [excluded, setExcluded] = useState<string[]>([]);
+  const [omit, setOmit] = useState<string[]>([]);
+  const [audience, setAudience] = useState("family");
+  const [meals, setMeals] = useState<Meal[]>([]);
+  const [day, setDay] = useState(start);
+  const [reviewed, setReviewed] = useState<Reviewed[]>([]);
+  const [alert, setAlert] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const audiences = {
+    family: t("Family", "ቤተሰብ"),
+    adult: t("Adult", "አዋቂ"),
+    adolescent: t("Adolescent", "ታዳጊ"),
+    child: t("Child", "ህፃን"),
+    pregnantAdult: t("Pregnant adult", "ነፍሰ ጡር"),
   };
-
-  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
-    setResult(null);
-    if (!isSignedIn) {
-      setError("Sign in before saving a meal plan.");
+  const allSlots = Object.keys(slots) as MealType[];
+  const available = allSlots.filter((s) =>
+    dishes.some((d) => d.mealType === s),
+  );
+  const ingredients = new Map(
+    dishes.flatMap((d) =>
+      d.ingredients.map((i) => [i.food._id, name(i.food)] as const),
+    ),
+  );
+  const allergens = [
+    ...new Set([
+      "egg",
+      "nuts",
+      "dairy",
+      "sesame",
+      ...dishes.flatMap((d) => d.allergens),
+    ]),
+  ];
+  const labels: Record<string, string> = {
+    egg: t("Egg", "እንቁላል"),
+    nuts: t("Nuts", "ለውዝ"),
+    dairy: t("Dairy", "ወተት"),
+    sesame: t("Sesame", "ሰሊጥ"),
+  };
+  const options = (slot: MealType) =>
+    rankPortions(
+      dishes.filter((d) => d.mealType === slot),
+      goal,
+      excluded,
+      omit,
+    );
+  const byId = new Map(dishes.map((d) => [d.id, d]));
+  const days = [...new Set((personal ? meals : reviewed).map((m) => m.date))];
+  const unavailable = t(
+    "One or more recipes are missing, outdated or excluded. Load more recipes or select another plan.",
+    "አንዳንድ አሰራሮች አልተገኙም ወይም ተገልለዋል። ተጨማሪ ይጫኑ ወይም ሌላ ዕቅድ ይምረጡ።",
+  );
+  function reset() {
+    setMeals([]);
+    setReviewed([]);
+    setAlert("");
+  }
+  function valid(menu: Meal[]) {
+    return menu.every((m) => {
+      const d = byId.get(m.recipeId);
+      return d && options(d.mealType).includes(d);
+    });
+  }
+  const ok = isAuthenticated && valid(meals);
+  const resolved = meals.flatMap((m) => {
+    const dish = byId.get(m.recipeId);
+    return dish
+      ? [{ ...m, dish, values: scaleNutrients(dish.totals, m.portions) }]
+      : [];
+  });
+  const shopping = new Map<string, { label: string; grams: number }>();
+  for (const { dish, portions } of resolved)
+    for (const { food, grams } of dish.ingredients) {
+      shopping.set(food._id, {
+        label: name(food),
+        grams:
+          (shopping.get(food._id)?.grams ?? 0) +
+          (grams * portions) / dish.servings,
+      });
+    }
+  const noMatch = t(
+    "No matching recipes for every selected meal. Keep necessary exclusions and add compatible recipes.",
+    "ለተመረጡት ምግቦች ተስማሚ አሰራር አልተገኘም። አስፈላጊ ገደቦችን ጠብቀው ተስማሚ አሰራር ይጨምሩ።",
+  );
+  async function build() {
+    reset();
+    const count = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+    if (!Number.isInteger(count) || count < 1 || count > 31) {
+      setAlert(t("Choose 1–31 days.", "ከ1–31 ቀን ይምረጡ።"));
       return;
     }
-    if (dateError) {
-      setError(dateError);
+    setDay(start);
+    if (personal) {
+      const selected = available.filter(
+        (s) => !chosen.length || chosen.includes(s),
+      );
+      if (
+        !selected.length ||
+        (chosen.length > 0 && selected.length !== chosen.length) ||
+        selected.some((s) => !options(s).length)
+      ) {
+        setAlert(noMatch);
+        return;
+      }
+      setMeals(
+        Array.from({ length: count }, (_, i) =>
+          selected.map((s) => {
+            const choices = options(s);
+            const limit =
+              goal === "balanced"
+                ? choices.length
+                : Math.min(2, choices.length);
+            return {
+              date: dateAfter(start, i),
+              recipeId: choices[i % limit].id,
+              portions: 1,
+            };
+          }),
+        ).flat(),
+      );
       return;
     }
-    if (!title.trim()) {
-      setError("Give your meal plan a name.");
-      return;
-    }
-
-    setIsGenerating(true);
+    setBusy(true);
     try {
-      const generated = await generateMealPlan({
+      const result = await generate({
         title: title.trim(),
-        language: "en",
-        startDate,
-        endDate,
+        language,
+        startDate: start,
+        endDate: end,
         audience,
-        goals,
-        excludedAllergens,
-        excludedFoods: [],
+        goals: [goal],
+        excludedAllergens: excluded,
+        excludedFoods: omit,
         sourceVersion: "approved-current",
       });
-      setResult(generated as {
-        planId: string;
-        itemCount: number;
-        meals: Array<{
-          date: string;
-          mealType: string;
-          title: string;
-          nutrientTotals: { energyKcal: number; proteinG: number };
-        }>;
-      });
-    } catch (requestError) {
-      const message = requestError instanceof Error ? requestError.message : "";
-      if (message.includes("NUTRITION_NO_SAFE_RECIPE_MATCH")) {
-        setError("There is no approved recipe set that matches every selected meal slot and exclusion. Remove one exclusion or choose another audience.");
-      } else if (message.includes("NUTRITION_SIGN_IN_REQUIRED")) {
-        setError("Your sign-in session has expired. Sign in again before saving a plan.");
-      } else {
-        setError("We could not generate this plan. Check your dates and try again.");
-      }
+      setReviewed(result.meals);
+      setAlert(t("Reviewed plan saved.", "የተገመገመ ዕቅድ ተቀምጧል።"));
+    } catch (e) {
+      setAlert(
+        String(e).includes("NO_SAFE_RECIPE")
+          ? noMatch
+          : t(
+              "Could not generate the plan. Check your session or retry.",
+              "ዕቅዱ አልተዘጋጀም። መለያዎን ያረጋግጡ።",
+            ),
+      );
     } finally {
-      setIsGenerating(false);
+      setBusy(false);
     }
-  };
-
+  }
+  async function save() {
+    setBusy(true);
+    try {
+      await create({ title: title.trim(), meals });
+      setAlert(t("Private plan saved.", "የግል ዕቅድ ተቀምጧል።"));
+    } catch {
+      setAlert(
+        t(
+          "Could not save. Check recipe availability.",
+          "ዕቅዱ አልተቀመጠም። አሰራሩን ያረጋግጡ።",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  function replace(meal: Meal, patch: Partial<Meal>) {
+    setAlert("");
+    setMeals(
+      meals.map((m) =>
+        m.recipeId === meal.recipeId && m.date === meal.date
+          ? { ...m, ...patch }
+          : m,
+      ),
+    );
+  }
   return (
-    <div className="mx-auto max-w-6xl px-6 py-16 lg:px-8 lg:py-24">
-      <header className="max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#16803f]">Meal planning · የምግብ ዕቅድ</p>
-        <h1 className="mt-5 text-4xl font-semibold tracking-tight text-[#183b2d] sm:text-6xl">Build a plan from reviewed recipes.</h1>
-        <p className="mt-6 text-lg leading-8 text-[#53645a]">Choose your dates, audience, goals, and exclusions. The server selects approved recipes and keeps allergen rules separate from AI-generated meal ideas.</p>
-      </header>
-
-      <div className="mt-12 grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.65fr)]">
-        <form onSubmit={submit} className="rounded-3xl border border-[#dce8de] bg-white p-6 shadow-sm sm:p-8">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <label className="sm:col-span-2">
-              <span className="text-sm font-semibold text-[#31543a]">Plan name</span>
-              <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} className="mt-2 w-full rounded-xl border border-[#d2e0d3] bg-[#fbfdfb] px-4 py-3 text-[#183b2d] outline-none focus:border-[#16803f]" />
-            </label>
-            <label>
-              <span className="text-sm font-semibold text-[#31543a]">Start date</span>
-              <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d2e0d3] bg-[#fbfdfb] px-4 py-3 text-[#183b2d] outline-none focus:border-[#16803f]" />
-            </label>
-            <label>
-              <span className="text-sm font-semibold text-[#31543a]">End date</span>
-              <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-2 w-full rounded-xl border border-[#d2e0d3] bg-[#fbfdfb] px-4 py-3 text-[#183b2d] outline-none focus:border-[#16803f]" />
-            </label>
-          </div>
-
-          <fieldset className="mt-8">
-            <legend className="text-sm font-semibold text-[#31543a]">Who is this plan for?</legend>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {audienceOptions.map((option) => (
-                <label key={option.value} className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e1ebe1] px-4 py-3 text-sm text-[#53645a] has-[:checked]:border-[#16803f] has-[:checked]:bg-[#eff8ef]">
-                  <input type="radio" name="audience" value={option.value} checked={audience === option.value} onChange={() => setAudience(option.value)} className="accent-[#16803f]" />
-                  {option.label}
-                </label>
+    <div className="wrap stack print-plan">
+      <h1>{t("Plan your meals", "ምግብዎን ያቅዱ")}</h1>
+      <div className="no-print stack">
+        <p>
+          {t(
+            "Choose your own recipes or use Trinity’s reviewed collection. Goals guide selection, not medical treatment. Always verify ingredients and allergies.",
+            "የግል አሰራር ወይም የተገመገመ ምግብ ይምረጡ። ግቦቹ ለምርጫ እንጂ ለሕክምና አይደሉም። ግብዓትና አለርጂ ያረጋግጡ።",
+          )}
+        </p>
+        <div className="row">
+          {[true, false].map((mode) => (
+            <button
+              key={String(mode)}
+              disabled={busy}
+              className="chip"
+              aria-pressed={personal === mode}
+              onClick={() => {
+                reset();
+                setPersonal(mode);
+              }}
+            >
+              {mode
+                ? t("My recipes", "የእኔ አሰራሮች")
+                : t("Reviewed recipes", "የተገመገሙ አሰራሮች")}
+            </button>
+          ))}
+          <Link href="/nutrition/recipes" className="more">
+            + {t("Add recipe", "አሰራር ጨምር")}
+          </Link>
+        </div>
+        {!isAuthenticated && (
+          <p className="notice">
+            {isLoading
+              ? t("Checking account…", "በማረጋገጥ ላይ…")
+              : t(
+                  "Sign in above to generate and save plans.",
+                  "ዕቅድ ለማዘጋጀትና ለማስቀመጥ ይግቡ።",
+                )}
+          </p>
+        )}
+        <form
+          className="panel stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void build();
+          }}
+          onChange={reset}
+        >
+          <fieldset disabled={busy} className="stack">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="field">
+                {t("Plan name", "የዕቅድ ስም")}
+                <input
+                  required
+                  pattern=".*\S.*"
+                  maxLength={100}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                {t("From", "ከ")}
+                <input
+                  required
+                  type="date"
+                  value={start}
+                  onChange={(e) => {
+                    setStart(e.target.value);
+                    setEnd(e.target.value);
+                  }}
+                />
+              </label>
+              <label className="field">
+                {t("Through", "እስከ")}
+                <input
+                  required
+                  type="date"
+                  min={start}
+                  value={end}
+                  onChange={(e) => setEnd(e.target.value)}
+                />
+              </label>
+              <label className="field">
+                {t("Preference", "ምርጫ")}
+                <select value={goal} onChange={(e) => setGoal(e.target.value)}>
+                  {Object.entries(goals).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="row">
+              {[1, 3, 7].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  disabled={!start}
+                  className="chip"
+                  aria-pressed={!!start && dateAfter(start, n - 1) === end}
+                  onClick={() => {
+                    reset();
+                    setEnd(dateAfter(start, n - 1));
+                  }}
+                >
+                  {n} {t(n === 1 ? "day" : "days", "ቀን")}
+                </button>
               ))}
             </div>
+            {personal ? (
+              <>
+                <p className="hint">
+                  {t(
+                    "Adult planning only. We rotate loaded recipes for the selected slots, or all available slots if none are checked. Nutrient preferences alternate the top two comparable servings and skip missing values.",
+                    "ለአዋቂዎች ብቻ። ካልመረጡ የተጫኑትን ሁሉም የምግብ ጊዜዎች እንጠቀማለን። በተመረጠው ይዘት ሁለቱን ቀዳሚ አሰራሮች እናፈራርቃለን።",
+                  )}
+                </p>
+                <div className="row">
+                  {available.map((s) => (
+                    <label key={s}>
+                      <input
+                        type="checkbox"
+                        checked={chosen.includes(s)}
+                        onChange={() => setChosen(toggle(chosen, s))}
+                      />{" "}
+                      {slots[s]}
+                    </label>
+                  ))}
+                  {!available.length && isAuthenticated && (
+                    <Link className="more" href="/nutrition/recipes">
+                      {t("Save a recipe to start", "ለመጀመር አሰራር ያስቀምጡ")}
+                    </Link>
+                  )}
+                  {saved.status === "CanLoadMore" && (
+                    <button
+                      className="more"
+                      type="button"
+                      onClick={() => saved.loadMore(16)}
+                    >
+                      {t("Load more recipes", "ተጨማሪ አሰራሮች ያሳዩ")}
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <label className="field">
+                {t("Planning for", "ዕቅዱ ለማን ነው")}
+                <select
+                  value={audience}
+                  onChange={(e) => setAudience(e.target.value)}
+                >
+                  {Object.entries(audiences).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <details className="fold">
+              <summary>
+                {t("Exclude allergens and ingredients", "አለርጂና ግብዓት ያግሉ")} (
+                {excluded.length + omit.length})
+              </summary>
+              <div className="row">
+                {allergens.map((a) => (
+                  <label key={a}>
+                    <input
+                      type="checkbox"
+                      checked={excluded.includes(a)}
+                      onChange={() => setExcluded(toggle(excluded, a))}
+                    />{" "}
+                    {labels[a] ?? a}
+                  </label>
+                ))}
+                {[...ingredients].map(([id, label]) => (
+                  <label key={id}>
+                    <input
+                      type="checkbox"
+                      checked={omit.includes(id)}
+                      onChange={() => setOmit(toggle(omit, id))}
+                    />{" "}
+                    {label}
+                  </label>
+                ))}
+              </div>
+            </details>
+            <button
+              disabled={
+                !isAuthenticated || busy || (personal && !available.length)
+              }
+              className="action"
+            >
+              {busy
+                ? t("Working…", "በሂደት ላይ…")
+                : personal
+                  ? t("Preview my plan", "ዕቅዴን አሳይ")
+                  : t(
+                      "Generate and save reviewed plan",
+                      "የተገመገመ ዕቅድ አዘጋጅና አስቀምጥ",
+                    )}
+            </button>
           </fieldset>
-
-          <fieldset className="mt-8">
-            <legend className="text-sm font-semibold text-[#31543a]">What should the plan emphasize?</legend>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {goalOptions.map((option) => (
-                <label key={option.value} className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e1ebe1] px-4 py-3 text-sm text-[#53645a] has-[:checked]:border-[#16803f] has-[:checked]:bg-[#eff8ef]">
-                  <input type="checkbox" checked={goals.includes(option.value)} onChange={() => toggleValue(option.value, goals, setGoals)} className="accent-[#16803f]" />
-                  {option.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset className="mt-8">
-            <legend className="text-sm font-semibold text-[#31543a]">Leave out known allergens</legend>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {allergenOptions.map((option) => (
-                <label key={option.value} className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#e1ebe1] px-4 py-3 text-sm text-[#53645a] has-[:checked]:border-[#16803f] has-[:checked]:bg-[#eff8ef]">
-                  <input type="checkbox" checked={excludedAllergens.includes(option.value)} onChange={() => toggleValue(option.value, excludedAllergens, setExcludedAllergens)} className="accent-[#16803f]" />
-                  {option.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          {dateError ? <p className="mt-6 text-sm text-[#a25b43]">{dateError}</p> : null}
-          {error ? <p role="alert" className="mt-6 rounded-xl bg-[#fff4ef] p-4 text-sm leading-6 text-[#a25b43]">{error}</p> : null}
-          {!isLoaded ? <p className="mt-6 text-sm text-[#66756b]">Checking your sign-in status…</p> : null}
-          {isLoaded && !isSignedIn ? <p className="mt-6 rounded-xl bg-[#f7f9f6] p-4 text-sm leading-6 text-[#66756b]">Sign in to save a plan. You can still review the planner inputs first.</p> : null}
-
-          <button type="submit" disabled={isGenerating || !isLoaded} className="mt-8 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#16803f] px-5 py-3 font-semibold text-white transition hover:bg-[#106d35] disabled:cursor-not-allowed disabled:opacity-50">
-            {isGenerating ? "Selecting reviewed recipes…" : "Generate and save meal plan"}
-          </button>
         </form>
-
-        <aside className="h-fit rounded-3xl border border-[#d7e5d8] bg-[#eff8ef] p-6 sm:p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#16803f]">How selection works</p>
-          <ol className="mt-5 space-y-5 text-sm leading-6 text-[#53645a]">
-            <li><strong className="text-[#183b2d]">1. Approved only.</strong><br />Draft and unreviewed recipes never enter the candidate set.</li>
-            <li><strong className="text-[#183b2d]">2. Safety filters.</strong><br />Allergen and excluded-food rules are enforced on the server.</li>
-            <li><strong className="text-[#183b2d]">3. Goal ranking.</strong><br />Recipes tagged for selected goals are preferred.</li>
-            <li><strong className="text-[#183b2d]">4. Variety.</strong><br />Repeated recipes receive a penalty across the date range.</li>
-          </ol>
-          <p className="mt-7 border-t border-[#d7e5d8] pt-5 text-xs leading-5 text-[#66756b]">This first release creates breakfast, lunch, and dinner slots. Nutrition totals will appear after the approved recipe and food-composition records are loaded.</p>
-        </aside>
+        {personal && menus && menus.length > 0 && (
+          <details className="fold">
+            <summary>{t("Recent private plans", "የቅርብ ጊዜ ዕቅዶች")}</summary>
+            {menus.map((m) => (
+              <div key={m._id} className="row justify-between">
+                <button
+                  className="more"
+                  onClick={() => {
+                    reset();
+                    if (!valid(m.meals)) {
+                      setAlert(unavailable);
+                      return;
+                    }
+                    setTitle(m.title);
+                    setMeals(m.meals);
+                    setStart(m.meals[0].date);
+                    setEnd(m.meals[m.meals.length - 1].date);
+                    setDay(m.meals[0].date);
+                  }}
+                >
+                  {m.title} · {m.meals[0].date}
+                </button>
+                <DeleteEntry id={m._id} />
+              </div>
+            ))}
+          </details>
+        )}
       </div>
-
-      {result ? <section role="status" className="mt-8 rounded-3xl border border-[#b9d9bd] bg-[#eff8ef] p-6 sm:p-8"><p className="text-sm font-semibold uppercase tracking-[0.14em] text-[#16803f]">Plan saved</p><h2 className="mt-2 text-2xl font-semibold text-[#183b2d]">Your reviewed recipe plan is ready.</h2><p className="mt-3 text-[#53645a]">{result.itemCount} meal slots were created. Plan reference: <span className="font-mono text-xs">{result.planId}</span></p><div className="mt-6 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl border border-[#d7e5d8] bg-white p-4"><p className="text-sm font-semibold text-[#183b2d]">Selected meals</p><div className="mt-3 space-y-2">{result.meals.map((meal) => <div key={`${meal.date}-${meal.mealType}`} className="flex items-start justify-between gap-3 text-sm"><div><p className="font-semibold capitalize text-[#31543a]">{meal.mealType}</p><p className="text-[#66756b]">{meal.date} · {meal.title}</p></div><p className="shrink-0 text-xs text-[#66756b]">{Math.round(meal.nutrientTotals.energyKcal)} kcal<br />{Math.round(meal.nutrientTotals.proteinG)} g protein</p></div>)}</div></div></div></section> : null}
+      <p role="status">{!ok && isAuthenticated ? unavailable : alert}</p>
+      {ok && days.length > 0 && (
+        <>
+          <h2>{title}</h2>
+          <div className="row no-print">
+            {days.map((d) => (
+              <button
+                className="chip"
+                key={d}
+                aria-pressed={day === d}
+                onClick={() => setDay(d)}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+          {days.map((d) => {
+            const rows = resolved.filter((m) => m.date === d);
+            const picked = reviewed.filter((m) => m.date === d);
+            const totals = completeTotals([
+              ...rows.map((r) => r.values),
+              ...picked.map((m) => m.nutrientTotals),
+            ]);
+            return (
+              <section
+                className={d === day ? "stack reveal" : "hidden print:block"}
+                key={d}
+              >
+                <h3>
+                  {d} · {t("Selected meals only", "የተመረጡ ምግቦች ብቻ")}
+                </h3>
+                <div className="notice stack">
+                  <Totals values={totals} />
+                  {personal && estimate && (
+                    <p>
+                      {t("Adult daily estimate", "የአዋቂ የቀን ግምት")} ·{" "}
+                      {estimate.tdee} kcal · {estimate.proteinGrams} g{" "}
+                      {t("protein", "ፕሮቲን")}
+                    </p>
+                  )}
+                </div>
+                {rows.map((m) => (
+                  <div
+                    className="row border-b border-marketing-line pb-4"
+                    key={m.recipeId}
+                  >
+                    <label className="field grow">
+                      {slots[m.dish.mealType]}
+                      <select
+                        value={m.recipeId}
+                        onChange={(e) =>
+                          replace(m, { recipeId: e.target.value })
+                        }
+                      >
+                        {options(m.dish.mealType).map((dish) => (
+                          <option key={dish.id} value={dish.id}>
+                            {dish.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="field">
+                      {t("Portions", "መጠን")}
+                      <select
+                        value={m.portions}
+                        onChange={(e) =>
+                          replace(m, { portions: +e.target.value })
+                        }
+                      >
+                        {[0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(
+                          (n) => (
+                            <option key={n}>{n}</option>
+                          ),
+                        )}
+                      </select>
+                    </label>
+                    <span className="hidden print:block">
+                      {m.dish.title} × {m.portions}
+                    </span>
+                    <span>
+                      {amount(m.values.energyKcal)} kcal ·{" "}
+                      {amount(m.values.proteinG)} g {t("protein", "ፕሮቲን")}
+                    </span>
+                  </div>
+                ))}
+                {picked.map((m) => (
+                  <p key={m.mealType}>
+                    {slots[m.mealType]} · {t(m.title, m.titleAm || m.title)} ·{" "}
+                    {amount(m.nutrientTotals.energyKcal)} kcal ·{" "}
+                    {t("1 serving", "አንድ መጠን")}
+                  </p>
+                ))}
+              </section>
+            );
+          })}
+          {personal && (
+            <div className="panel stack">
+              <h3>{t("Shopping list for all days", "የሁሉም ቀናት የግዢ ዝርዝር")}</h3>
+              {[...shopping].map(([id, s]) => (
+                <p key={id}>
+                  {s.label} · {amount(s.grams)} g
+                </p>
+              ))}
+            </div>
+          )}
+          <div className="row no-print">
+            {personal && (
+              <button disabled={busy} className="action" onClick={save}>
+                {t("Save private plan", "የግል ዕቅድ አስቀምጥ")}
+              </button>
+            )}
+            <button className="chip" onClick={() => window.print()}>
+              {t("Print or save PDF", "አትም ወይም PDF አስቀምጥ")}
+            </button>
+          </div>
+        </>
+      )}
+      <div className="row no-print">
+        <Booking />
+        <Link className="more" href="/nutrition/ncd">
+          {t("Planning with a chronic condition", "ለሥር የሰደደ በሽታ ማቀድ")}
+        </Link>
+      </div>
     </div>
   );
 }

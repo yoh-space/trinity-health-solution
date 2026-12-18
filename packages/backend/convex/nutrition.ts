@@ -1,7 +1,10 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import {
   getInfantAgeBand,
+  recipePortion,
+  scaleNutrients,
   parseDateOnly,
   selectRecipesForMealPlan,
 } from "@trinity/nutrition";
@@ -56,7 +59,9 @@ export const listApprovedRecipes = query({
           .collect()
       : await ctx.db
           .query("recipes")
-          .withIndex("by_reviewStatus_mealType", (q) => q.eq("reviewStatus", "approved"))
+          .withIndex("by_reviewStatus_mealType", (q) =>
+            q.eq("reviewStatus", "approved"),
+          )
           .collect();
 
     return args.audience
@@ -65,22 +70,33 @@ export const listApprovedRecipes = query({
   },
 });
 
+async function approvedFeeding(
+  ctx: QueryCtx,
+  band: Doc<"infantFeedingPlans">["ageBand"],
+) {
+  const plans = await ctx.db
+    .query("infantFeedingPlans")
+    .withIndex("by_ageBand_reviewStatus", (q) =>
+      q.eq("ageBand", band).eq("reviewStatus", "approved"),
+    )
+    .order("desc")
+    .take(50);
+  const result = [];
+  for (const plan of plans) {
+    const source = await ctx.db.get(plan.sourceId);
+    if (source?.status === "approved") result.push(plan);
+  }
+  return result.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
 export const listApprovedInfantPlans = query({
   args: { ageBand: v.optional(ageBandValidator) },
   handler: async (ctx, args) => {
-    if (args.ageBand) {
-      return await ctx.db
-        .query("infantFeedingPlans")
-        .withIndex("by_ageBand_reviewStatus", (q) =>
-          q.eq("ageBand", args.ageBand!).eq("reviewStatus", "approved"),
-        )
-        .collect();
-    }
-
-    return await ctx.db
-      .query("infantFeedingPlans")
-      .filter((q) => q.eq(q.field("reviewStatus"), "approved"))
-      .collect();
+    if (args.ageBand) return approvedFeeding(ctx, args.ageBand);
+    const bands = ["under6m", "6to8m", "9to11m", "12to23m", "2to5y"] as const;
+    return (
+      await Promise.all(bands.map((band) => approvedFeeding(ctx, band)))
+    ).flat();
   },
 });
 
@@ -91,12 +107,7 @@ export const getApprovedInfantPlanForBirthDate = query({
       args.birthDate,
       args.today ? parseDateOnly(args.today) : new Date(),
     );
-    const plans = await ctx.db
-      .query("infantFeedingPlans")
-      .withIndex("by_ageBand_reviewStatus", (q) =>
-        q.eq("ageBand", ageBand).eq("reviewStatus", "approved"),
-      )
-      .collect();
+    const plans = await approvedFeeding(ctx, ageBand);
     return { ageBand, plan: plans[0] ?? null };
   },
 });
@@ -119,7 +130,11 @@ export const createMealPlan = mutation({
     if (!args.title.trim() || args.title.length > 120) {
       throw new Error("NUTRITION_INVALID_PLAN_TITLE");
     }
-    if (args.goals.length > 8 || args.excludedAllergens.length > 12 || args.excludedFoods.length > 30) {
+    if (
+      args.goals.length > 8 ||
+      args.excludedAllergens.length > 12 ||
+      args.excludedFoods.length > 30
+    ) {
       throw new Error("NUTRITION_INVALID_PLAN_FILTERS");
     }
 
@@ -142,6 +157,38 @@ export const createMealPlan = mutation({
   },
 });
 
+// Recheck source and food approval at use time. A recipe can outlive its source.
+async function reviewedPortion(ctx: QueryCtx, recipe: Doc<"recipes">) {
+  const source = await ctx.db.get(recipe.sourceId);
+  if (
+    source?.status !== "approved" ||
+    !recipe.ingredients.length ||
+    !Number.isInteger(recipe.servings) ||
+    recipe.servings < 1
+  )
+    return null;
+  const ingredients = [];
+  const allergens = new Set(recipe.allergens);
+  for (const item of recipe.ingredients) {
+    const food = await ctx.db.get(item.foodId);
+    if (
+      food?.status !== "approved" ||
+      food.sourceId !== source._id ||
+      !Number.isFinite(item.grams) ||
+      item.grams <= 0
+    )
+      return null;
+    ingredients.push({ food, grams: item.grams });
+    for (const allergen of food.allergens) allergens.add(allergen);
+  }
+  return {
+    ...recipe,
+    allergens: [...allergens],
+    version: source.name + " " + source.version,
+    nutrientTotals: recipePortion(ingredients, recipe.servings),
+  };
+}
+
 export const generateMealPlan = mutation({
   args: {
     title: v.string(),
@@ -160,14 +207,29 @@ export const generateMealPlan = mutation({
     if (!args.title.trim() || args.title.length > 120) {
       throw new Error("NUTRITION_INVALID_PLAN_TITLE");
     }
-    if (args.goals.length > 8 || args.excludedAllergens.length > 12 || args.excludedFoods.length > 30) {
+    if (
+      args.goals.length > 8 ||
+      args.excludedAllergens.length > 12 ||
+      args.excludedFoods.length > 30
+    ) {
       throw new Error("NUTRITION_INVALID_PLAN_FILTERS");
     }
 
-    const recipes = await ctx.db
-      .query("recipes")
-      .withIndex("by_reviewStatus_mealType", (q) => q.eq("reviewStatus", "approved"))
-      .collect();
+    const recipes = [];
+    for (const slot of ["breakfast", "lunch", "dinner"] as const) {
+      const candidates = await ctx.db
+        .query("recipes")
+        .withIndex("by_reviewStatus_mealType", (q) =>
+          q.eq("reviewStatus", "approved").eq("mealType", slot),
+        )
+        .order("desc")
+        .take(60);
+      for (const candidate of candidates) {
+        if (!candidate.suitableFor.includes(args.audience)) continue;
+        const recipe = await reviewedPortion(ctx, candidate);
+        if (recipe) recipes.push(recipe);
+      }
+    }
     const selections = selectRecipesForMealPlan(
       recipes.map((recipe) => ({
         id: recipe._id,
@@ -176,7 +238,9 @@ export const generateMealPlan = mutation({
         suitableFor: recipe.suitableFor,
         allergens: recipe.allergens,
         ncdTags: recipe.ncdTags,
-        ingredientFoodIds: recipe.ingredients.map((ingredient) => ingredient.foodId),
+        ingredientFoodIds: recipe.ingredients.map(
+          (ingredient) => ingredient.foodId,
+        ),
       })),
       {
         startDate: args.startDate,
@@ -191,6 +255,12 @@ export const generateMealPlan = mutation({
     const recipeById = new Map<string, (typeof recipes)[number]>(
       recipes.map((recipe) => [recipe._id, recipe]),
     );
+    const generatedMeals = selections.map((selection) => {
+      const recipe = recipeById.get(selection.recipeId);
+      if (!recipe) throw new Error("NUTRITION_RECIPE_NOT_FOUND");
+      return { selection, recipe };
+    });
+
     const now = Date.now();
     const planId = await ctx.db.insert("mealPlans", {
       userId,
@@ -202,16 +272,12 @@ export const generateMealPlan = mutation({
       goals: args.goals,
       excludedAllergens: args.excludedAllergens,
       excludedFoods: args.excludedFoods,
-      sourceVersion: args.sourceVersion,
+      sourceVersion: [
+        ...new Set(generatedMeals.map((m) => m.recipe.version)),
+      ].join(", "),
       status: "saved",
       createdAt: now,
       updatedAt: now,
-    });
-
-    const generatedMeals = selections.map((selection) => {
-      const recipe = recipeById.get(selection.recipeId);
-      if (!recipe) throw new Error("NUTRITION_RECIPE_NOT_FOUND");
-      return { selection, recipe };
     });
 
     for (const { selection, recipe } of generatedMeals) {
@@ -220,7 +286,7 @@ export const generateMealPlan = mutation({
         date: selection.date,
         mealType: selection.mealType,
         recipeId: recipe._id,
-        servings: recipe.servings,
+        servings: 1,
         substitutions: [],
         nutrientTotals: recipe.nutrientTotals,
         createdAt: now,
@@ -247,7 +313,8 @@ export const getMyMealPlan = query({
   handler: async (ctx, args) => {
     const userId = requireUserId(await ctx.auth.getUserIdentity());
     const plan = await ctx.db.get(args.planId);
-    if (!plan || plan.userId !== userId) throw new Error("NUTRITION_PLAN_NOT_FOUND");
+    if (!plan || plan.userId !== userId)
+      throw new Error("NUTRITION_PLAN_NOT_FOUND");
     const items = await ctx.db
       .query("mealPlanItems")
       .withIndex("by_planId_date", (q) => q.eq("planId", args.planId))
@@ -273,8 +340,12 @@ export const archiveMealPlan = mutation({
   handler: async (ctx, args) => {
     const userId = requireUserId(await ctx.auth.getUserIdentity());
     const plan = await ctx.db.get(args.planId);
-    if (!plan || plan.userId !== userId) throw new Error("NUTRITION_PLAN_NOT_FOUND");
-    await ctx.db.patch(args.planId, { status: "archived", updatedAt: Date.now() });
+    if (!plan || plan.userId !== userId)
+      throw new Error("NUTRITION_PLAN_NOT_FOUND");
+    await ctx.db.patch(args.planId, {
+      status: "archived",
+      updatedAt: Date.now(),
+    });
   },
 });
 
@@ -286,7 +357,11 @@ export const replaceMealPlanItem = mutation({
   },
   handler: async (ctx, args) => {
     const userId = requireUserId(await ctx.auth.getUserIdentity());
-    if (!Number.isInteger(args.servings) || args.servings <= 0 || args.servings > 20) {
+    if (
+      !Number.isInteger(args.servings) ||
+      args.servings <= 0 ||
+      args.servings > 20
+    ) {
       throw new Error("NUTRITION_INVALID_SERVINGS");
     }
     const item = await ctx.db.get(args.itemId);
@@ -298,17 +373,31 @@ export const replaceMealPlanItem = mutation({
     if (!plan || plan.userId !== userId || plan.status === "archived") {
       throw new Error("NUTRITION_PLAN_NOT_FOUND");
     }
-    if (recipe.allergens.some((allergen) => plan.excludedAllergens.includes(allergen))) {
+    const portion = await reviewedPortion(ctx, recipe);
+    if (
+      !portion ||
+      recipe.mealType !== item.mealType ||
+      !recipe.suitableFor.includes(plan.audience)
+    )
+      throw Error("NUTRITION_RECIPE_NOT_FOUND");
+    if (
+      portion.allergens.some((allergen) =>
+        plan.excludedAllergens.includes(allergen),
+      )
+    ) {
       throw new Error("NUTRITION_ALLERGEN_CONFLICT");
     }
-    if (recipe.ingredients.some((ingredient) => plan.excludedFoods.includes(ingredient.foodId))) {
+    if (
+      recipe.ingredients.some((ingredient) =>
+        plan.excludedFoods.includes(ingredient.foodId),
+      )
+    ) {
       throw new Error("NUTRITION_FOOD_CONFLICT");
     }
-
-    const factor = args.servings / recipe.servings;
-    const nutrientTotals = Object.fromEntries(
-      Object.entries(recipe.nutrientTotals).map(([key, value]) => [key, value === undefined ? undefined : value * factor]),
-    ) as typeof recipe.nutrientTotals;
+    const nutrientTotals = scaleNutrients(
+      portion.nutrientTotals,
+      args.servings,
+    );
     await ctx.db.patch(args.itemId, {
       recipeId: args.recipeId,
       servings: args.servings,

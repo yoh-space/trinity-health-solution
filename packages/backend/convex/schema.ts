@@ -275,6 +275,23 @@ export default defineSchema({
     .index("by_source_status", ["sourceId", "status"])
     .index("by_canonicalName", ["canonicalName"])
     .index("by_status_foodGroup", ["status", "foodGroup"]),
+  personalRecipes: defineTable({
+    owner: v.string(),
+    title: v.string(),
+    servings: v.number(),
+    mealType: v.union(v.literal("breakfast"), v.literal("lunch"), v.literal("dinner"), v.literal("snack")),
+    ingredients: v.array(v.object({
+      foodId: v.id("foodCompositionEntries"), grams: v.number(),
+      version: v.string(), updatedAt: v.number(),
+    })),
+  }).index("by_owner", ["owner"]),
+  personalMenus: defineTable({
+    owner: v.string(),
+    title: v.string(),
+    meals: v.array(v.object({
+      date: v.string(), recipeId: v.id("personalRecipes"), portions: v.number(),
+    })),
+  }).index("by_owner", ["owner"]),
   recipes: defineTable({
     sourceId: v.id("nutritionSources"),
     slug: v.string(),
