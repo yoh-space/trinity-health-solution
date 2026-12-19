@@ -222,3 +222,46 @@ test("phase 2 exposes versioned requirements and keeps dependents private", asyn
     }),
   ).rejects.toThrow(/birth date/);
 });
+
+test("phase 3 dashboard keeps measurements and consent scoped to the selected owner", async () => {
+  const t = convexTest(schema, modules);
+  const me = t.withIdentity(user);
+  const other = t.withIdentity({ ...user, subject: "two", email: "two@example.org" });
+  await me.mutation(anyApi.onboarding.ensureHealthProfile, {});
+  const profile = (await me.query(anyApi.dashboard.listProfiles, {}))[0];
+
+  await me.mutation(anyApi.dashboard.recordMeasurement, {
+    profileId: profile.id,
+    heightCm: 165,
+    weightKg: 64,
+  });
+  await me.mutation(anyApi.dashboard.setConsent, {
+    profileId: profile.id,
+    purpose: "opal",
+    granted: true,
+    version: "dashboard-v1",
+  });
+  await me.mutation(anyApi.dashboard.setConsent, {
+    profileId: profile.id,
+    purpose: "opal",
+    granted: false,
+    version: "dashboard-v1",
+  });
+
+  expect(await me.query(anyApi.dashboard.listMeasurements, { profileId: profile.id })).toHaveLength(1);
+  expect(await me.query(anyApi.dashboard.listConsents, { profileId: profile.id })).toHaveLength(2);
+  expect(await me.query(anyApi.dashboard.getOverview, { profileId: profile.id })).toMatchObject({
+    profile: { id: profile.id },
+    latestMeasurement: { weightKg: 64, reviewStatus: "clientReported" },
+  });
+  await expect(
+    other.query(anyApi.dashboard.getOverview, { profileId: profile.id }),
+  ).rejects.toThrow(/denied/);
+  await expect(
+    me.mutation(anyApi.dashboard.recordMeasurement, {
+      profileId: profile.id,
+      heightCm: 2,
+      weightKg: 64,
+    }),
+  ).rejects.toThrow(/Height/);
+});
