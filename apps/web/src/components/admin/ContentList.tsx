@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import { EducationItem } from "./types";
 
@@ -41,28 +42,19 @@ export function ContentList({
   });
 
   return (
-    <section className="rounded-3xl bg-[#173e27] p-6 text-white shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#a7d9af]">
-            CONTENT LIBRARY
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold">Publishing queue</h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-[#c7ddcb]">
-            Preview, refine, and publish bilingual notes for families across web
-            and mobile.
-          </p>
-        </div>
+    <section className="desk-panel p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-lg font-semibold">Publishing queue</h2>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onSeed}
             disabled={seeding}
-            className="rounded-full border border-white/30 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/10 disabled:opacity-50"
+            className="rounded-full border border-marketing-line px-3 py-1.5 text-xs font-bold text-marketing-forest hover:bg-marketing-sage disabled:opacity-50"
           >
             {seeding ? "Loading..." : "Load starter library"}
           </button>
-          <span className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-[#c7ddcb]">
+          <span className="rounded-full bg-marketing-sage px-3 py-1.5 text-xs font-bold text-marketing-muted">
             {items?.length ?? 0} total
           </span>
         </div>
@@ -72,27 +64,27 @@ export function ContentList({
           value={search}
           onChange={(event) => onSearch(event.target.value)}
           placeholder="Search title or category"
-          className="rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm text-white outline-none placeholder:text-[#b7cdbc] focus:border-[#a7d9af]"
+          className="rounded-xl border border-marketing-line bg-marketing-sage px-3 py-2.5 text-sm text-marketing-forest outline-none placeholder:text-marketing-muted focus:border-marketing-primary"
         />
-        <div className="flex rounded-xl border border-white/20 p-1 text-xs font-bold">
+        <div className="flex rounded-xl border border-marketing-line p-1 text-xs font-bold">
           <button
             type="button"
             onClick={() => onStatus("all")}
-            className={`rounded-lg px-3 py-2 ${status === "all" ? "bg-white text-[#173e27]" : "text-[#c7ddcb]"}`}
+            className={`rounded-lg px-3 py-2 ${status === "all" ? "bg-marketing-primary text-marketing-canvas" : "text-marketing-muted"}`}
           >
             All
           </button>
           <button
             type="button"
             onClick={() => onStatus("draft")}
-            className={`rounded-lg px-3 py-2 ${status === "draft" ? "bg-white text-[#173e27]" : "text-[#c7ddcb]"}`}
+            className={`rounded-lg px-3 py-2 ${status === "draft" ? "bg-marketing-primary text-marketing-canvas" : "text-marketing-muted"}`}
           >
             Drafts
           </button>
           <button
             type="button"
             onClick={() => onStatus("published")}
-            className={`rounded-lg px-3 py-2 ${status === "published" ? "bg-white text-[#173e27]" : "text-[#c7ddcb]"}`}
+            className={`rounded-lg px-3 py-2 ${status === "published" ? "bg-marketing-primary text-marketing-canvas" : "text-marketing-muted"}`}
           >
             Live
           </button>
@@ -100,63 +92,72 @@ export function ContentList({
       </div>
       <div className="mt-6 grid gap-3">
         {items === undefined && (
-          <p className="text-sm text-[#c7ddcb]">Loading content…</p>
+          <p className="text-sm text-marketing-muted">Loading content…</p>
         )}
         {filtered?.map((item) => (
-          <article className="rounded-2xl bg-white/10 p-4 transition hover:bg-white/[0.14]" key={item._id}>
-            <div className="flex items-start justify-between gap-4">
+          <article
+            className="rounded-2xl bg-marketing-sage p-4 transition hover:bg-marketing-sage"
+            key={item._id}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="flex items-start gap-3.5">
                 {item.coverImageUrl ? (
-                  <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-white/20 bg-black/20">
-                    <img
+                  <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-marketing-line bg-black/20">
+                    <Image
+                      unoptimized
+                      fill
                       src={item.coverImageUrl}
                       alt={item.title}
                       className="h-full w-full object-cover"
                     />
                   </div>
                 ) : (
-                  <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-white/10 text-xs font-bold text-[#a7d9af]">
+                  <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-marketing-sage text-xs font-bold text-marketing-primary">
                     NOTE
                   </div>
                 )}
                 <div>
-                  <p className="text-[11px] font-bold tracking-[0.12em] text-[#a7d9af]">
+                  <p className="text-[11px] font-bold tracking-[0.12em] text-marketing-primary">
                     {item.status.toUpperCase()} · {item.category}
                   </p>
-                  <h3 className="mt-1 font-bold text-sm text-white">{item.title}</h3>
-                  <p className="mt-0.5 text-xs text-[#c7ddcb]">{item.titleAm}</p>
+                  <h3 className="mt-1 font-bold text-sm text-marketing-forest">
+                    {item.title}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-marketing-muted">
+                    {item.titleAm}
+                  </p>
                 </div>
               </div>
-              <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-[#c7ddcb]">
+              <span className="shrink-0 rounded-full bg-marketing-sage px-2.5 py-1 text-[11px] font-medium text-marketing-muted">
                 {item.readMinutes} min
               </span>
             </div>
-            <div className="mt-4 flex flex-wrap gap-2 pt-2 border-t border-white/10">
+            <div className="mt-4 flex flex-wrap gap-2 pt-2 border-t border-marketing-line">
               <button
                 type="button"
                 onClick={() => onEdit(item)}
-                className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#173e27]"
+                className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-marketing-primary"
               >
                 Edit
               </button>
               <button
                 type="button"
                 onClick={() => onPreview(item)}
-                className="rounded-full border border-white/30 px-3 py-1.5 text-xs font-bold"
+                className="rounded-full border border-marketing-line px-3 py-1.5 text-xs font-bold"
               >
                 Preview
               </button>
               <button
                 type="button"
                 onClick={() => onPublish(item)}
-                className="rounded-full border border-white/30 px-3 py-1.5 text-xs font-bold"
+                className="rounded-full border border-marketing-line px-3 py-1.5 text-xs font-bold"
               >
                 {item.status === "published" ? "Unpublish" : "Publish"}
               </button>
               <button
                 type="button"
                 onClick={() => onRemove(item)}
-                className="rounded-full border border-[#f0b6a8]/50 px-3 py-1.5 text-xs font-bold text-[#ffd2c8]"
+                className="rounded-full border border-[#f0b6a8]/50 px-3 py-1.5 text-xs font-bold text-marketing-alert"
               >
                 Delete
               </button>
@@ -164,7 +165,7 @@ export function ContentList({
           </article>
         ))}
         {filtered?.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-white/30 p-5 text-sm text-[#c7ddcb]">
+          <p className="rounded-2xl border border-dashed border-marketing-line p-5 text-sm text-marketing-muted">
             No content matches this filter.
           </p>
         )}

@@ -3,10 +3,10 @@ import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import Link from "next/link";
 import { useState } from "react";
-import { useUser } from "@clerk/nextjs";
+import { Overview } from "../desk/Overview";
+import { RequestCard } from "./StaffQueues";
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { anyApi } from "convex/server";
-
 
 type Count = number | "100+";
 
@@ -18,6 +18,7 @@ interface QueueCounts {
 }
 
 interface RequestRow {
+  assignedToMe?: boolean;
   _id: string;
   requestType: "clinical" | "counselling";
   status: "submitted" | "inReview" | "contacted" | "closed";
@@ -41,7 +42,6 @@ function addCounts(first: Count, second: Count): Count {
 }
 
 export function StaffDashboard() {
-  const { user } = useUser();
   const { role, isLoaded } = useStaffAccess();
   const [now] = useState(() => Date.now());
 
@@ -89,16 +89,19 @@ export function StaffDashboard() {
     role === "admin" ? { now } : "skip",
   ) as AppointmentRow[] | undefined;
 
-  if (!isLoaded || (role && role !== "admin" && !user)) {
+  if (!isLoaded) {
     return <p className="text-sm text-[#68796d]">Loading staff workspace...</p>;
   }
 
   if (!role) {
     return (
       <section className="rounded-2xl border border-[#dce8de] bg-white p-8">
-        <h1 className="text-xl font-semibold text-[#163826]">Staff access is not assigned</h1>
+        <h1 className="text-xl font-semibold text-[#163826]">
+          Staff access is not assigned
+        </h1>
         <p className="mt-2 text-sm text-[#68796d]">
-          Ask an administrator to add your verified account to the staff directory.
+          Ask an administrator to add your verified account to the staff
+          directory.
         </p>
       </section>
     );
@@ -134,107 +137,39 @@ export function StaffDashboard() {
         ? clinicalQueue.results
         : counselorQueue.results
   ) as RequestRow[];
-  const appointments = (role === "admin" ? adminAppointments : staffAppointments)?.filter(
-    (appointment) => appointment.scheduledAt >= now,
-  );
+  const appointments = (
+    role === "admin" ? adminAppointments : staffAppointments
+  )?.filter((appointment) => appointment.scheduledAt >= now);
 
   return (
     <>
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#438451]">
-            {role.toUpperCase()} DESK
-          </p>
-          <h1 className="mt-3 text-4xl font-semibold">
-            Good day, {user?.firstName ?? "team member"}.
-          </h1>
-          <p className="mt-3 text-[#68796d]">
-            Live care requests and appointments for your staff role.
-          </p>
-        </div>
-        <Link
-          href="/staff/requests"
-          className="rounded-full bg-[#287343] px-5 py-3 text-sm font-bold text-white"
-        >
-          Open request queue
-        </Link>
-      </div>
-
-      <div className="mt-10 grid gap-5 md:grid-cols-3">
-        <Metric
-          label="Submitted requests"
-          value={counts?.submitted ?? "—"}
-          detail={counts ? "Current database count" : "Loading request counts..."}
-        />
-        <Metric
-          label="In review"
-          value={counts?.inReview ?? "—"}
-          detail={counts ? "Current database count" : "Loading request counts..."}
-        />
-        <Metric
-          label="Upcoming appointments"
-          value={appointments === undefined ? "—" : appointments.length}
-          detail={appointments ? "Scheduled in Convex" : "Loading appointments..."}
-        />
-      </div>
-
-      <section className="mt-10 rounded-3xl border border-[#dce8de] bg-white p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-semibold">Recent requests</h2>
-          <Link href="/staff/requests" className="text-sm font-bold text-[#438451]">
-            See all
+      <Overview
+        submitted={counts?.submitted}
+        review={counts?.inReview}
+        appointments={appointments}
+      />
+      <div className="desk-panel">
+        <div className="desk-menu-title">
+          <h2>{role === "admin" ? "Recent requests" : "New requests"}</h2>
+          <Link
+            href={
+              role === "admin"
+                ? "/staff/requests?status=all"
+                : "/staff/requests"
+            }
+          >
+            View queue →
           </Link>
         </div>
-        {requests.length > 0 ? (
-          <div className="mt-5 grid gap-3">
-            {requests.map((request) => (
-              <Link
-                href={`/staff/clients/${request._id}`}
-                key={request._id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e1ebe2] p-4 hover:border-[#87b791]"
-              >
-                <div>
-                  <p className="text-xs font-bold tracking-[0.08em] text-[#579165]">
-                    {request.requestType === "clinical" ? "Clinical" : "Counselling"} · {new Date(request.createdAt).toLocaleDateString()}
-                  </p>
-                  <h3 className="mt-2 font-semibold text-[#2e4434]">
-                    {request.requestSummary || "Care request"}
-                  </h3>
-                </div>
-                <span className="rounded-full bg-[#e7f2e9] px-3 py-1 text-xs font-bold capitalize text-[#397047]">
-                  {request.status === "inReview" ? "In review" : request.status}
-                </span>
-              </Link>
-            ))}
-          </div>
-        ) : requests.length === 0 && counts !== undefined ? (
-          <p className="mt-5 rounded-xl border border-dashed border-[#dce8de] p-6 text-center text-sm text-[#68796d]">
-            No submitted requests are available.
+        {requests.map((request) => (
+          <RequestCard key={request._id} request={request} />
+        ))}
+        {!requests.length && (
+          <p className="p-5 text-marketing-muted">
+            {counts ? "No requests to display." : "Loading requests…"}
           </p>
-        ) : (
-          <p className="mt-5 text-sm text-[#68796d]">Loading requests...</p>
         )}
-      </section>
+      </div>
     </>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  detail,
-}: {
-  label: string;
-  value: string | number;
-  detail: string;
-}) {
-  return (
-    <div className="rounded-3xl border border-[#dce8de] bg-white p-5">
-      <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#6e8273]">
-        {label}
-      </p>
-      <p className="mt-4 text-3xl font-semibold text-[#245d37]">{value}</p>
-      <p className="mt-2 text-sm text-[#7b8b80]">{detail}</p>
-    </div>
   );
 }

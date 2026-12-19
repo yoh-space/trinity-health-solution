@@ -34,7 +34,9 @@ import { ServiceEditor } from "./ServiceEditor";
 import { EditorDrawer } from "../ui/EditorDrawer";
 
 export function ServicesStudio() {
-  const services = useQuery(anyApi.services.listForAdmin) as ServiceItem[] | undefined;
+  const services = useQuery(anyApi.services.listForAdmin) as
+    | ServiceItem[]
+    | undefined;
 
   const createService = useMutation(anyApi.services.create);
   const updateService = useMutation(anyApi.services.update);
@@ -44,7 +46,9 @@ export function ServicesStudio() {
   const seedServices = useMutation(anyApi.services.ensureSeedServices);
 
   const [search, setSearch] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft">("all");
+  const [filterStatus, setFilterStatus] = useState<
+    "all" | "published" | "draft"
+  >("all");
   const [editingItem, setEditingItem] = useState<ServiceItem | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [form, setForm] = useState<ServiceForm>(emptyServiceForm);
@@ -85,7 +89,7 @@ export function ServicesStudio() {
 
   const handleFormChange = <K extends keyof ServiceForm>(
     field: K,
-    value: ServiceForm[K]
+    value: ServiceForm[K],
   ) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
@@ -124,7 +128,7 @@ export function ServicesStudio() {
       showFeedback(
         nextState
           ? `"${item.categoryEn}" is now published live!`
-          : `"${item.categoryEn}" moved to draft.`
+          : `"${item.categoryEn}" moved to draft.`,
       );
     } catch (err: any) {
       showError(err?.message || "Failed to update publish state.");
@@ -132,7 +136,8 @@ export function ServicesStudio() {
   };
 
   const handleDelete = async (item: ServiceItem) => {
-    if (!confirm(`Are you sure you want to delete "${item.categoryEn}"?`)) return;
+    if (!confirm(`Are you sure you want to delete "${item.categoryEn}"?`))
+      return;
     try {
       await removeService({ id: item._id as any });
       showFeedback("Service deleted.");
@@ -142,11 +147,18 @@ export function ServicesStudio() {
   };
 
   const handleSeedDefaults = async () => {
-    if (!confirm("Populate database with default maternal and infant clinical services?")) return;
+    if (
+      !confirm(
+        "Populate database with default maternal and infant clinical services?",
+      )
+    )
+      return;
     setSeeding(true);
     try {
       const res: any = await seedServices();
-      showFeedback(`Seeding complete: ${res?.servicesInserted ?? 0} services inserted.`);
+      showFeedback(
+        `Seeding complete: ${res?.servicesInserted ?? 0} services inserted.`,
+      );
     } catch (err: any) {
       showError(err?.message || "Failed to seed default services.");
     } finally {
@@ -154,7 +166,10 @@ export function ServicesStudio() {
     }
   };
 
-  const handleMoveOrder = async (item: ServiceItem, direction: "up" | "down") => {
+  const handleMoveOrder = async (
+    item: ServiceItem,
+    direction: "up" | "down",
+  ) => {
     if (!services) return;
     const sorted = [...services].sort((a, b) => a.order - b.order);
     const index = sorted.findIndex((s) => s._id === item._id);
@@ -183,13 +198,16 @@ export function ServicesStudio() {
       s.categoryEn.toLowerCase().includes(search.toLowerCase()) ||
       s.categoryAm.toLowerCase().includes(search.toLowerCase()) ||
       s.guidelineEn.toLowerCase().includes(search.toLowerCase());
-    const matchesStatus =
-      filterStatus === "all" || s.status === filterStatus;
+    const matchesStatus = filterStatus === "all" || s.status === filterStatus;
     return matchesSearch && matchesStatus;
   });
 
-  const publishedCount = (services ?? []).filter((s) => s.status === "published").length;
-  const draftCount = (services ?? []).filter((s) => s.status === "draft").length;
+  const publishedCount = (services ?? []).filter(
+    (s) => s.status === "published",
+  ).length;
+  const draftCount = (services ?? []).filter(
+    (s) => s.status === "draft",
+  ).length;
 
   const renderIcon = (iconName: string) => {
     switch (iconName) {
@@ -209,25 +227,8 @@ export function ServicesStudio() {
 
   return (
     <div className="space-y-8">
-      {/* Top Banner / KPIs */}
-      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:p-8">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-[#eef6f0] text-[#1c573e]">
-              <Stethoscope size={16} />
-            </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#1c573e]">
-              Catalog & Content Studio
-            </span>
-          </div>
-          <h2 className="mt-1 text-2xl font-extrabold text-[#163826]">
-            Clinical & Community Services Studio
-          </h2>
-          <p className="mt-1 text-xs text-[#526a5b]">
-            Manage the 4 maternal/child clinical pillars, scopes of care, and MoH/WHO clinical guidelines displayed on the public site.
-          </p>
-        </div>
-
+      <div className="desk-heading">
+        <h1>Services</h1>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={handleSeedDefaults}
@@ -236,21 +237,21 @@ export function ServicesStudio() {
             title="Import official 4 MoH pillars if not already seeded"
           >
             <RefreshCw size={13} className={seeding ? "animate-spin" : ""} />
-            <span>Seed Default Services</span>
+            <span>Import defaults</span>
           </button>
           <button
             onClick={handleStartCreate}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#1c573e] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#154631] active:scale-95"
           >
             <Plus size={14} />
-            <span>New Service Pillar</span>
+            <span>Add service</span>
           </button>
           <Link
             href="/services"
             target="_blank"
             className="inline-flex items-center gap-1 rounded-xl border border-[#d2ddd0] bg-[#f8faf6] px-3 py-2.5 text-xs font-semibold text-[#3b5444] transition hover:text-[#1c573e]"
           >
-            <span>Live /services</span>
+            <span>View site</span>
             <ExternalLink size={12} />
           </Link>
         </div>
@@ -273,7 +274,7 @@ export function ServicesStudio() {
       {/* Editor Slide-Over Drawer */}
       <EditorDrawer
         open={isCreating || !!editingItem}
-        title={editingItem ? `Edit: ${editingItem.categoryEn}` : "New Service Pillar"}
+        title={editingItem ? `Edit: ${editingItem.categoryEn}` : "Add service"}
         subtitle={
           editingItem
             ? "Changes are saved to draft until you publish."
@@ -291,31 +292,25 @@ export function ServicesStudio() {
         />
       </EditorDrawer>
 
-      {/* Overview Stats Strip */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-[#dce6dc] bg-white p-4">
-          <p className="text-[11px] font-bold text-[#627768]">Total Service Pillars</p>
-          <p className="mt-1 text-2xl font-black text-[#163826]">{services?.length ?? 0}</p>
-        </div>
-        <div className="rounded-2xl border border-[#bfe3ca] bg-[#f3f9f4] p-4">
-          <p className="text-[11px] font-bold text-[#1c573e]">Published Live</p>
-          <p className="mt-1 text-2xl font-black text-[#1c573e]">{publishedCount}</p>
-        </div>
-        <div className="rounded-2xl border border-[#f0dfcc] bg-[#fcf8f3] p-4">
-          <p className="text-[11px] font-bold text-[#b45d34]">Draft Mode</p>
-          <p className="mt-1 text-2xl font-black text-[#b45d34]">{draftCount}</p>
-        </div>
-        <div className="rounded-2xl border border-[#dce6dc] bg-white p-4">
-          <p className="text-[11px] font-bold text-[#627768]">Public Destination</p>
-          <p className="mt-1 text-xs font-bold text-[#1c573e]">/services & Homepage</p>
-        </div>
+      <div className="desk-stat">
+        <span>
+          Total <b>{services?.length ?? 0}</b>
+        </span>
+        <span>
+          Published <b>{publishedCount}</b>
+        </span>
+        <span>
+          Drafts <b>{draftCount}</b>
+        </span>
       </div>
-
       {/* Filters and List */}
       <div className="rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs sm:p-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="relative w-full max-w-sm">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7e9485]" />
+            <Search
+              size={14}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7e9485]"
+            />
             <input
               type="text"
               value={search}
@@ -325,7 +320,7 @@ export function ServicesStudio() {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl bg-[#f0f4ee] p-1 text-xs font-semibold">
+          <div className="flex items-center flex-wrap gap-1.5 rounded-xl bg-marketing-sage p-1 text-xs font-semibold">
             <button
               onClick={() => setFilterStatus("all")}
               className={`rounded-lg px-3 py-1.5 transition ${
@@ -364,9 +359,12 @@ export function ServicesStudio() {
           {filteredServices.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#ccd9cd] py-12 text-center">
               <Stethoscope size={28} className="mx-auto text-[#8ea394]" />
-              <p className="mt-2 text-xs font-bold text-[#455c4c]">No service cards found</p>
+              <p className="mt-2 text-xs font-bold text-[#455c4c]">
+                No service cards found
+              </p>
               <p className="mt-1 text-[11px] text-[#788c7d]">
-                Click &quot;Seed Default Services&quot; or &quot;New Service Pillar&quot; to add clinical content.
+                Click &quot;Import defaults&quot; or &quot;Add service&quot; to
+                add clinical content.
               </p>
             </div>
           ) : (
@@ -393,7 +391,9 @@ export function ServicesStudio() {
                       >
                         <ArrowUp size={12} />
                       </button>
-                      <span className="text-[10px] font-black text-[#1c573e]">{item.order}</span>
+                      <span className="text-[10px] font-black text-[#1c573e]">
+                        {item.order}
+                      </span>
                       <button
                         onClick={() => handleMoveOrder(item, "down")}
                         disabled={index === filteredServices.length - 1}
@@ -424,9 +424,13 @@ export function ServicesStudio() {
                               : "bg-[#fdf2e8] text-[#974d1a]"
                           }`}
                         >
-                          {item.status === "published" ? "● Published" : "○ Draft"}
+                          {item.status === "published"
+                            ? "● Published"
+                            : "○ Draft"}
                         </span>
-                        <span className="text-[11px] text-[#86998b]">slug: {item.slug}</span>
+                        <span className="text-[11px] text-[#86998b]">
+                          slug: {item.slug}
+                        </span>
                         {isActive && (
                           <span className="rounded-full bg-[#1c573e] px-2 py-0.5 text-[10px] font-bold text-white">
                             Editing
@@ -436,10 +440,14 @@ export function ServicesStudio() {
 
                       <h4 className="mt-1 truncate text-sm font-extrabold text-[#173827]">
                         {item.categoryEn}
-                        <span className="ml-1.5 font-normal text-[#718a7a]">({item.categoryAm})</span>
+                        <span className="ml-1.5 font-normal text-[#718a7a]">
+                          ({item.categoryAm})
+                        </span>
                       </h4>
 
-                      <p className="mt-0.5 line-clamp-1 text-xs text-[#526658]">{item.taglineEn}</p>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-[#526658]">
+                        {item.taglineEn}
+                      </p>
 
                       <p className="mt-0.5 text-[11px] text-[#8ea394]">
                         {item.deliverablesEn?.length ?? 0} deliverables
@@ -460,7 +468,9 @@ export function ServicesStudio() {
                       }`}
                     >
                       <Edit2 size={13} />
-                      <span>{isActive ? "Currently Editing" : "Edit Details"}</span>
+                      <span>
+                        {isActive ? "Currently Editing" : "Edit Details"}
+                      </span>
                     </button>
 
                     {/* Divider */}
@@ -476,9 +486,15 @@ export function ServicesStudio() {
                       }`}
                     >
                       {item.status === "published" ? (
-                        <><EyeOff size={13} /><span>Unpublish</span></>
+                        <>
+                          <EyeOff size={13} />
+                          <span>Unpublish</span>
+                        </>
                       ) : (
-                        <><Eye size={13} /><span>Publish</span></>
+                        <>
+                          <Eye size={13} />
+                          <span>Publish</span>
+                        </>
                       )}
                     </button>
 

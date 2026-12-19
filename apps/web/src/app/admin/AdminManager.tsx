@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, usePaginatedQuery } from "convex/react";
 import { anyApi } from "convex/server";
 import { Plus, CheckCircle2, ShieldAlert } from "lucide-react";
-import { AdminShell } from "@/components/admin/AdminShell";
+import { useSearchParams } from "next/navigation";
+import { Workspace, adminTab } from "@/components/desk/Workspace";
+import { Overview } from "@/components/desk/Overview";
+import { Drawer } from "@/components/desk/Drawer";
 import { ContentEditor } from "@/components/admin/ContentEditor";
 import { ContentList } from "@/components/admin/ContentList";
 import { ContentPreview } from "@/components/admin/ContentPreview";
@@ -15,11 +18,20 @@ import {
   emptyEducationForm,
   formFromItem,
 } from "@/components/admin/types";
-import { AdminKpiOverview } from "@/components/admin/AdminKpiOverview";
+
 import { AdminCharts } from "@/components/admin/AdminCharts";
-import { AdminTriageQueue, CareRequestItem } from "@/components/admin/AdminTriageQueue";
-import { AdminStaffRoster, TeamMemberItem } from "@/components/admin/AdminStaffRoster";
-import { AdminAppointments, AppointmentItem } from "@/components/admin/AdminAppointments";
+import {
+  AdminTriageQueue,
+  CareRequestItem,
+} from "@/components/admin/AdminTriageQueue";
+import {
+  AdminStaffRoster,
+  TeamMemberItem,
+} from "@/components/admin/AdminStaffRoster";
+import {
+  AdminAppointments,
+  AppointmentItem,
+} from "@/components/admin/AdminAppointments";
 import { ServicesStudio } from "@/components/admin/services/ServicesStudio";
 import { ProductsStudio } from "@/components/admin/products/ProductsStudio";
 import { NutritionStudio } from "@/components/admin/nutrition/NutritionStudio";
@@ -41,18 +53,46 @@ function chartCount(count: BoundedCount): number {
 
 export default function AdminManager() {
   // Active Navigation Tab
-  const [activeTab, setActiveTab] = useState<string>("overview");
+  const params = useSearchParams();
+  const activeTab = adminTab(params.get("tab"));
+  const [editor, setEditor] = useState(false);
+  const filter = params.get("status");
+  const type = params.get("type");
+  const queueStatus =
+    activeTab === "triage" &&
+    (filter === "submitted" ||
+      filter === "inReview" ||
+      filter === "closed" ||
+      filter === "contacted")
+      ? filter
+      : "all";
+  const requestType =
+    activeTab === "triage" && (type === "clinical" || type === "counselling")
+      ? type
+      : "all";
 
   // Convex Queries
   const content = useQuery(anyApi.education.listForAdmin) as
     | EducationItem[]
     | undefined;
 
-  const adminOverview = useQuery(anyApi.careRequests.getAdminDashboardOverview) as
+  const adminOverview = useQuery(
+    anyApi.careRequests.getAdminDashboardOverview,
+  ) as
     | {
         counts: {
-          clinical: { submitted: BoundedCount; inReview: BoundedCount; contacted: BoundedCount; closed: BoundedCount };
-          counselling: { submitted: BoundedCount; inReview: BoundedCount; contacted: BoundedCount; closed: BoundedCount };
+          clinical: {
+            submitted: BoundedCount;
+            inReview: BoundedCount;
+            contacted: BoundedCount;
+            closed: BoundedCount;
+          };
+          counselling: {
+            submitted: BoundedCount;
+            inReview: BoundedCount;
+            contacted: BoundedCount;
+            closed: BoundedCount;
+          };
         };
       }
     | undefined;
@@ -63,44 +103,35 @@ export default function AdminManager() {
       paginationOpts: { numItems: 100, cursor: null },
       includeInactive: true,
     }),
-    []
+    [],
   );
 
   const teamPage = useQuery(
     anyApi.staff.listTeamMembers,
-    teamPaginationArgs
+    teamPaginationArgs,
   ) as { page: TeamMemberItem[] } | undefined;
 
-  const adminQueueArgs = useMemo(
-    () => ({
-      requestType: "all" as const,
-      status: "all" as const,
-      paginationOpts: { numItems: 25, cursor: null },
-    }),
-    []
-  );
-  const adminQueuePage = useQuery(
+  const queue = usePaginatedQuery(
     anyApi.careRequests.listAdminQueuePage,
-    adminQueueArgs
-  ) as
-    | {
-        page: Array<{
-          _id: string;
-          requestType: "clinical" | "counselling";
-          status: "submitted" | "inReview" | "contacted" | "closed";
-          contactMethod: "email" | "phone";
-          contactDetails: string;
-          requestSummary?: string;
-          createdAt: number;
-          assignedToProfileId?: string;
-          assignedToName?: string;
-        }>;
-      }
-    | undefined;
-
+    activeTab === "overview" || activeTab === "triage"
+      ? { requestType, status: queueStatus }
+      : "skip",
+    { initialNumItems: 25 },
+  );
+  const adminQueuePage =
+    queue.status === "LoadingFirstPage"
+      ? undefined
+      : {
+          page: queue.results as Array<
+            CareRequestItem & {
+              assignedToProfileId?: string;
+              assignedToName?: string;
+            }
+          >,
+        };
   const upcomingAppointments = useQuery(
     anyApi.appointments.listUpcomingForAdmin,
-    useMemo(() => ({ now }), [now])
+    useMemo(() => ({ now }), [now]),
   ) as AppointmentItem[] | undefined;
 
   // Content Mutations
@@ -134,8 +165,11 @@ export default function AdminManager() {
     return [...categories.values()];
   }, [content]);
 
-  const effectiveTeam = teamPage?.page ?? [];
-  const effectiveAppointments = upcomingAppointments ?? [];
+  const effectiveTeam = useMemo(() => teamPage?.page ?? [], [teamPage]);
+  const effectiveAppointments = useMemo(
+    () => upcomingAppointments ?? [],
+    [upcomingAppointments],
+  );
 
   const effectiveRequests: CareRequestItem[] = (adminQueuePage?.page ?? []).map(
     (request) => ({
@@ -151,112 +185,87 @@ export default function AdminManager() {
     }),
   );
 
-  // Aggregate KPI Metrics
-  const kpiData = useMemo(() => {
-    if (
-      !adminOverview ||
-      !teamPage ||
-      content === undefined ||
-      upcomingAppointments === undefined
-    ) {
-      return null;
-    }
-
-    const clinCounts = adminOverview?.counts.clinical;
-    const counCounts = adminOverview?.counts.counselling;
-
-    const totalClin = sumCounts(
-      clinCounts.submitted,
-      clinCounts.inReview,
-      clinCounts.contacted,
-      clinCounts.closed,
-    );
-    const totalCoun = sumCounts(
-      counCounts.submitted,
-      counCounts.inReview,
-      counCounts.contacted,
-      counCounts.closed,
-    );
-
-    const activeStaff = effectiveTeam.filter((m) => m.active).length;
-    const availableStaff = effectiveTeam.filter((m) => m.active && m.availability === "available").length;
-    const clinicians = effectiveTeam.filter((m) => m.role === "clinician").length;
-    const counselors = effectiveTeam.filter((m) => m.role === "counselor").length;
-
-    const publishedNotes = content.filter((item) => item.status === "published").length;
-    const draftNotes = content.filter((item) => item.status === "draft").length;
-
-    const onlineAppts = effectiveAppointments.filter((a) => a.format === "online").length;
-
-    return {
-      totalCareRequests: sumCounts(totalClin, totalCoun),
-      clinicalRequests: totalClin,
-      counsellingRequests: totalCoun,
-      submittedBacklog: sumCounts(clinCounts.submitted, counCounts.submitted),
-      activeStaffCount: activeStaff,
-      availableStaffCount: availableStaff,
-      clinicianCount: clinicians,
-      counselorCount: counselors,
-      publishedNotesCount: publishedNotes,
-      draftNotesCount: draftNotes,
-      upcomingAppointmentsCount: effectiveAppointments.length,
-      onlineAppointmentsCount: onlineAppts,
-    };
-  }, [adminOverview, teamPage, effectiveTeam, content, upcomingAppointments, effectiveAppointments]);
+  const submitted = adminOverview
+    ? sumCounts(
+        adminOverview.counts.clinical.submitted,
+        adminOverview.counts.counselling.submitted,
+      )
+    : undefined;
+  const available = teamPage?.page.filter(
+    (member) => member.active && member.availability === "available",
+  ).length;
 
   // Content Category Distribution Breakdown
   const contentCategoryDistribution = useMemo(() => {
-    const categories = [...new Set((content ?? []).map((item) => item.category.trim()).filter(Boolean))];
+    const categories = [
+      ...new Set(
+        (content ?? []).map((item) => item.category.trim()).filter(Boolean),
+      ),
+    ];
     return categories.map((category) => {
-      const items = content?.filter(
-        (item) => item.category.trim().toLocaleLowerCase() === category.toLocaleLowerCase()
-      ) ?? [];
+      const items =
+        content?.filter(
+          (item) =>
+            item.category.trim().toLocaleLowerCase() ===
+            category.toLocaleLowerCase(),
+        ) ?? [];
       return {
         category,
         published: items.filter((item) => item.status === "published").length,
         drafts: items.filter((item) => item.status === "draft").length,
       };
     });
-  }, [categoryOptions, content]);
+  }, [content]);
 
   // Memoized Chart Data to prevent re-render thrashing
   const chartRequestCounts = useMemo(
-    () => adminOverview && ({
-      clinical: {
-        submitted: chartCount(adminOverview.counts.clinical.submitted),
-        inReview: chartCount(adminOverview.counts.clinical.inReview),
-        contacted: chartCount(adminOverview.counts.clinical.contacted),
-        closed: chartCount(adminOverview.counts.clinical.closed),
+    () =>
+      adminOverview && {
+        clinical: {
+          submitted: chartCount(adminOverview.counts.clinical.submitted),
+          inReview: chartCount(adminOverview.counts.clinical.inReview),
+          contacted: chartCount(adminOverview.counts.clinical.contacted),
+          closed: chartCount(adminOverview.counts.clinical.closed),
+        },
+        counselling: {
+          submitted: chartCount(adminOverview.counts.counselling.submitted),
+          inReview: chartCount(adminOverview.counts.counselling.inReview),
+          contacted: chartCount(adminOverview.counts.counselling.contacted),
+          closed: chartCount(adminOverview.counts.counselling.closed),
+        },
       },
-      counselling: {
-        submitted: chartCount(adminOverview.counts.counselling.submitted),
-        inReview: chartCount(adminOverview.counts.counselling.inReview),
-        contacted: chartCount(adminOverview.counts.counselling.contacted),
-        closed: chartCount(adminOverview.counts.counselling.closed),
-      },
-    }),
-    [adminOverview]
+    [adminOverview],
   );
 
   const chartStaffDistribution = useMemo(() => {
-    const clinicians = effectiveTeam.filter((member) => member.role === "clinician" && member.active);
-    const counselors = effectiveTeam.filter((member) => member.role === "counselor" && member.active);
-    const admins = effectiveTeam.filter((member) => member.role === "admin" && member.active);
+    const clinicians = effectiveTeam.filter(
+      (member) => member.role === "clinician" && member.active,
+    );
+    const counselors = effectiveTeam.filter(
+      (member) => member.role === "counselor" && member.active,
+    );
+    const admins = effectiveTeam.filter(
+      (member) => member.role === "admin" && member.active,
+    );
     const caseload = (members: TeamMemberItem[]) =>
       members.reduce(
-        (total, member) => total + (member.openRequestCount === "100+" ? 100 : member.openRequestCount),
+        (total, member) =>
+          total +
+          (member.openRequestCount === "100+" ? 100 : member.openRequestCount),
         0,
       );
 
     return {
       clinicians: {
         active: clinicians.length,
-        available: clinicians.filter((m) => m.availability === "available").length,
+        available: clinicians.filter((m) => m.availability === "available")
+          .length,
         caseload: caseload(clinicians),
       },
       counselors: {
         active: counselors.length,
-        available: counselors.filter((m) => m.availability === "available").length,
+        available: counselors.filter((m) => m.availability === "available")
+          .length,
         caseload: caseload(counselors),
       },
       admins: {
@@ -270,13 +279,15 @@ export default function AdminManager() {
   const chartAppointmentSplit = useMemo(
     () => ({
       online: effectiveAppointments.filter((a) => a.format === "online").length,
-      inPerson: effectiveAppointments.filter((a) => a.format === "inPerson").length,
+      inPerson: effectiveAppointments.filter((a) => a.format === "inPerson")
+        .length,
     }),
-    [effectiveAppointments]
+    [effectiveAppointments],
   );
 
   // Content Handlers
   function startNew() {
+    setEditor(true);
     setEditingItem(null);
     setForm(emptyEducationForm);
     setMessage("");
@@ -284,14 +295,15 @@ export default function AdminManager() {
   }
 
   function startEditing(item: EducationItem) {
+    setEditor(true);
     setEditingItem(item);
     setForm(formFromItem(item));
     setMessage("");
     setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function cancelEditing() {
+    setEditor(false);
     setEditingItem(null);
     setForm(emptyEducationForm);
   }
@@ -332,7 +344,7 @@ export default function AdminManager() {
       setError(
         value instanceof Error
           ? value.message
-          : "Unable to save this learning item."
+          : "Unable to save this learning item.",
       );
     } finally {
       setSaving(false);
@@ -351,11 +363,13 @@ export default function AdminManager() {
       setMessage(
         nextPublished
           ? "Content published to web and mobile."
-          : "Content moved back to draft."
+          : "Content moved back to draft.",
       );
     } catch (value) {
       setError(
-        value instanceof Error ? value.message : `Unable to ${action} this item.`
+        value instanceof Error
+          ? value.message
+          : `Unable to ${action} this item.`,
       );
     }
   }
@@ -371,7 +385,7 @@ export default function AdminManager() {
       setMessage("Learning item deleted.");
     } catch (value) {
       setError(
-        value instanceof Error ? value.message : "Unable to delete this item."
+        value instanceof Error ? value.message : "Unable to delete this item.",
       );
     }
   }
@@ -397,7 +411,7 @@ export default function AdminManager() {
   }
 
   return (
-    <AdminShell activeTab={activeTab} onTabChange={setActiveTab}>
+    <Workspace role="admin" tab={activeTab}>
       {/* Notifications / Alerts */}
       {(message || error) && (
         <div
@@ -415,88 +429,110 @@ export default function AdminManager() {
       <div>
         {activeTab === "overview" && (
           <>
-            {/* Top 4-Card Executive KPI Overview */}
-            {kpiData && (
-              <section className="mb-8">
-                <AdminKpiOverview data={kpiData} />
-              </section>
+            <Overview
+              admin
+              submitted={submitted}
+              review={
+                adminOverview
+                  ? sumCounts(
+                      adminOverview.counts.clinical.inReview,
+                      adminOverview.counts.counselling.inReview,
+                    )
+                  : undefined
+              }
+              available={available}
+              appointments={upcomingAppointments}
+            />
+            {adminQueuePage ? (
+              <AdminTriageQueue
+                compact
+                requests={effectiveRequests.slice(0, 5)}
+                staffList={effectiveTeam}
+              />
+            ) : (
+              <p>Loading requests…</p>
             )}
-
-            <div className="space-y-8">
-              {kpiData && chartRequestCounts ? (
+            {chartRequestCounts && (
+              <details className="desk-report">
+                <summary>Care and publishing reports</summary>
                 <AdminCharts
                   requestStatusCounts={chartRequestCounts}
                   staffDistribution={chartStaffDistribution}
                   appointmentFormatSplit={chartAppointmentSplit}
                   contentCategoryDistribution={contentCategoryDistribution}
                 />
-              ) : (
-                <p className="text-sm text-[#657a6b]">Loading dashboard data...</p>
-              )}
-
-              {/* Quick Triage Stream in Overview */}
-              <div className="mt-8">
-                {adminQueuePage ? (
-                  <AdminTriageQueue
-                    requests={effectiveRequests.slice(0, 5)}
-                    staffList={effectiveTeam}
-                  />
-                ) : (
-                  <p className="text-sm text-[#657a6b]">Loading care requests...</p>
-                )}
-              </div>
-            </div>
+              </details>
+            )}
           </>
         )}
 
-        {activeTab === "triage" &&
-          (adminQueuePage ? (
-            <AdminTriageQueue
-              requests={effectiveRequests}
-              staffList={effectiveTeam}
-            />
-          ) : (
-            <p className="text-sm text-[#657a6b]">Loading care requests...</p>
-          ))}
+        {activeTab === "triage" && (
+          <>
+            {adminQueuePage ? (
+              <AdminTriageQueue
+                requests={effectiveRequests}
+                statusFilter={queueStatus}
+                roleFilter={requestType}
+                staffList={effectiveTeam}
+              />
+            ) : (
+              <p className="text-sm text-[#657a6b]">Loading care requests...</p>
+            )}
+            {queue.status === "CanLoadMore" && (
+              <button
+                className="desk-action mt-4"
+                onClick={() => queue.loadMore(25)}
+              >
+                Load more requests
+              </button>
+            )}
+          </>
+        )}
 
         {activeTab === "roster" && (
           <AdminStaffRoster teamMembers={effectiveTeam} />
         )}
 
-        {activeTab === "services-studio" && (
-          <ServicesStudio />
-        )}
+        {activeTab === "services-studio" && <ServicesStudio />}
 
-        {activeTab === "products-studio" && (
-          <ProductsStudio />
-        )}
+        {activeTab === "products-studio" && <ProductsStudio />}
 
-        {activeTab === "nutrition-studio" && (
-          <NutritionStudio />
-        )}
+        {activeTab === "nutrition-studio" && <NutritionStudio />}
 
         {activeTab === "curriculum" && (
           <div className="space-y-5">
-            <div className="flex justify-end">
+            <div className="desk-heading">
+              <h1>Learning library</h1>
               <button
                 type="button"
                 onClick={startNew}
                 className="flex items-center gap-2 rounded-full bg-[#1c573e] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#154631] active:scale-95"
               >
                 <Plus size={15} />
-                <span>New Curriculum Note</span>
+                <span>New note</span>
               </button>
             </div>
-            <div className="grid gap-8 xl:grid-cols-[1fr_0.95fr]">
-              <ContentEditor
-                form={form}
-                categories={categoryOptions}
-                editing={Boolean(editingItem)}
-                saving={saving}
-                onChange={setField}
-                onSubmit={save}
-                onCancel={cancelEditing}
-              />
+            <div>
+              {editor && (
+                <Drawer
+                  title={
+                    editingItem ? "Edit learning note" : "New learning note"
+                  }
+                  wide
+                  close={cancelEditing}
+                >
+                  {error && <p role="alert">{error}</p>}
+                  <ContentEditor
+                    form={form}
+                    categories={categoryOptions}
+                    editing={Boolean(editingItem)}
+                    saving={saving}
+                    onChange={setField}
+                    onSubmit={save}
+                    onCancel={cancelEditing}
+                  />
+                </Drawer>
+              )}
               <ContentList
                 items={content}
                 search={search}
@@ -520,12 +556,12 @@ export default function AdminManager() {
       </div>
 
       {/* Floating Preview Modal */}
-      {previewItem && (
+      {activeTab === "curriculum" && previewItem && (
         <ContentPreview
           item={previewItem}
           onClose={() => setPreviewItem(null)}
         />
       )}
-    </AdminShell>
+    </Workspace>
   );
 }

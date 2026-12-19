@@ -3,6 +3,9 @@ import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Drawer } from "../desk/Drawer";
 
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -35,9 +38,18 @@ interface StaffAppointment {
   staffName?: string;
 }
 
-const statuses: RequestStatus[] = ["submitted", "inReview", "contacted", "closed"];
+const statuses: RequestStatus[] = [
+  "submitted",
+  "inReview",
+  "contacted",
+  "closed",
+];
 
-function useRoleQueue(role: StaffRole | null, status: QueueStatus, initialNumItems = 25) {
+function useRoleQueue(
+  role: StaffRole | null,
+  status: QueueStatus,
+  initialNumItems = 25,
+) {
   const selectedStatus = status === "all" ? "submitted" : status;
   const clinical = usePaginatedQuery(
     anyApi.careRequests.listClinicalQueuePage,
@@ -54,7 +66,8 @@ function useRoleQueue(role: StaffRole | null, status: QueueStatus, initialNumIte
     role === "admin" ? { requestType: "all" as const, status } : "skip",
     { initialNumItems },
   );
-  const selected = role === "admin" ? admin : role === "clinician" ? clinical : counselor;
+  const selected =
+    role === "admin" ? admin : role === "clinician" ? clinical : counselor;
   return {
     results: (selected?.results ?? []) as StaffRequest[],
     status: selected?.status ?? "LoadingFirstPage",
@@ -63,12 +76,22 @@ function useRoleQueue(role: StaffRole | null, status: QueueStatus, initialNumIte
 }
 
 function statusLabel(status: RequestStatus) {
-  return status === "inReview" ? "In review" : status[0].toUpperCase() + status.slice(1);
+  return status === "inReview"
+    ? "In review"
+    : status[0].toUpperCase() + status.slice(1);
 }
 
 export function StaffRequests() {
   const { isLoaded, role } = useStaffAccess();
-  const [status, setStatus] = useState<QueueStatus>("submitted");
+  const params = useSearchParams();
+  const router = useRouter();
+  const filter = params.get("status");
+  const status =
+    role === "admin" && filter === "all"
+      ? "all"
+      : (statuses.find((s) => s === filter) ?? "submitted");
+  const setStatus = (v: QueueStatus) =>
+    router.push("/staff/requests?status=" + v, { scroll: false });
   const queue = useRoleQueue(role, status);
 
   if (!isLoaded) return <LoadingState label="Loading request queue..." />;
@@ -76,18 +99,26 @@ export function StaffRequests() {
 
   return (
     <section>
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#438451]">CARE OPERATIONS</p>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#438451]">
+        CARE OPERATIONS
+      </p>
       <h1 className="mt-3 text-4xl font-semibold">Request queue</h1>
-      <p className="mt-3 text-[#68796d]">Requests available to your staff role.</p>
 
       <div className="mt-6 flex flex-wrap gap-2">
         {role === "admin" && (
-          <FilterButton selected={status === "all"} onClick={() => setStatus("all")}>
+          <FilterButton
+            selected={status === "all"}
+            onClick={() => setStatus("all")}
+          >
             All requests
           </FilterButton>
         )}
         {statuses.map((item) => (
-          <FilterButton key={item} selected={status === item} onClick={() => setStatus(item)}>
+          <FilterButton
+            key={item}
+            selected={status === item}
+            onClick={() => setStatus(item)}
+          >
             {statusLabel(item)}
           </FilterButton>
         ))}
@@ -96,7 +127,7 @@ export function StaffRequests() {
       {queue.status === "LoadingFirstPage" ? (
         <LoadingState label="Loading requests..." />
       ) : queue.results.length > 0 ? (
-        <div className="mt-6 grid gap-3">
+        <div className="desk-panel">
           {queue.results.map((request) => (
             <RequestCard key={request._id} request={request} />
           ))}
@@ -137,9 +168,16 @@ export function StaffClients() {
         ? Boolean(request.assignedToProfileId)
         : request.assignedToMe,
     );
-    return [...new Map(assigned.map((request) => [request._id, request])).values()]
-      .sort((left, right) => right.createdAt - left.createdAt);
-  }, [role, submitted.results, inReview.results, contacted.results, closed.results]);
+    return [
+      ...new Map(assigned.map((request) => [request._id, request])).values(),
+    ].sort((left, right) => right.createdAt - left.createdAt);
+  }, [
+    role,
+    submitted.results,
+    inReview.results,
+    contacted.results,
+    closed.results,
+  ]);
 
   if (!isLoaded) return <LoadingState label="Loading assigned cases..." />;
   if (!role) return <AccessState />;
@@ -150,13 +188,17 @@ export function StaffClients() {
 
   return (
     <section>
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#438451]">ASSIGNED CASES</p>
-      <h1 className="mt-3 text-4xl font-semibold">Assigned care requests</h1>
-      <p className="mt-3 text-[#68796d]">Cases assigned to you, or to your team if you are an administrator.</p>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#438451]">
+        ASSIGNED CASES
+      </p>
+      <h1 className="mt-3 text-4xl font-semibold">Assigned cases</h1>
+      <p className="mt-3 text-[#68796d]">
+        Cases assigned to you, or to your team if you are an administrator.
+      </p>
       {loading ? (
         <LoadingState label="Loading assigned cases..." />
       ) : cases.length > 0 ? (
-        <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="desk-panel">
           {cases.map((request) => (
             <RequestCard key={request._id} request={request} />
           ))}
@@ -179,17 +221,19 @@ export function StaffAppointments() {
     anyApi.appointments.listUpcomingForAdmin,
     role === "admin" ? { now } : "skip",
   ) as StaffAppointment[] | undefined;
-  const appointments = (role === "admin" ? adminAppointments : staffAppointments)?.filter(
-    (appointment) => appointment.scheduledAt >= now,
-  );
+  const appointments = (
+    role === "admin" ? adminAppointments : staffAppointments
+  )?.filter((appointment) => appointment.scheduledAt >= now);
 
   if (!isLoaded) return <LoadingState label="Loading appointments..." />;
   if (!role) return <AccessState />;
 
   return (
     <section>
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#438451]">CALENDAR</p>
-      <h1 className="mt-3 text-4xl font-semibold">Appointments</h1>
+      <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#438451]">
+        CALENDAR
+      </p>
+      <h1 className="mt-3 text-4xl font-semibold">Consultations</h1>
       {appointments === undefined ? (
         <LoadingState label="Loading appointments..." />
       ) : appointments.length > 0 ? (
@@ -203,27 +247,97 @@ export function StaffAppointments() {
   );
 }
 
-function RequestCard({ request }: { request: StaffRequest }) {
+export function RequestCard({ request }: { request: StaffRequest }) {
+  const { role } = useStaffAccess();
+  const [open, setOpen] = useState(false);
+  const allowed = role === "admin" || request.assignedToMe;
+  const date = new Date(request.createdAt);
   return (
-    <Link
-      href={`/staff/clients/${request._id}`}
-      className="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-[#dce8de] bg-white p-5 hover:border-[#87b791]"
-    >
-      <div>
-        <p className="text-xs font-bold tracking-[0.08em] text-[#579165]">
-          {request.requestType === "clinical" ? "Clinical" : "Counselling"} · {new Date(request.createdAt).toLocaleDateString()}
-        </p>
-        <h2 className="mt-2 font-semibold text-[#2e4434]">
-          {request.requestSummary || "Care request"}
-        </h2>
-        {request.assignedToName && (
-          <p className="mt-1 text-sm text-[#7a887d]">Assigned to {request.assignedToName}</p>
-        )}
-      </div>
-      <span className="rounded-full bg-[#e7f2e9] px-3 py-1 text-xs font-bold text-[#397047]">
-        {statusLabel(request.status)}
-      </span>
-    </Link>
+    <>
+      <button type="button" className="desk-line" onClick={() => setOpen(true)}>
+        <span>
+          <small className="capitalize">
+            {request.requestType} · {date.toLocaleDateString()}
+          </small>
+          <strong className="line-clamp-2">
+            {request.requestSummary || "Care request"}
+          </strong>
+        </span>
+        <span className="hidden sm:block">
+          {request.assignedToName ||
+            (request.assignedToMe
+              ? "Assigned to you"
+              : request.assignedElsewhere
+                ? "Assigned"
+                : "")}
+        </span>
+        <span className="desk-pill" data-state={request.status}>
+          {statusLabel(request.status)}
+        </span>
+        <ChevronRight size={16} />
+      </button>
+      {open && (
+        <Drawer title="Request details" close={() => setOpen(false)}>
+          <p className="desk-kicker">
+            {request.requestType} · {statusLabel(request.status)}
+          </p>
+          <h2 className="my-4 text-xl font-semibold">
+            {request.requestSummary || "Care request"}
+          </h2>
+          <dl className="desk-facts">
+            <div>
+              <dt>Received</dt>
+              <dd>{date.toLocaleString()}</dd>
+            </div>
+          </dl>
+          {allowed ? (
+            <AssignedDetails id={request._id} />
+          ) : (
+            <p className="mt-5 text-marketing-muted">
+              {request.assignedElsewhere
+                ? "Assigned to another practitioner."
+                : "Awaiting assignment."}{" "}
+              Contact details are available to the assigned practitioner.
+            </p>
+          )}
+        </Drawer>
+      )}
+    </>
+  );
+}
+function AssignedDetails({ id }: { id: string }) {
+  const request = useQuery(anyApi.careRequests.getStaffRequestDetails, {
+    requestId: id,
+  });
+  if (!request)
+    return (
+      <p className="py-4">
+        {request === null ? "Request unavailable." : "Loading details…"}
+      </p>
+    );
+  return (
+    <>
+      <dl className="desk-facts">
+        <div>
+          <dt>Assigned practitioner</dt>
+          <dd>{request.assignedToName || "Unassigned"}</dd>
+        </div>
+        <div>
+          <dt className="capitalize">{request.contactMethod}</dt>
+          <dd>{request.contactDetails}</dd>
+        </div>
+        <div>
+          <dt>Last update</dt>
+          <dd>{new Date(request.updatedAt).toLocaleString()}</dd>
+        </div>
+      </dl>
+      <Link
+        className="desk-text mt-6 inline-block"
+        href={"/staff/clients/" + id}
+      >
+        Open full case →
+      </Link>
+    </>
   );
 }
 
@@ -239,9 +353,12 @@ function FilterButton({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onClick}
       className={`rounded-full px-3.5 py-2 text-xs font-bold ${
-        selected ? "bg-[#1c573e] text-white" : "border border-[#cbd8cb] bg-white text-[#4e6655]"
+        selected
+          ? "bg-[#1c573e] text-white"
+          : "border border-[#cbd8cb] bg-white text-[#4e6655]"
       }`}
     >
       {children}
@@ -250,19 +367,30 @@ function FilterButton({
 }
 
 function LoadingState({ label }: { label: string }) {
-  return <p className="mt-8 rounded-xl border border-[#dce8de] bg-white p-6 text-sm text-[#68796d]">{label}</p>;
+  return (
+    <p className="mt-8 rounded-xl border border-[#dce8de] bg-white p-6 text-sm text-[#68796d]">
+      {label}
+    </p>
+  );
 }
 
 function EmptyState({ label }: { label: string }) {
-  return <p className="mt-8 rounded-xl border border-dashed border-[#dce8de] bg-white p-8 text-center text-sm text-[#68796d]">{label}</p>;
+  return (
+    <p className="mt-8 rounded-xl border border-dashed border-[#dce8de] bg-white p-8 text-center text-sm text-[#68796d]">
+      {label}
+    </p>
+  );
 }
 
 function AccessState() {
   return (
     <section className="rounded-2xl border border-[#dce8de] bg-white p-8">
-      <h1 className="text-xl font-semibold text-[#163826]">Staff access is not assigned</h1>
+      <h1 className="text-xl font-semibold text-[#163826]">
+        Staff access is not assigned
+      </h1>
       <p className="mt-2 text-sm text-[#68796d]">
-        Ask an administrator to add your verified account to the staff directory.
+        Ask an administrator to add your verified account to the staff
+        directory.
       </p>
     </section>
   );

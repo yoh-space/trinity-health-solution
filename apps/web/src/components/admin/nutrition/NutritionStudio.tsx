@@ -61,11 +61,14 @@ const ghostButtonClass =
   "rounded-full border border-[#cfe0d2] px-3 py-1.5 text-xs font-semibold text-[#31543a] transition hover:bg-[#edf4ec] disabled:opacity-50";
 
 export function NutritionStudio() {
+  const [section, setSection] = useState("Entries");
   const sources = useQuery(
     anyApi.nutritionImport.listNutritionSourcesForAdmin,
     {},
   ) as NutritionSource[] | undefined;
-  const upsertSource = useMutation(anyApi.nutritionImport.upsertNutritionSource);
+  const upsertSource = useMutation(
+    anyApi.nutritionImport.upsertNutritionSource,
+  );
   const setSourceStatus = useMutation(
     anyApi.nutritionImport.setNutritionSourceStatus,
   );
@@ -99,7 +102,9 @@ export function NutritionStudio() {
   >([]);
   const [report, setReport] = useState<ImportReport | null>(null);
 
-  const [statusFilter, setStatusFilter] = useState<EntryStatus | "all">("draft");
+  const [statusFilter, setStatusFilter] = useState<EntryStatus | "all">(
+    "draft",
+  );
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -229,12 +234,23 @@ export function NutritionStudio() {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-bold text-[#183b2d]">Nutrition Studio</h2>
-        <p className="mt-1 text-sm text-[#657a6b]">
-          Food-composition sources and entries. Import always lands as draft;
-          approval is a separate, reviewer-stamped action. Backend enforces
-          admin-only writes and admin/clinician reads.
+        <h1>Food composition</h1>
+        <p className="mt-3 text-sm text-marketing-muted">
+          Select a source before importing. Review draft entries before
+          publishing.
         </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {["Entries", "Sources", "Import CSV"].map((label) => (
+            <button
+              key={label}
+              className="desk-pill"
+              aria-pressed={section === label}
+              onClick={() => setSection(label)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {feedback ? (
@@ -248,14 +264,17 @@ export function NutritionStudio() {
         </p>
       ) : null}
 
-      <section className="rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs">
+      <section
+        hidden={section !== "Sources"}
+        className="rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs"
+      >
         <h3 className="font-bold text-[#183b2d]">Sources</h3>
         {sources === undefined ? (
           <p className="mt-3 text-sm text-[#657a6b]">Loading sources…</p>
         ) : sources.length === 0 ? (
           <p className="mt-3 text-sm text-[#657a6b]">
-            No sources yet. Create one from the official table details —
-            exact name, version, and jurisdiction.
+            No sources yet. Create one from the official table details — exact
+            name, version, and jurisdiction.
           </p>
         ) : (
           <ul className="mt-3 space-y-2">
@@ -366,12 +385,14 @@ export function NutritionStudio() {
         </button>
       </section>
 
-      <section className="rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs">
+      <section
+        hidden={section !== "Import CSV"}
+        className="rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs"
+      >
         <h3 className="font-bold text-[#183b2d]">Import CSV</h3>
         <p className="mt-1 text-sm text-[#657a6b]">
-          Contract in <code>docs/food-composition-import.md</code>. Preview uses
-          the same validator as the server; rejected rows never leave the
-          browser.
+          Choose a CSV to check its rows before importing. Rejected rows stay in
+          your browser.
         </p>
         <input
           type="file"
@@ -412,7 +433,9 @@ export function NutritionStudio() {
                 {preview.results.slice(0, 100).map((result) => (
                   <tr key={result.index} className="border-t border-[#eef3ee]">
                     <td className="p-2">{csvEntries[result.index]?.line}</td>
-                    <td className="p-2">{result.canonicalName || "(unnamed)"}</td>
+                    <td className="p-2">
+                      {result.canonicalName || "(unnamed)"}
+                    </td>
                     <td className="p-2">{result.ok ? "valid" : "rejected"}</td>
                     <td className="p-2">
                       {[...result.errors, ...result.warnings].join("; ")}
@@ -433,7 +456,11 @@ export function NutritionStudio() {
             Import valid rows as draft
           </button>
           {report ? (
-            <button type="button" className={ghostButtonClass} onClick={downloadReport}>
+            <button
+              type="button"
+              className={ghostButtonClass}
+              onClick={downloadReport}
+            >
               Download import report
             </button>
           ) : null}
@@ -451,7 +478,10 @@ export function NutritionStudio() {
         ) : null}
       </section>
 
-      <section className="rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs">
+      <section
+        hidden={section !== "Entries"}
+        className="rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs"
+      >
         <h3 className="font-bold text-[#183b2d]">Entries</h3>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {(["draft", "approved", "archived", "all"] as const).map((status) => (

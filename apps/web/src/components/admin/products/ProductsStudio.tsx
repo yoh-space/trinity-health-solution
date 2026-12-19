@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
@@ -35,7 +36,9 @@ import { ProductEditor } from "./ProductEditor";
 import { EditorDrawer } from "../ui/EditorDrawer";
 
 export function ProductsStudio() {
-  const products = useQuery(anyApi.products.listForAdmin) as ProductItem[] | undefined;
+  const products = useQuery(anyApi.products.listForAdmin) as
+    | ProductItem[]
+    | undefined;
 
   const createProduct = useMutation(anyApi.products.create);
   const updateProduct = useMutation(anyApi.products.update);
@@ -47,7 +50,9 @@ export function ProductsStudio() {
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft">("all");
+  const [filterStatus, setFilterStatus] = useState<
+    "all" | "published" | "draft"
+  >("all");
   const [editingItem, setEditingItem] = useState<ProductItem | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [form, setForm] = useState<ProductForm>(emptyProductForm);
@@ -88,7 +93,7 @@ export function ProductsStudio() {
 
   const handleFormChange = <K extends keyof ProductForm>(
     field: K,
-    value: ProductForm[K]
+    value: ProductForm[K],
   ) => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
@@ -127,7 +132,7 @@ export function ProductsStudio() {
       showFeedback(
         nextState
           ? `"${item.titleEn}" published live!`
-          : `"${item.titleEn}" moved to draft.`
+          : `"${item.titleEn}" moved to draft.`,
       );
     } catch (err: any) {
       showError(err?.message || "Failed to update publish state.");
@@ -144,7 +149,7 @@ export function ProductsStudio() {
       showFeedback(
         nextStock
           ? `"${item.titleEn}" marked as In Stock.`
-          : `"${item.titleEn}" marked as Out of Stock.`
+          : `"${item.titleEn}" marked as Out of Stock.`,
       );
     } catch (err: any) {
       showError(err?.message || "Failed to update stock status.");
@@ -162,11 +167,18 @@ export function ProductsStudio() {
   };
 
   const handleSeedDefaults = async () => {
-    if (!confirm("Populate catalog with default maternal wellness and infant nutrition products?")) return;
+    if (
+      !confirm(
+        "Populate catalog with default maternal wellness and infant nutrition products?",
+      )
+    )
+      return;
     setSeeding(true);
     try {
       const res: any = await seedProducts();
-      showFeedback(`Seeding complete: ${res?.productsInserted ?? 0} products inserted.`);
+      showFeedback(
+        `Seeding complete: ${res?.productsInserted ?? 0} products inserted.`,
+      );
     } catch (err: any) {
       showError(err?.message || "Failed to seed default products.");
     } finally {
@@ -174,7 +186,10 @@ export function ProductsStudio() {
     }
   };
 
-  const handleMoveOrder = async (item: ProductItem, direction: "up" | "down") => {
+  const handleMoveOrder = async (
+    item: ProductItem,
+    direction: "up" | "down",
+  ) => {
     if (!products) return;
     const sorted = [...products].sort((a, b) => a.order - b.order);
     const index = sorted.findIndex((p) => p._id === item._id);
@@ -205,12 +220,13 @@ export function ProductsStudio() {
       p.descriptionEn.toLowerCase().includes(search.toLowerCase());
     const matchesCat =
       selectedCategory === "all" || p.category === selectedCategory;
-    const matchesStatus =
-      filterStatus === "all" || p.status === filterStatus;
+    const matchesStatus = filterStatus === "all" || p.status === filterStatus;
     return matchesSearch && matchesCat && matchesStatus;
   });
 
-  const publishedCount = (products ?? []).filter((p) => p.status === "published").length;
+  const publishedCount = (products ?? []).filter(
+    (p) => p.status === "published",
+  ).length;
   const inStockCount = (products ?? []).filter((p) => p.inStock).length;
   const outOfStockCount = (products ?? []).filter((p) => !p.inStock).length;
 
@@ -231,25 +247,8 @@ export function ProductsStudio() {
 
   return (
     <div className="space-y-8">
-      {/* Top Banner */}
-      <div className="flex flex-col justify-between gap-5 rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:p-8">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-[#eef6f0] text-[#1c573e]">
-              <ShoppingBag size={16} />
-            </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#1c573e]">
-              Catalog & Content Studio
-            </span>
-          </div>
-          <h2 className="mt-1 text-2xl font-extrabold text-[#163826]">
-            Maternal & Infant Products Studio
-          </h2>
-          <p className="mt-1 text-xs text-[#526a5b]">
-            Manage lactation blends, infant complementary weaning cereals, WASH kits, and inventory settings on /products.
-          </p>
-        </div>
-
+      <div className="desk-heading">
+        <h1>Products</h1>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={handleSeedDefaults}
@@ -258,21 +257,21 @@ export function ProductsStudio() {
             title="Import official products if catalog is empty"
           >
             <RefreshCw size={13} className={seeding ? "animate-spin" : ""} />
-            <span>Seed Default Products</span>
+            <span>Import defaults</span>
           </button>
           <button
             onClick={handleStartCreate}
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#1c573e] px-4 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#154631] active:scale-95"
           >
             <Plus size={14} />
-            <span>Add New Product</span>
+            <span>Add product</span>
           </button>
           <Link
             href="/products"
             target="_blank"
             className="inline-flex items-center gap-1 rounded-xl border border-[#d2ddd0] bg-[#f8faf6] px-3 py-2.5 text-xs font-semibold text-[#3b5444] transition hover:text-[#1c573e]"
           >
-            <span>Live /products</span>
+            <span>View site</span>
             <ExternalLink size={12} />
           </Link>
         </div>
@@ -295,7 +294,7 @@ export function ProductsStudio() {
       {/* Editor Slide-Over Drawer */}
       <EditorDrawer
         open={isCreating || !!editingItem}
-        title={editingItem ? `Edit: ${editingItem.titleEn}` : "Add New Product"}
+        title={editingItem ? `Edit: ${editingItem.titleEn}` : "Add product"}
         subtitle={
           editingItem
             ? "Changes are saved to draft until you publish."
@@ -313,31 +312,28 @@ export function ProductsStudio() {
         />
       </EditorDrawer>
 
-      {/* Overview Stats Strip */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-2xl border border-[#dce6dc] bg-white p-4">
-          <p className="text-[11px] font-bold text-[#627768]">Total Products</p>
-          <p className="mt-1 text-2xl font-black text-[#163826]">{products?.length ?? 0}</p>
-        </div>
-        <div className="rounded-2xl border border-[#bfe3ca] bg-[#f3f9f4] p-4">
-          <p className="text-[11px] font-bold text-[#1c573e]">Published Live</p>
-          <p className="mt-1 text-2xl font-black text-[#1c573e]">{publishedCount}</p>
-        </div>
-        <div className="rounded-2xl border border-[#bfe3ca] bg-[#f3f9f4] p-4">
-          <p className="text-[11px] font-bold text-[#1c573e]">In Stock</p>
-          <p className="mt-1 text-2xl font-black text-[#1c573e]">{inStockCount}</p>
-        </div>
-        <div className="rounded-2xl border border-[#f0dfcc] bg-[#fcf8f3] p-4">
-          <p className="text-[11px] font-bold text-[#b45d34]">Out of Stock</p>
-          <p className="mt-1 text-2xl font-black text-[#b45d34]">{outOfStockCount}</p>
-        </div>
+      <div className="desk-stat">
+        <span>
+          Total <b>{products?.length ?? 0}</b>
+        </span>
+        <span>
+          Published <b>{publishedCount}</b>
+        </span>
+        <span>
+          In stock <b>{inStockCount}</b>
+        </span>
+        <span>
+          Out of stock <b>{outOfStockCount}</b>
+        </span>
       </div>
-
       {/* Filters and List */}
       <div className="rounded-3xl border border-[#dce6dc] bg-white p-6 shadow-xs sm:p-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="relative w-full max-w-sm">
-            <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7e9485]" />
+            <Search
+              size={14}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7e9485]"
+            />
             <input
               type="text"
               value={search}
@@ -348,7 +344,7 @@ export function ProductsStudio() {
           </div>
 
           {/* Status Filter */}
-          <div className="flex items-center gap-1.5 rounded-xl bg-[#f0f4ee] p-1 text-xs font-semibold">
+          <div className="flex items-center flex-wrap gap-1.5 rounded-xl bg-marketing-sage p-1 text-xs font-semibold">
             <button
               onClick={() => setFilterStatus("all")}
               className={`rounded-lg px-3 py-1.5 transition ${
@@ -414,9 +410,12 @@ export function ProductsStudio() {
           {filteredProducts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[#ccd9cc] py-12 text-center">
               <ShoppingBag size={28} className="mx-auto text-[#8ea394]" />
-              <p className="mt-2 text-xs font-bold text-[#455c4c]">No products found</p>
+              <p className="mt-2 text-xs font-bold text-[#455c4c]">
+                No products found
+              </p>
               <p className="mt-1 text-[11px] text-[#788c7d]">
-                Click &quot;Seed Default Products&quot; or &quot;Add New Product&quot; to populate the catalog.
+                Click &quot;Import defaults&quot; or &quot;Add product&quot; to
+                populate the catalog.
               </p>
             </div>
           ) : (
@@ -443,7 +442,9 @@ export function ProductsStudio() {
                       >
                         <ArrowUp size={12} />
                       </button>
-                      <span className="text-[10px] font-black text-[#1c573e]">{item.order}</span>
+                      <span className="text-[10px] font-black text-[#1c573e]">
+                        {item.order}
+                      </span>
                       <button
                         onClick={() => handleMoveOrder(item, "down")}
                         disabled={index === filteredProducts.length - 1}
@@ -456,7 +457,10 @@ export function ProductsStudio() {
 
                     {/* Thumbnail */}
                     {item.coverImageUrl ? (
-                      <img
+                      <Image
+                        unoptimized
+                        width={48}
+                        height={48}
                         src={item.coverImageUrl}
                         alt={item.titleEn}
                         className="size-12 shrink-0 rounded-xl border border-[#d2ddd0] object-cover"
@@ -481,7 +485,9 @@ export function ProductsStudio() {
                               : "bg-[#fdf2e8] text-[#974d1a]"
                           }`}
                         >
-                          {item.status === "published" ? "● Published" : "○ Draft"}
+                          {item.status === "published"
+                            ? "● Published"
+                            : "○ Draft"}
                         </span>
                         <span
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -501,13 +507,18 @@ export function ProductsStudio() {
 
                       <h4 className="mt-1 truncate text-sm font-extrabold text-[#173827]">
                         {item.titleEn}
-                        <span className="ml-1.5 font-normal text-[#718a7a]">({item.titleAm})</span>
+                        <span className="ml-1.5 font-normal text-[#718a7a]">
+                          ({item.titleAm})
+                        </span>
                       </h4>
 
-                      <p className="mt-0.5 text-xs text-[#8b5a38]">{item.subtitleEn}</p>
+                      <p className="mt-0.5 text-xs text-[#8b5a38]">
+                        {item.subtitleEn}
+                      </p>
 
                       <p className="mt-0.5 text-[11px] text-[#8ea394]">
-                        {item.formatEn} · {item.highlightsEn?.length ?? 0} benefits listed
+                        {item.formatEn} · {item.highlightsEn?.length ?? 0}{" "}
+                        benefits listed
                       </p>
                     </div>
                   </div>
@@ -524,7 +535,9 @@ export function ProductsStudio() {
                       }`}
                     >
                       <Edit2 size={13} />
-                      <span>{isActive ? "Currently Editing" : "Edit Details"}</span>
+                      <span>
+                        {isActive ? "Currently Editing" : "Edit Details"}
+                      </span>
                     </button>
 
                     {/* Divider */}
@@ -540,9 +553,15 @@ export function ProductsStudio() {
                       }`}
                     >
                       {item.status === "published" ? (
-                        <><EyeOff size={13} /><span>Unpublish</span></>
+                        <>
+                          <EyeOff size={13} />
+                          <span>Unpublish</span>
+                        </>
                       ) : (
-                        <><Eye size={13} /><span>Publish</span></>
+                        <>
+                          <Eye size={13} />
+                          <span>Publish</span>
+                        </>
                       )}
                     </button>
 
