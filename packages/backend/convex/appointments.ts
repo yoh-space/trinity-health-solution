@@ -1,3 +1,4 @@
+import { clientIdentity } from "./auth";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { type Id } from "./_generated/dataModel";
@@ -93,7 +94,7 @@ export const listMyClientAppointments = query({
   args: { now: v.number() },
   returns: v.array(clientAppointmentResultValidator),
   handler: async (ctx, { now }) => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await clientIdentity(ctx);
     if (!identity?.subject) return [];
     const requests = await ctx.db
       .query("careRequests")

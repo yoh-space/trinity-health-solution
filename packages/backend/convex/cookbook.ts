@@ -1,3 +1,4 @@
+import { requireClient } from "./auth";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { recipePortion } from "@trinity/nutrition";
@@ -5,8 +6,7 @@ import { query, mutation, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 
 async function ownerId(ctx: Pick<QueryCtx, "auth">) {
-  const identity = await ctx.auth.getUserIdentity();
-  if (!identity) throw Error("NUTRITION_SIGN_IN_REQUIRED");
+  const identity = await requireClient(ctx);
   return identity.tokenIdentifier;
 }
 

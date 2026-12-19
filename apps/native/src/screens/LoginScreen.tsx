@@ -1,5 +1,8 @@
 import { useSSO } from "@clerk/expo";
-import { AntDesign } from "@expo/vector-icons";
+import { useState } from "react";
+import { useSignIn, useSignUp } from "@clerk/expo/legacy";
+import { isClerkAPIResponseError, useClerk } from "@clerk/expo";
+import { TextInput, Button, ScrollView } from "react-native";
 import * as AuthSession from "expo-auth-session";
 import { useRouter, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -11,22 +14,88 @@ import { useTrinityStore } from "../store/useTrinityStore";
 
 WebBrowser.maybeCompleteAuthSession();
 
-type OAuthStrategy = "oauth_google" | "oauth_apple";
+type OAuthStrategy = "oauth_google";
 
 const LoginScreen = () => {
   const router = useRouter();
   const { startSSOFlow } = useSSO();
   const authReturnTo = useTrinityStore((state) => state.authReturnTo);
 
+  const { setActive: activate } = useClerk();
+  const { signIn, isLoaded: canSignIn } = useSignIn();
+  const { signUp, isLoaded: canSignUp } = useSignUp();
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [mode, setMode] = useState<"login" | "register" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function emailLogin() {
+    if (!canSignIn || !canSignUp || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (mode) {
+        const result =
+          mode === "login"
+            ? await signIn.attemptFirstFactor({
+                strategy: "email_code",
+                code: code.trim(),
+              })
+            : await signUp.attemptEmailAddressVerification({
+                code: code.trim(),
+              });
+        if (result.status !== "complete" || !result.createdSessionId) {
+          setError(
+            "Additional verification required. Please contact Trinity for help.",
+          );
+          return;
+        }
+        await activate({ session: result.createdSessionId });
+        return;
+      }
+      try {
+        const attempt = await signIn.create({ identifier: email.trim() });
+        const factor = attempt.supportedFirstFactors?.find(
+          (f) => f.strategy === "email_code",
+        );
+        if (factor?.strategy !== "email_code")
+          throw new Error("Email code unavailable");
+        await signIn.prepareFirstFactor({
+          strategy: "email_code",
+          emailAddressId: factor.emailAddressId,
+        });
+        setMode("login");
+      } catch (e) {
+        if (
+          !isClerkAPIResponseError(e) ||
+          e.errors[0]?.code !== "form_identifier_not_found"
+        )
+          throw e;
+        await signUp.create({ emailAddress: email.trim() });
+        await signUp.prepareEmailAddressVerification({
+          strategy: "email_code",
+        });
+        setMode("register");
+      }
+    } catch {
+      setError(
+        mode
+          ? "Check your code or request a new one."
+          : "Unable to send a code. Check your email or use Google.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   const onPress = async ({ strategy }: { strategy: OAuthStrategy }) => {
     try {
-        const { createdSessionId, setActive } = await startSSOFlow({
-          strategy,
-          redirectUrl: AuthSession.makeRedirectUri({
-            scheme: "trinityhealth",
-            path: "sso-callback",
-          }),
-        });
+      const { createdSessionId, setActive } = await startSSOFlow({
+        strategy,
+        redirectUrl: AuthSession.makeRedirectUri({
+          scheme: "trinityhealth",
+          path: "sso-callback",
+        }),
+      });
       if (!createdSessionId || !setActive) return;
 
       await setActive({
@@ -53,7 +122,10 @@ const LoginScreen = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.container}
+    >
       <View style={styles.card}>
         {/* <Image
           source={require("./assets/icon.png")} // Ensure the correct path to your logo image file
@@ -73,34 +145,59 @@ const LoginScreen = () => {
           </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.buttonApple}
-          onPress={() => {
-            onPress({ strategy: "oauth_apple" });
-          }}
-        >
-          <AntDesign name="apple" size={24} color="black" />
-          <Text
-            style={{ ...styles.buttonText, color: "#344054", marginLeft: 12 }}
-          >
-            Continue with Apple
+        <TextInput
+          style={styles.buttonGoogle}
+          accessibilityLabel="Email address"
+          placeholder="Email address"
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+          editable={!mode && !busy}
+        />
+        {mode && (
+          <TextInput
+            style={styles.buttonGoogle}
+            accessibilityLabel="Email verification code"
+            placeholder="Code from your email"
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            value={code}
+            onChangeText={setCode}
+          />
+        )}
+        {error && (
+          <Text accessibilityRole="alert" style={styles.errorText}>
+            {error}
           </Text>
-        </TouchableOpacity>
-
-        <View style={styles.signupContainer}>
-          <Text style={{ fontFamily: "Righteous_400Regular" }}>
-            Don’t have an account?{" "}
-          </Text>
-          <Text>Sign up above.</Text>
-        </View>
+        )}
+        <Button
+          disabled={
+            busy || !canSignIn || !canSignUp || !(mode ? code : email).trim()
+          }
+          title={mode ? "Verify email" : "Continue with email"}
+          onPress={() => void emailLogin()}
+        />
+        {mode && (
+          <Button
+            title="Change email or request another code"
+            disabled={busy}
+            onPress={() => {
+              setMode(null);
+              setCode("");
+              setError("");
+            }}
+          />
+        )}
       </View>
-    </View>
+    </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: "#fff",
   },
   card: {
@@ -181,25 +278,6 @@ const styles = StyleSheet.create({
     width: "100%",
     marginBottom: 12,
     height: 44,
-  },
-  buttonApple: {
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#FFF",
-    padding: 15,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#D0D5DD",
-    width: "100%",
-    marginBottom: 32,
-  },
-  signupContainer: {
-    flexDirection: "row",
-  },
-  signupText: {
-    color: "#4D9DE0",
-    fontFamily: "Righteous_400Regular",
   },
   errorText: {
     fontSize: RFValue(16),

@@ -1,0 +1,8 @@
+# Health profile rollout
+
+1. In the Clerk instance used by both apps, enable Google and email code sign-in and sign-up. Disable other sign-in methods if only these two should be offered. Check the native callback and web redirect domains. The server checks the verified account, while Clerk controls which sign-in methods are offered.
+2. Set CLERK_JWT_ISSUER_DOMAIN in each Convex deployment to the exact Clerk issuer for that environment. The convex JWT template should have audience convex, primary email in email, and a Boolean email_verified. Check these with a test account. Never paste tokens into logs.
+3. Deploy the backend schema and functions before releasing either client. Legacy APIs remain available for authenticated clients. Older guest AI requests will be rejected. Verify with a test account on staging first.
+4. On authenticated access, ensureHealthProfile creates one owner-scoped record. A prior self response with storage consent supplies dated answers for review. Measurements reflect when answers were recorded. Exact birth dates, diagnoses, AI permission, and practitioner access are never inferred. Child and household answers remain in the legacy record. Old device-only data cannot establish ownership and is excluded. No bulk production write is required.
+5. Verify a second sign-in preserves the same profile and measurement history, and a different account cannot see the first account's information. Check anonymous marketing pages and protected care links. Verify the professional queues with staff accounts.
+6. Roll back clients first if necessary. Preserve the additive tables, verified access checks and existing onboarding records. Do not revert to guest AI access.

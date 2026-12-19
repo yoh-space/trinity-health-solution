@@ -1,3 +1,4 @@
+import {useAuth} from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -31,6 +32,7 @@ const topics = [
 
 export default function LearningScreen() {
   const router = useRouter();
+  const {isSignedIn}=useAuth();
   const [search, setSearch] = useState("");
   const [activeTopic, setActiveTopic] = useState("all");
   const published = useQuery(anyApi.education.listPublished) as
@@ -207,7 +209,7 @@ export default function LearningScreen() {
                     hitSlop={8}
                     onPress={(event) => {
                       event.stopPropagation();
-                      toggleSaved(item._id);
+                      isSignedIn ? toggleSaved(item._id) : router.push("/(auth)/sign-in");
                     }}
                   >
                     <View style={styles.saveButton}>

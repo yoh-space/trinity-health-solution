@@ -1,4 +1,5 @@
 "use client";
+import {useClerk, useAuth} from "@clerk/nextjs";
 
 import { useState, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
@@ -63,6 +64,8 @@ const QUICK_PROMPTS = [
 ];
 
 export function FloatingOpalChat() {
+  const {userId}=useAuth();
+  const {openSignIn}=useClerk();
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -159,7 +162,7 @@ export function FloatingOpalChat() {
       <div className="fixed bottom-6 right-6 z-50">
         <button
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={() => userId ? setIsOpen((prev) => !prev) : openSignIn({forceRedirectUrl:"/ask-opal"})}
           aria-label={isOpen ? "Close Opal Chat" : "Ask Opal Health Assistant"}
           className={`group flex items-center gap-2.5 rounded-full border border-[#164933]/50 bg-[#1c573e] px-4 py-3 text-white shadow-2xl transition-all duration-300 hover:bg-[#14442f] hover:shadow-[0_12px_28px_rgba(20,68,47,0.35)] active:scale-95 ${
             isOpen ? "ring-2 ring-[#f4e6c3] ring-offset-2 ring-offset-white" : ""

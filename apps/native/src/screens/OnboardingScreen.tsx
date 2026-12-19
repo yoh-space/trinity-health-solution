@@ -87,7 +87,7 @@ function toggleValue(values: string[], value: string, limit?: number) {
 export default function OnboardingScreen() {
   const router = useRouter();
   const { source } = useLocalSearchParams<{ source?: string }>();
-  const { isSignedIn } = useAuth();
+  const { isSignedIn,userId } = useAuth();
   const savedProfile = useQuery(api.onboarding.getProfile);
   const saveProfile = useMutation(api.onboarding.saveProfile);
   const language = useTrinityStore((state) => state.language);
@@ -153,7 +153,7 @@ export default function OnboardingScreen() {
 
       try {
         const localValue = await SecureStore.getItemAsync(
-          ONBOARDING_PROFILE_KEY,
+          ONBOARDING_PROFILE_KEY+"."+userId,
         );
         if (!isCurrent || !localValue) return;
         const localProfile = JSON.parse(
@@ -186,7 +186,7 @@ export default function OnboardingScreen() {
     return () => {
       isCurrent = false;
     };
-  }, [savedProfile, profileLoaded, step]);
+  }, [savedProfile, profileLoaded, step,userId]);
 
   const update = <K extends keyof OnboardingAnswers>(
     key: K,
@@ -288,11 +288,11 @@ export default function OnboardingScreen() {
       try {
         if (rememberOnDevice) {
           await SecureStore.setItemAsync(
-            ONBOARDING_PROFILE_KEY,
+            ONBOARDING_PROFILE_KEY+"."+userId,
             JSON.stringify({ ...answers, language, updatedAt: Date.now() }),
           );
         } else {
-          await SecureStore.deleteItemAsync(ONBOARDING_PROFILE_KEY);
+          await SecureStore.deleteItemAsync(ONBOARDING_PROFILE_KEY+"."+userId);
         }
       } catch (error) {
         console.error(

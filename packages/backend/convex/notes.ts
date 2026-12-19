@@ -1,10 +1,11 @@
+import { clientIdentity } from "./auth";
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { type Auth } from "convex/server";
 import { internal } from "./_generated/api";
 
 export async function getUserId({ auth }: { auth: Auth }) {
-  return (await auth.getUserIdentity())?.subject ?? null;
+  return (await clientIdentity({auth}))?.subject ?? null;
 }
 
 async function requireUserId({ auth }: { auth: Auth }) {

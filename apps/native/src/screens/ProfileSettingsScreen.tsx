@@ -147,7 +147,7 @@ type DeviceProfileState = "checking" | "saved" | "empty" | "unavailable";
 
 export default function ProfileSettingsScreen() {
   const router = useRouter();
-  const { isLoaded: authLoaded, isSignedIn, signOut } = useAuth();
+  const { isLoaded: authLoaded, isSignedIn, signOut,userId } = useAuth();
   const { isLoaded: userLoaded, user } = useUser();
   const authReady = authLoaded && userLoaded;
   const language = useTrinityStore((state) => state.language);
@@ -185,7 +185,7 @@ export default function ProfileSettingsScreen() {
 
         try {
           const storedProfile = await SecureStore.getItemAsync(
-            ONBOARDING_PROFILE_KEY,
+            ONBOARDING_PROFILE_KEY+"."+userId,
           );
           if (!isCurrent) return;
           setDeviceProfileState(
@@ -202,7 +202,7 @@ export default function ProfileSettingsScreen() {
       return () => {
         isCurrent = false;
       };
-    }, []),
+    }, [userId]),
   );
 
   const accountProfileSaved = Boolean(isSignedIn && accountProfile);
@@ -238,6 +238,7 @@ export default function ProfileSettingsScreen() {
     setActionError("");
     try {
       if (Platform.OS !== "web") {
+        if (userId) await SecureStore.deleteItemAsync(ONBOARDING_PROFILE_KEY+"."+userId);
         await SecureStore.deleteItemAsync(ONBOARDING_PROFILE_KEY);
       }
       clearLocalData();

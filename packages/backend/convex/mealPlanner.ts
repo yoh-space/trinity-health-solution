@@ -1,4 +1,5 @@
 "use node";
+import { requireClient } from "./auth";
 import { GoogleGenAI } from "@google/genai";
 import { ConvexError, v } from "convex/values";
 import { anyApi } from "convex/server";
@@ -35,7 +36,7 @@ export const generate = action({
     ),
   },
   handler: async (ctx, args) => {
-    if (!(await ctx.auth.getUserIdentity())) throw new ConvexError("SIGN_IN");
+    await requireClient(ctx);
     const { age, weightKg, health, start, days, slots, consent, ...filters } =
       args;
     if (

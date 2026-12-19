@@ -73,12 +73,8 @@ export function OpalChat() {
   // Optional profile context
   const [profileContext, setProfileContext] = useState<{
     includeProfileContext: boolean;
-    audience?: "myself" | "child" | "caregiver";
-    ageBand?: "under5" | "age5to17" | "age18to39" | "age40to59" | "age60plus";
-    goals: Array<"healthyEating" | "familyMeals">;
   }>({
     includeProfileContext: false,
-    goals: [],
   });
 
   const [messages, setMessages] = useState<
@@ -107,7 +103,7 @@ export function OpalChat() {
     setPendingQuestion(null);
     setMobileTab("chat");
     setHasConsented(false);
-    setProfileContext({ includeProfileContext: false, goals: [] });
+    setProfileContext({ includeProfileContext: false });
   }
 
   // Initiates question sending with Just-In-Time consent modal check
@@ -126,9 +122,6 @@ export function OpalChat() {
 
   const handleConsentConfirmed = (options: {
     includeProfileContext: boolean;
-    audience?: "myself" | "child" | "caregiver";
-    ageBand?: "under5" | "age5to17" | "age18to39" | "age40to59" | "age60plus";
-    goals: Array<"healthyEating" | "familyMeals">;
   }) => {
     setHasConsented(true);
     setProfileContext(options);
@@ -145,9 +138,6 @@ export function OpalChat() {
     text: string,
     context: {
       includeProfileContext: boolean;
-      audience?: "myself" | "child" | "caregiver";
-      ageBand?: "under5" | "age5to17" | "age18to39" | "age40to59" | "age60plus";
-      goals: Array<"healthyEating" | "familyMeals">;
     },
   ) => {
     setError("");
@@ -164,17 +154,6 @@ export function OpalChat() {
           ? {
               includeProfileContext: true,
               profileConsented: true,
-              ...(hasSavedProfile === true
-                ? {}
-                : {
-                    guestProfileContext: {
-                      ...(context.audience
-                        ? { audience: context.audience }
-                        : {}),
-                      ...(context.ageBand ? { ageBand: context.ageBand } : {}),
-                      goals: context.goals,
-                    },
-                  }),
             }
           : {}),
       });

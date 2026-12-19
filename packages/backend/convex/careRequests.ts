@@ -1,3 +1,4 @@
+import { clientIdentity, requireClient } from "./auth";
 import {
   type Auth,
   paginationOptsValidator,
@@ -171,19 +172,11 @@ async function requireCounselorStaff(ctx: {
   return (await requireActiveStaff(ctx, "counselor")).subject;
 }
 
-async function requireUserId({ auth }: { auth: Auth }) {
-  const identity = await auth.getUserIdentity();
-  if (!identity?.subject) {
-    throw new Error("Sign in is required to send a care request.");
-  }
-  return identity.subject;
-}
-
 export const listMine = query({
   args: {},
   returns: v.array(myRequestValidator),
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await clientIdentity(ctx);
     if (!identity?.subject) return [];
 
     const requests = await ctx.db
@@ -232,7 +225,7 @@ export const create = mutation({
   },
   returns: v.id("careRequests"),
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
+    const userId = (await requireClient(ctx)).subject;
     const contactDetails = args.contactDetails.trim();
     if (contactDetails.length < 5 || contactDetails.length > 254) {
       throw new Error("Enter a valid email address or phone number.");

@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientAccess } from "./ClientAccess";
 import { type ReactNode } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
@@ -48,7 +49,7 @@ export default function ConvexClientProvider({
 
   return (
     <ConvexProviderWithClerk client={convex} useAuth={useTrinityAuth}>
-      {children}
+      <ClientAccess>{children}</ClientAccess>
     </ConvexProviderWithClerk>
   );
 }

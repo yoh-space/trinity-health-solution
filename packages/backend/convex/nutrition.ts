@@ -1,3 +1,4 @@
+import { requireClient } from "./auth";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
@@ -27,11 +28,6 @@ const audienceValidator = v.union(
   v.literal("child"),
   v.literal("pregnantAdult"),
 );
-
-function requireUserId(identity: { subject?: string } | null): string {
-  if (!identity?.subject) throw new Error("NUTRITION_SIGN_IN_REQUIRED");
-  return identity.subject;
-}
 
 export const listApprovedRecipes = query({
   args: {
@@ -136,7 +132,7 @@ export async function reviewedPortion(ctx: QueryCtx, recipe: Doc<"recipes">) {
 export const getMyMealPlan = query({
   args: { planId: v.id("mealPlans") },
   handler: async (ctx, args) => {
-    const userId = requireUserId(await ctx.auth.getUserIdentity());
+    const userId = (await requireClient(ctx)).subject;
     const plan = await ctx.db.get(args.planId);
     if (!plan || plan.userId !== userId)
       throw new Error("NUTRITION_PLAN_NOT_FOUND");
@@ -151,7 +147,7 @@ export const getMyMealPlan = query({
 export const listMyMealPlans = query({
   args: {},
   handler: async (ctx) => {
-    const userId = requireUserId(await ctx.auth.getUserIdentity());
+    const userId = (await requireClient(ctx)).subject;
     return await ctx.db
       .query("mealPlans")
       .withIndex("by_userId_startDate", (q) => q.eq("userId", userId))
@@ -163,7 +159,7 @@ export const listMyMealPlans = query({
 export const archiveMealPlan = mutation({
   args: { planId: v.id("mealPlans") },
   handler: async (ctx, args) => {
-    const userId = requireUserId(await ctx.auth.getUserIdentity());
+    const userId = (await requireClient(ctx)).subject;
     const plan = await ctx.db.get(args.planId);
     if (!plan || plan.userId !== userId)
       throw new Error("NUTRITION_PLAN_NOT_FOUND");

@@ -1,4 +1,5 @@
 "use node";
+import { requireClient } from "./auth";
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
@@ -13,27 +14,6 @@ import { generateOpalAnswer } from "./ai/gemini";
 import { selectRelevantOpalSources } from "./ai/opalContext";
 
 const languageValidator = v.union(v.literal("am"), v.literal("en"));
-const profileContextValidator = v.object({
-  audience: v.optional(
-    v.union(
-      v.literal("myself"),
-      v.literal("child"),
-      v.literal("family"),
-      v.literal("caregiver"),
-    ),
-  ),
-  ageBand: v.optional(
-    v.union(
-      v.literal("under5"),
-      v.literal("age5to17"),
-      v.literal("age18to39"),
-      v.literal("age40to59"),
-      v.literal("age60plus"),
-    ),
-  ),
-  goals: v.array(v.union(v.literal("healthyEating"), v.literal("familyMeals"))),
-});
-
 const sourceValidator = v.object({
   id: v.string(),
   title: v.string(),
@@ -72,7 +52,6 @@ export const ask = action({
     question: v.string(),
     includeProfileContext: v.optional(v.boolean()),
     profileConsented: v.optional(v.literal(true)),
-    guestProfileContext: v.optional(profileContextValidator),
   },
   returns: v.object({
     answer: v.string(),
@@ -86,6 +65,7 @@ export const ask = action({
     sources: v.array(sourceValidator),
   }),
   handler: async (ctx, args) => {
+    const identity = await requireClient(ctx);
     const { consented, language, question } = args;
     if (!consented) throw new Error("OPAL_CONSENT_REQUIRED");
 
@@ -136,17 +116,9 @@ export const ask = action({
         throw new Error("OPAL_PROFILE_CONSENT_REQUIRED");
       }
 
-      const identity = await ctx.auth.getUserIdentity();
-      if (identity?.subject) {
-        profileContext =
-          (await ctx.runQuery(internal.onboarding.getOpalProfileContext, {
-            userId: identity.subject,
-          })) ??
-          args.guestProfileContext ??
-          undefined;
-      } else {
-        profileContext = args.guestProfileContext;
-      }
+      profileContext = (await ctx.runQuery(internal.onboarding.getOpalProfileContext, {
+        userId: identity.subject,
+      })) ?? undefined;
       if (!profileContext) {
         throw new Error("OPAL_PROFILE_CONTEXT_REQUIRED");
       }

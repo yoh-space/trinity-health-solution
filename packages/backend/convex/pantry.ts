@@ -1,4 +1,5 @@
 "use node";
+import { requireClient } from "./auth";
 
 import { v } from "convex/values";
 import { action } from "./_generated/server";
@@ -61,6 +62,7 @@ export const generateMealIdea = action({
   },
   returns: mealIdeaValidator,
   handler: async (ctx, args) => {
+    const identity = await requireClient(ctx);
     const ingredients = args.ingredients
       .map((ingredient) => ingredient.trim())
       .filter(Boolean);
@@ -80,9 +82,6 @@ export const generateMealIdea = action({
 
     let preferences: string[] = [];
     if (args.includeProfilePreferences) {
-      const identity = await ctx.auth.getUserIdentity();
-      if (!identity?.subject) throw new Error("PANTRY_SIGN_IN_REQUIRED");
-
       const profile = await ctx.runQuery(
         internal.onboarding.getMealIdeaPreferences,
         { userId: identity.subject },

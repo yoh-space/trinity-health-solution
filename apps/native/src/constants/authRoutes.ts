@@ -5,7 +5,8 @@ export const AUTHENTICATED_PROFILE_TAB = "/(app)/(tabs)/profile" as const;
 export type AuthReturnRoute =
   | typeof AUTHENTICATED_HOME_TABS
   | typeof AUTHENTICATED_CARE_TAB
-  | typeof AUTHENTICATED_PROFILE_TAB;
+  | typeof AUTHENTICATED_PROFILE_TAB
+  | "/(app)/(tabs)/opal" | "/(app)/(tabs)/food" | "/(app)/(tabs)/saved" | "/public/infant-feeding" | "/onboarding";
 
 export const PUBLIC_OPAL_ROUTE = "/public/opal" as const;
 export const AUTHENTICATED_OPAL_TAB = "/(app)/(tabs)/opal" as const;

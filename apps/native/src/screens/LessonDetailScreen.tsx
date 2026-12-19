@@ -1,3 +1,4 @@
+import {useAuth} from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -40,6 +41,7 @@ function resolveHeroImage(item: EducationItem): string {
 
 export default function LessonDetailScreen() {
   const router = useRouter();
+  const {isSignedIn}=useAuth();
   const { articleId } = useLocalSearchParams<{ articleId: string }>();
   const language = useTrinityStore((state) => state.language);
   const savedIds = useTrinityStore((state) => state.savedIds);
@@ -136,7 +138,7 @@ export default function LessonDetailScreen() {
                     : "Save lesson"
               }
               accessibilityState={{ selected: saved }}
-              onPress={() => toggleSaved(item._id)}
+              onPress={() => isSignedIn ? toggleSaved(item._id) : router.push("/(auth)/sign-in")}
               style={styles.heroIconButton}
             >
               <Ionicons

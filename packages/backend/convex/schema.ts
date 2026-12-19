@@ -2,6 +2,45 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  healthProfiles: defineTable({
+    owner: v.string(),
+    kind: v.union(v.literal("self"), v.literal("dependent")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    birthDate: v.optional(v.string()),
+    legacySource: v.optional(v.id("onboardingProfiles")),
+    sourceUpdatedAt: v.optional(v.number()),
+    needsReview: v.boolean(),
+    reportedAge: v.optional(v.number()),
+    ageBand: v.optional(v.string()),
+    formulaSex: v.optional(v.union(v.literal("male"), v.literal("female"))),
+    goals: v.optional(v.array(v.string())),
+    eatingPatterns: v.optional(v.array(v.string())),
+    activity: v.optional(v.string()),
+  }).index("by_owner_and_kind", ["owner", "kind"]),
+  healthMeasurements: defineTable({
+    profileId: v.id("healthProfiles"),
+    recordedAt: v.number(),
+    heightCm: v.number(),
+    weightKg: v.number(),
+    source: v.literal("onboarding"),
+  }).index("by_profileId_and_recordedAt", ["profileId", "recordedAt"]),
+  consentRecords: defineTable({
+    profileId: v.id("healthProfiles"),
+    actor: v.string(),
+    purpose: v.union(
+      v.literal("storage"),
+      v.literal("opal"),
+      v.literal("consultation"),
+    ),
+    granted: v.boolean(),
+    recordedAt: v.number(),
+    version: v.string(),
+  }).index("by_profileId_and_purpose_and_recordedAt", [
+    "profileId",
+    "purpose",
+    "recordedAt",
+  ]),
   // Retained while the starter note routes are phased out of existing clients.
   notes: defineTable({
     userId: v.string(),
@@ -239,7 +278,11 @@ export default defineSchema({
     reviewedAt: v.optional(v.number()),
     reviewedBy: v.optional(v.string()),
     sourceUrl: v.optional(v.string()),
-    status: v.union(v.literal("draft"), v.literal("approved"), v.literal("archived")),
+    status: v.union(
+      v.literal("draft"),
+      v.literal("approved"),
+      v.literal("archived"),
+    ),
     notes: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
@@ -265,7 +308,11 @@ export default defineSchema({
     addedSugarG: v.optional(v.number()),
     allergens: v.array(v.string()),
     ncdTags: v.array(v.string()),
-    status: v.union(v.literal("draft"), v.literal("approved"), v.literal("archived")),
+    status: v.union(
+      v.literal("draft"),
+      v.literal("approved"),
+      v.literal("archived"),
+    ),
     reviewedBy: v.optional(v.string()),
     reviewedAt: v.optional(v.number()),
     createdAt: v.number(),
@@ -279,27 +326,50 @@ export default defineSchema({
     owner: v.string(),
     title: v.string(),
     servings: v.number(),
-    mealType: v.union(v.literal("breakfast"), v.literal("lunch"), v.literal("dinner"), v.literal("snack")),
-    ingredients: v.array(v.object({
-      foodId: v.id("foodCompositionEntries"), grams: v.number(),
-      version: v.string(), updatedAt: v.number(),
-    })),
+    mealType: v.union(
+      v.literal("breakfast"),
+      v.literal("lunch"),
+      v.literal("dinner"),
+      v.literal("snack"),
+    ),
+    ingredients: v.array(
+      v.object({
+        foodId: v.id("foodCompositionEntries"),
+        grams: v.number(),
+        version: v.string(),
+        updatedAt: v.number(),
+      }),
+    ),
   }).index("by_owner", ["owner"]),
   personalMenus: defineTable({
     // Older menus reference saved recipes. AI plans keep versioned food portions only.
     documents: v.optional(v.array(v.string())),
-    schedule: v.optional(v.array(v.object({
-      date: v.string(), slot: v.string(), recipes: v.array(v.string()),
-      ingredients: v.array(v.object({
-        foodId: v.id("foodCompositionEntries"), grams: v.number(),
-        version: v.string(), updatedAt: v.number(),
-      })),
-    }))),
+    schedule: v.optional(
+      v.array(
+        v.object({
+          date: v.string(),
+          slot: v.string(),
+          recipes: v.array(v.string()),
+          ingredients: v.array(
+            v.object({
+              foodId: v.id("foodCompositionEntries"),
+              grams: v.number(),
+              version: v.string(),
+              updatedAt: v.number(),
+            }),
+          ),
+        }),
+      ),
+    ),
     owner: v.string(),
     title: v.string(),
-    meals: v.array(v.object({
-      date: v.string(), recipeId: v.id("personalRecipes"), portions: v.number(),
-    })),
+    meals: v.array(
+      v.object({
+        date: v.string(),
+        recipeId: v.id("personalRecipes"),
+        portions: v.number(),
+      }),
+    ),
   }).index("by_owner", ["owner"]),
   recipes: defineTable({
     sourceId: v.id("nutritionSources"),
@@ -413,7 +483,11 @@ export default defineSchema({
     excludedAllergens: v.array(v.string()),
     excludedFoods: v.array(v.string()),
     sourceVersion: v.string(),
-    status: v.union(v.literal("draft"), v.literal("saved"), v.literal("archived")),
+    status: v.union(
+      v.literal("draft"),
+      v.literal("saved"),
+      v.literal("archived"),
+    ),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

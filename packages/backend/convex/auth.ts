@@ -105,3 +105,28 @@ export async function requireActiveStaff(
 
 export const requireAdmin = (ctx: StaffDatabaseContext) =>
   requireActiveStaff(ctx, "admin");
+
+// Legacy rows use Clerk subject alone. Only the deployment's own issuer may
+// resolve those rows. New profile ownership uses the full token identifier.
+export async function clientIdentity(ctx: AuthenticatedContext) {
+  const user = await ctx.auth.getUserIdentity();
+  const issuer =
+    process.env.CLERK_JWT_ISSUER_DOMAIN?.trim() ||
+    "https://clerk.trinityhealthsolution.com.et";
+  if (
+    !user?.subject ||
+    !user.tokenIdentifier ||
+    !user.email?.trim() ||
+    user.emailVerified !== true ||
+    user.issuer.replace(/\/$/, "") !== issuer.replace(/\/$/, "")
+  )
+    return null;
+  return user;
+}
+
+export async function requireClient(ctx: AuthenticatedContext) {
+  const user = await clientIdentity(ctx);
+  if (!user)
+    throw new Error("Sign in with Google or a verified email to continue.");
+  return user;
+}

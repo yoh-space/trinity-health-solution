@@ -1,4 +1,5 @@
 "use client";
+import {useClerk, useAuth} from "@clerk/nextjs";
 
 import { useState } from "react";
 import Image from "next/image";
@@ -20,6 +21,8 @@ import {
 import { useMarketingLanguage } from "./MarketingLanguageContext";
 
 export function PantryExplorerSection() {
+  const {userId}=useAuth();
+  const {openSignIn}=useClerk();
   const { language, t } = useMarketingLanguage();
   const hasSavedProfile = useQuery(anyApi.onboarding.hasProfile);
   const generateMealIdea = useAction(anyApi.pantry.generateMealIdea);
@@ -52,6 +55,7 @@ export function PantryExplorerSection() {
   };
 
   const requestMealIdea = async () => {
+    if (!userId) return openSignIn({forceRedirectUrl:window.location.pathname+"#pantry"});
     if (!consented || isGenerating) return;
 
     const ingredients = [
@@ -291,7 +295,7 @@ export function PantryExplorerSection() {
             <button
               type="button"
               onClick={() => void requestMealIdea()}
-              disabled={!consented || isGenerating}
+              disabled={!!userId && (!consented || isGenerating)}
               className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1c573e] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#164531] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isGenerating ? (
@@ -299,7 +303,7 @@ export function PantryExplorerSection() {
               ) : (
                 <Utensils size={17} />
               )}
-              {isGenerating
+              {!userId ? t("Sign in for meal ideas", "ለምግብ ሀሳቦች ይግቡ") : isGenerating
                 ? t("Creating your idea…", "የምግብ ሀሳብ በማዘጋጀት ላይ…")
                 : t("Suggest a meal", "የምግብ ሀሳብ ያግኙ")}
             </button>

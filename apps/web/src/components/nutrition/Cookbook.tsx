@@ -1,5 +1,5 @@
 "use client";
-import { useConvexAuth, useMutation, usePaginatedQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery, usePaginatedQuery } from "convex/react";
 import { anyApi } from "convex/server";
 import {
   type FoodCompositionEntry,
@@ -31,7 +31,10 @@ export type Dish = {
   foodIds: string[];
 };
 export function useCookbook() {
-  const { isAuthenticated, isLoading } = useConvexAuth();
+  const { isAuthenticated: signedIn, isLoading: connecting } = useConvexAuth();
+  const verified = useQuery(anyApi.onboarding.canUseCare, signedIn ? {} : "skip");
+  const isAuthenticated = signedIn && verified === true;
+  const isLoading = connecting || (signedIn && verified === undefined);
   const saved = usePaginatedQuery(
     anyApi.cookbook.recipes,
     isAuthenticated ? {} : "skip",

@@ -257,7 +257,7 @@ export default function TrinityHomeScreen() {
             minutes={copy.readTime(4)}
             image={require("../assets/images/pregnancy-plate.jpg")}
             saved={savedIds.includes("pregnancy")}
-            onToggleSaved={() => toggleSaved("pregnancy")}
+            onToggleSaved={() => !isSignedIn ? router.push("/(auth)/sign-in") : toggleSaved("pregnancy")}
             onPress={() => openArticle("pregnancy")}
           />
           <HomeLessonCard
@@ -266,7 +266,7 @@ export default function TrinityHomeScreen() {
             minutes={copy.readTime(3)}
             image={require("../assets/images/child-feeding.jpg")}
             saved={savedIds.includes("child-nutrition")}
-            onToggleSaved={() => toggleSaved("child-nutrition")}
+            onToggleSaved={() => !isSignedIn ? router.push("/(auth)/sign-in") : toggleSaved("child-nutrition")}
             onPress={() => openArticle("child-nutrition")}
           />
 

@@ -1,6 +1,146 @@
-import { v } from "convex/values";
-import { type Auth } from "convex/server";
 import { internalQuery, mutation, query } from "./_generated/server";
+import { v } from "convex/values";
+import { clientIdentity, requireClient } from "./auth";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+
+function selfProfile(ctx: QueryCtx, owner: string) {
+  return ctx.db
+    .query("healthProfiles")
+    .withIndex("by_owner_and_kind", (q) =>
+      q.eq("owner", owner).eq("kind", "self"),
+    )
+    .unique();
+}
+
+function legacyProfile(ctx: QueryCtx, userId: string) {
+  return ctx.db
+    .query("onboardingProfiles")
+    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .unique();
+}
+
+// Lazy migration runs in the same transaction as a legacy save. Never infer
+// a birth date, diagnosis, child identity or permission to share with AI.
+async function syncSelf(
+  ctx: MutationCtx,
+  owner: string,
+  legacy: Doc<"onboardingProfiles"> | null,
+  fromSave = false,
+) {
+  const existing = await selfProfile(ctx, owner);
+  if (existing && (!fromSave || !legacy)) return existing._id;
+  const now = Date.now();
+  const profileId =
+    existing?._id ??
+    (await ctx.db.insert("healthProfiles", {
+      owner,
+      kind: "self",
+      createdAt: now,
+      updatedAt: now,
+      needsReview: !!legacy,
+    }));
+  if (
+    !legacy ||
+    legacy.audience !== "myself" ||
+    !Number.isFinite(legacy.consentedAt) ||
+    legacy.consentedAt <= 0 ||
+    !Number.isFinite(legacy.updatedAt) ||
+    legacy.updatedAt <= 0
+  )
+    return profileId;
+  const { ageYears, heightCm, weightKg, updatedAt, formulaSex } = legacy;
+  const ageBand = getOpalAgeBand(legacy.age);
+  const adult =
+    ageBand &&
+    ["age18to39", "age40to59", "age60plus"].includes(ageBand) &&
+    !legacy.support.includes("pregnancy");
+  const validAge =
+    adult &&
+    ageYears !== undefined &&
+    Number.isInteger(ageYears) &&
+    ageYears >= 18 &&
+    ageYears <= 100 &&
+    ageBand ===
+      (ageYears < 40 ? "age18to39" : ageYears < 60 ? "age40to59" : "age60plus");
+  await ctx.db.patch("healthProfiles", profileId, {
+    legacySource: legacy._id,
+    sourceUpdatedAt: updatedAt,
+    updatedAt: now,
+    needsReview: true,
+    reportedAge: validAge ? ageYears : undefined,
+    ageBand,
+    formulaSex: adult ? formulaSex : undefined,
+    activity: legacy.activity,
+    goals: legacy.goals,
+    eatingPatterns: legacy.eatingPatterns,
+  });
+  if (
+    adult &&
+    heightCm !== undefined &&
+    weightKg !== undefined &&
+    heightCm >= 100 &&
+    heightCm <= 250 &&
+    weightKg >= 25 &&
+    weightKg <= 300
+  ) {
+    const last = await ctx.db
+      .query("healthMeasurements")
+      .withIndex("by_profileId_and_recordedAt", (q) =>
+        q.eq("profileId", profileId),
+      )
+      .order("desc")
+      .first();
+    if (last?.heightCm !== heightCm || last.weightKg !== weightKg) {
+      await ctx.db.insert("healthMeasurements", {
+        profileId,
+        recordedAt: updatedAt,
+        heightCm,
+        weightKg,
+        source: "onboarding",
+      });
+    }
+  }
+  await ctx.db.insert("consentRecords", {
+    profileId,
+    actor: owner,
+    purpose: "storage",
+    granted: true,
+    recordedAt: legacy.consentedAt,
+    version: "onboarding-v1",
+  });
+  return profileId;
+}
+
+export const ensureHealthProfile = mutation({
+  args: {},
+  returns: v.id("healthProfiles"),
+  handler: async (ctx) => {
+    const user = await requireClient(ctx);
+    return syncSelf(
+      ctx,
+      user.tokenIdentifier,
+      await legacyProfile(ctx, user.subject),
+    );
+  },
+});
+
+export const myHealthProfile = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireClient(ctx);
+    const profile = await selfProfile(ctx, user.tokenIdentifier);
+    if (!profile) return null;
+    const latestMeasurement = await ctx.db
+      .query("healthMeasurements")
+      .withIndex("by_profileId_and_recordedAt", (q) =>
+        q.eq("profileId", profile._id),
+      )
+      .order("desc")
+      .first();
+    return { profile, latestMeasurement };
+  },
+});
 
 const mealIdeaPreferenceIds = [
   "plantBased",
@@ -58,16 +198,10 @@ function getOpalAgeBand(value: string) {
   }
 }
 
-async function requireUserId({ auth }: { auth: Auth }) {
-  const identity = await auth.getUserIdentity();
-  if (!identity?.subject) throw new Error("Sign in is required to save a profile");
-  return identity.subject;
-}
-
 export const getProfile = query({
   args: {},
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await clientIdentity(ctx);
     if (!identity?.subject) return null;
 
     return await ctx.db
@@ -81,7 +215,7 @@ export const hasProfile = query({
   args: {},
   returns: v.boolean(),
   handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
+    const identity = await clientIdentity(ctx);
     if (!identity?.subject) return false;
 
     const profile = await ctx.db
@@ -170,7 +304,8 @@ export const saveProfile = mutation({
     formulaSex: v.optional(v.union(v.literal("male"), v.literal("female"))),
   },
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
+    const user = await requireClient(ctx);
+    const userId = user.subject;
     const updatedAt = Date.now();
     const isAdult = ["age18to39", "age40to59", "age60plus"].includes(args.age);
     if (
@@ -182,7 +317,9 @@ export const saveProfile = mutation({
         !isAdult ||
         args.support.includes("pregnancy"))
     ) {
-      throw new Error("Exact age is only accepted for an adult profile for yourself.");
+      throw new Error(
+        "Exact age is only accepted for an adult profile for yourself.",
+      );
     }
     if (
       args.formulaSex !== undefined &&
@@ -190,7 +327,9 @@ export const saveProfile = mutation({
         !isAdult ||
         args.support.includes("pregnancy"))
     ) {
-      throw new Error("Equation choice is only accepted for an adult profile for yourself.");
+      throw new Error(
+        "Equation choice is only accepted for an adult profile for yourself.",
+      );
     }
     const bmiEligible =
       args.audience === "myself" &&
@@ -200,7 +339,11 @@ export const saveProfile = mutation({
     let heightCm: number | undefined;
     let weightKg: number | undefined;
     let bmi: number | undefined;
-    if (bmiEligible && args.heightCm !== undefined && args.weightKg !== undefined) {
+    if (
+      bmiEligible &&
+      args.heightCm !== undefined &&
+      args.weightKg !== undefined
+    ) {
       if (
         !Number.isFinite(args.heightCm) ||
         !Number.isFinite(args.weightKg) ||
@@ -227,7 +370,9 @@ export const saveProfile = mutation({
         ? args.ageYears
         : undefined;
     const formulaSex =
-      args.audience === "myself" && isAdult && !args.support.includes("pregnancy")
+      args.audience === "myself" &&
+      isAdult &&
+      !args.support.includes("pregnancy")
         ? args.formulaSex
         : undefined;
 
@@ -258,10 +403,21 @@ export const saveProfile = mutation({
       .query("onboardingProfiles")
       .withIndex("by_userId", (q) => q.eq("userId", userId))
       .unique();
-    if (existing) {
-      await ctx.db.replace(existing._id, profile);
-      return existing._id;
-    }
-    return await ctx.db.insert("onboardingProfiles", profile);
+    const id =
+      existing?._id ?? (await ctx.db.insert("onboardingProfiles", profile));
+    if (existing) await ctx.db.replace("onboardingProfiles", id, profile);
+    await syncSelf(
+      ctx,
+      user.tokenIdentifier,
+      await ctx.db.get("onboardingProfiles", id),
+      true,
+    );
+    return id;
   },
+});
+
+export const canUseCare = query({
+  args: {},
+  returns: v.boolean(),
+  handler: async (ctx) => Boolean(await clientIdentity(ctx)),
 });

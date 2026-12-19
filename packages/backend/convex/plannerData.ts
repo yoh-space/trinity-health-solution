@@ -1,3 +1,4 @@
+import {clientIdentity} from "./auth";
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 import {
@@ -19,7 +20,7 @@ import { selection } from "./ai/mealSelection";
 export const options = internalQuery({
   args: selection,
   handler: async (ctx, args) => {
-    const who = await ctx.auth.getUserIdentity();
+    const who = await clientIdentity(ctx);
     if (!who) throw new ConvexError("SIGN_IN");
     if (
       (!args.foods.length && !args.recipes.length) ||
@@ -146,7 +147,7 @@ export const store = internalMutation({
     ),
   },
   handler: async (ctx, args) => {
-    const who = await ctx.auth.getUserIdentity();
+    const who = await clientIdentity(ctx);
     if (!who) throw new ConvexError("SIGN_IN");
     await hydrate(ctx, args.schedule);
     return ctx.db.insert("personalMenus", {
@@ -163,7 +164,7 @@ export const store = internalMutation({
 export const open = query({
   args: { id: v.id("personalMenus") },
   handler: async (ctx, { id }) => {
-    const who = await ctx.auth.getUserIdentity();
+    const who = await clientIdentity(ctx);
     const menu = await ctx.db.get(id);
     if (!who || !menu || menu.owner !== who.tokenIdentifier) return null;
     try {

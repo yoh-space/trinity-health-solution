@@ -1,4 +1,5 @@
 "use client";
+import {useClerk, useAuth} from "@clerk/nextjs";
 
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -52,6 +53,8 @@ function getFallbackCoverImage(item: EducationItem) {
 }
 
 export function EducationLibrary() {
+  const {userId}=useAuth();
+  const {openSignIn}=useClerk();
   const remote = useQuery(anyApi.education.listPublished) as
     | EducationItem[]
     | undefined;
@@ -83,6 +86,7 @@ export function EducationLibrary() {
   }, [category, items, search]);
 
   const toggleSaved = (id: string) => {
+    if (!userId) return openSignIn();
     setSaved((current) =>
       current.includes(id)
         ? current.filter((value) => value !== id)

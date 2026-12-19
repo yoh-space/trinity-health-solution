@@ -1,12 +1,9 @@
-import { useAuth } from "@clerk/expo";
-import { Redirect, Stack } from "expo-router";
-
+import { Stack } from "expo-router";
+import { ClientGate } from "../../components/ClientGate";
 export default function AppLayout() {
-  const { isLoaded, isSignedIn } = useAuth();
-
-  if (!isLoaded) return null;
-
-  if (!isSignedIn) return <Redirect href="/public/home" />;
-
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <ClientGate>
+      <Stack screenOptions={{ headerShown: false }} />
+    </ClientGate>
+  );
 }
