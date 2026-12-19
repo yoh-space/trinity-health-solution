@@ -64,4 +64,4 @@ jobs:
         run: pnpm --filter native-app typecheck
 
       - name: Backend tests
-        run: pnpm --filter @packages/backend run test --if-present
+        run: pnpm --filter @packages/backend run test

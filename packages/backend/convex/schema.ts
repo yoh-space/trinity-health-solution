@@ -39,7 +39,10 @@ export default defineSchema({
     recordedAt: v.number(),
     heightCm: v.number(),
     weightKg: v.number(),
-    source: v.literal("onboarding"),
+    source: v.union(v.literal("onboarding"), v.literal("dashboard")),
+    reviewStatus: v.optional(
+      v.union(v.literal("clientReported"), v.literal("reviewed")),
+    ),
   }).index("by_profileId_and_recordedAt", ["profileId", "recordedAt"]),
   consentRecords: defineTable({
     profileId: v.id("healthProfiles"),

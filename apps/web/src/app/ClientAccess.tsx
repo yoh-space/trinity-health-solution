@@ -11,7 +11,7 @@ export function ClientAccess({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const path = usePathname();
   const protectedPage =
-    /^\/(notes|portal|ask-opal|nutrition\/(calculator|meal-plans|infant-feeding|ncd))(\/|$)/.test(
+    /^\/(profile|notes|portal|ask-opal|nutrition\/(calculator|meal-plans|infant-feeding|ncd))(\/|$)/.test(
       path,
     );
   const verified = useQuery(
