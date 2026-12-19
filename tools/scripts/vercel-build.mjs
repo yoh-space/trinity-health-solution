@@ -70,6 +70,11 @@ if (process.argv[2] === "build-web") {
   // Manually managed deployments must also serve the public queries.
   await Promise.all([
     checkQuery(
+      "staff:myAccess",
+      {},
+      (value) => value?.status === "signedOut" && value.role === null,
+    ),
+    checkQuery(
       "nutrition:listApprovedInfantPlans",
       { ageBand: "under6m" },
       Array.isArray,

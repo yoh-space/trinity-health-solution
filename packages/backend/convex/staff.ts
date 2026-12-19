@@ -7,7 +7,7 @@ import { mutation, query } from "./_generated/server";
 import {
   requireActiveStaff,
   requireIdentity,
-  isDesignatedAdminEmail,
+  staffAccess,
   getEffectiveRole,
   type StaffRole,
 } from "./auth";
@@ -69,6 +69,20 @@ function normalizeProfileText(value: string, label: string, maxLength: number) {
   return normalized;
 }
 
+export const myAccess = query({
+  args: {},
+  returns: v.object({
+    role: v.union(staffRoleValidator, v.null()),
+    status: v.union(v.literal("active"), v.literal("inactive"), v.literal("duplicate"),
+      v.literal("unassigned"), v.literal("issuer"), v.literal("signedOut")),
+  }),
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return {role: null, status: "signedOut"} as const;
+    return staffAccess(ctx, identity);
+  },
+});
+
 export const getMyProfile = query({
   args: {},
   returns: v.union(profileValidator, v.null()),
@@ -81,10 +95,10 @@ export const getMyProfile = query({
       .withIndex("by_clerkUserId", (q) =>
         q.eq("clerkUserId", identity.subject),
       )
-      .unique();
+      .first();
     if (!profile) return null;
 
-    const effectiveRole = getEffectiveRole(identity);
+    const effectiveRole = (await staffAccess(ctx, identity)).role;
 
     return {
       _id: profile._id,
@@ -104,7 +118,7 @@ export const getMyProfile = query({
 
 /**
  * Creates a directory record for the signed-in staff account on first use.
- * The role is always derived from the verified Clerk JWT claim.
+ * Only non-admin staff claims can initialize a new directory record.
  */
 export const ensureMyProfile = mutation({
   args: {
@@ -114,7 +128,9 @@ export const ensureMyProfile = mutation({
   returns: v.id("staffProfiles"),
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
-    const role = isDesignatedAdminEmail(identity.email) ? "admin" : getStaffRole(identity.role);
+    const access = await staffAccess(ctx, identity);
+    if (!access.role && access.status !== "unassigned") throw new Error("Staff access requires review.");
+    const role = getStaffRole(access.role ?? getEffectiveRole(identity));
     const displayName = normalizeProfileText(args.displayName, "Name", 80);
     const specialty = normalizeProfileText(args.specialty, "Specialty", 100);
     const existing = await ctx.db
@@ -122,7 +138,7 @@ export const ensureMyProfile = mutation({
       .withIndex("by_clerkUserId", (q) =>
         q.eq("clerkUserId", identity.subject),
       )
-      .unique();
+      .first();
 
     if (existing) {
       if (identity.email && existing.email !== identity.email) {
@@ -131,26 +147,9 @@ export const ensureMyProfile = mutation({
           updatedAt: Date.now(),
         });
       }
-      if (existing.role !== role) {
-        if (role === "admin" && isDesignatedAdminEmail(identity.email)) {
-          await ctx.db.patch(existing._id, { role: "admin", active: true, updatedAt: Date.now() });
-          return existing._id;
-        }
-        throw new Error(
-          "Your Clerk role does not match the staff directory. Ask an administrator to correct it.",
-        );
-      }
-      if (!existing.active) {
-        if (role === "admin" && isDesignatedAdminEmail(identity.email)) {
-          await ctx.db.patch(existing._id, { active: true, updatedAt: Date.now() });
-          return existing._id;
-        }
-        throw new Error(
-          "Your staff access is inactive. Ask an administrator to restore it.",
-        );
-      }
       return existing._id;
     }
+    if (role === "admin") throw new Error("An administrator must link this profile.");
 
     const now = Date.now();
     return await ctx.db.insert("staffProfiles", {
@@ -176,8 +175,7 @@ export const listTeamMembers = query({
   returns: paginationResultValidator(teamMemberValidator),
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
-    const role = isDesignatedAdminEmail(identity.email) ? "admin" : getStaffRole(identity.role);
-    await requireActiveStaff(ctx, role);
+    const role = getStaffRole((await staffAccess(ctx, identity)).role);
     const includeInactive = args.includeInactive === true && role === "admin";
 
     const page = includeInactive
@@ -248,8 +246,7 @@ export const listAllActiveStaff = query({
   ),
   handler: async (ctx) => {
     const identity = await requireIdentity(ctx);
-    const role = isDesignatedAdminEmail(identity.email) ? "admin" : getStaffRole(identity.role);
-    await requireActiveStaff(ctx, role);
+    const role = getStaffRole((await staffAccess(ctx, identity)).role);
 
     const activeStaff = await ctx.db
       .query("staffProfiles")
@@ -291,7 +288,7 @@ export const createTeamMember = mutation({
     const existing = await ctx.db
       .query("staffProfiles")
       .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", clerkUserId))
-      .unique();
+      .first();
     if (existing) {
       throw new Error("A staff profile with this User ID already exists.");
     }
@@ -332,16 +329,17 @@ export const linkTeamMember = mutation({
       throw new Error("Enter a valid staff account email address.");
     }
 
+    const clerkUserId = normalizeProfileText(args.clerkUserId, "Clerk user ID", 255);
     const existing = await ctx.db
       .query("staffProfiles")
-      .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", args.clerkUserId))
-      .unique();
-    if (existing && existing._id !== profile._id) {
+      .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", clerkUserId))
+      .take(2);
+    if (existing.some(row => row._id !== profile._id)) {
       throw new Error("This Clerk account is already linked to another staff profile.");
     }
 
     await ctx.db.patch(profile._id, {
-      clerkUserId: normalizeProfileText(args.clerkUserId, "Clerk user ID", 255),
+      clerkUserId,
       email: normalizedEmail,
       updatedAt: Date.now(),
     });
@@ -457,14 +455,13 @@ export const updateMyAvailability = mutation({
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Authentication required.");
-    const role = isDesignatedAdminEmail(identity.email) ? "admin" : getStaffRole(identity.role);
-    await requireActiveStaff(ctx, role);
+    const role = getStaffRole((await staffAccess(ctx, identity)).role);
     const profile = await ctx.db
       .query("staffProfiles")
       .withIndex("by_clerkUserId", (q) =>
         q.eq("clerkUserId", identity.subject),
       )
-      .unique();
+      .first();
     if (!profile) throw new Error("Your staff profile is missing.");
 
     await ctx.db.patch(profile._id, {

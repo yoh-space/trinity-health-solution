@@ -1,4 +1,5 @@
 "use client";
+import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import { useState, useRef, useEffect } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
@@ -19,6 +20,7 @@ import {
 import { useMarketingLanguage } from "@/components/marketing/MarketingLanguageContext";
 
 export function ClientProfileMenu() {
+  const isAdmin = useStaffAccess().role === "admin";
   const { user, isSignedIn, isLoaded } = useUser();
   const { signOut, openUserProfile, openSignIn } = useClerk();
   const { language, t } = useMarketingLanguage();
@@ -68,7 +70,7 @@ export function ClientProfileMenu() {
   }
 
   // User is signed in: Check if admin
-  const isAdmin = user.publicMetadata?.role === "admin";
+
   const displayName = user.fullName || user.firstName || t("Client", "ደንበኛ");
   const displayContact =
     user.primaryEmailAddress?.emailAddress ||

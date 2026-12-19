@@ -1,8 +1,9 @@
 "use client";
+import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
+
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { anyApi } from "convex/server";
 import { AppointmentDayCalendar } from "@/components/appointments/AppointmentDayCalendar";
@@ -36,18 +37,6 @@ interface StaffAppointment {
 
 const statuses: RequestStatus[] = ["submitted", "inReview", "contacted", "closed"];
 
-function useStaffRole(): { isLoaded: boolean; role: StaffRole | null } {
-  const { user, isLoaded } = useUser();
-  const metadataRole = user?.publicMetadata?.role;
-  const role: StaffRole | null =
-    metadataRole === "admin"
-      ? "admin"
-      : metadataRole === "clinician" || metadataRole === "counselor"
-        ? metadataRole
-        : null;
-  return { isLoaded, role };
-}
-
 function useRoleQueue(role: StaffRole | null, status: QueueStatus, initialNumItems = 25) {
   const selectedStatus = status === "all" ? "submitted" : status;
   const clinical = usePaginatedQuery(
@@ -78,7 +67,7 @@ function statusLabel(status: RequestStatus) {
 }
 
 export function StaffRequests() {
-  const { isLoaded, role } = useStaffRole();
+  const { isLoaded, role } = useStaffAccess();
   const [status, setStatus] = useState<QueueStatus>("submitted");
   const queue = useRoleQueue(role, status);
 
@@ -130,7 +119,7 @@ export function StaffRequests() {
 }
 
 export function StaffClients() {
-  const { isLoaded, role } = useStaffRole();
+  const { isLoaded, role } = useStaffAccess();
   const submitted = useRoleQueue(role, "submitted", 20);
   const inReview = useRoleQueue(role, "inReview", 20);
   const contacted = useRoleQueue(role, "contacted", 20);
@@ -180,7 +169,7 @@ export function StaffClients() {
 }
 
 export function StaffAppointments() {
-  const { isLoaded, role } = useStaffRole();
+  const { isLoaded, role } = useStaffAccess();
   const [now] = useState(() => Date.now());
   const staffAppointments = useQuery(
     anyApi.appointments.listMyAppointments,

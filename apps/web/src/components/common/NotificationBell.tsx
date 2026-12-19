@@ -1,8 +1,9 @@
 "use client";
+import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useUser } from "@clerk/nextjs";
+
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
 import { Bell, CheckCircle2 } from "lucide-react";
@@ -25,11 +26,11 @@ function numericCount(value: Count | undefined) {
 }
 
 export function NotificationBell({ scope }: { scope: "client" | "staff" | "admin" }) {
-  const { user, isLoaded } = useUser();
+  const { role, isLoaded } = useStaffAccess();
   const [open, setOpen] = useState(false);
   const [dismissedCount, setDismissedCount] = useState(0);
   const previousCount = useRef(0);
-  const role = user?.publicMetadata?.role;
+
   const isStaff = scope !== "client";
 
   const clientRequests = useQuery(anyApi.careRequests.listMine, isLoaded && !isStaff ? {} : "skip") as
@@ -37,7 +38,7 @@ export function NotificationBell({ scope }: { scope: "client" | "staff" | "admin
     | undefined;
   const adminOverview = useQuery(
     anyApi.careRequests.getAdminDashboardOverview,
-    isLoaded && (scope === "admin" || (scope === "staff" && role === "admin")) ? {} : "skip",
+    isLoaded && isStaff && role === "admin" ? {} : "skip",
   ) as { counts: { clinical: QueueCounts; counselling: QueueCounts } } | undefined;
   const clinicalCounts = useQuery(
     anyApi.careRequests.getClinicalQueueCounts,

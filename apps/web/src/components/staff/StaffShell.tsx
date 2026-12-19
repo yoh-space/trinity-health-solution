@@ -1,4 +1,5 @@
 "use client";
+import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
@@ -22,16 +23,10 @@ import { Badge } from "../admin/ui/badge";
 import { NotificationBell } from "@/components/common/NotificationBell";
 
 export function StaffShell({ children }: { children: ReactNode }) {
-  const { user, isLoaded } = useUser();
+  const { user } = useUser();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const role = user?.publicMetadata?.role === "admin"
-    ? "admin"
-    : user?.publicMetadata?.role === "clinician"
-      ? "clinician"
-      : user?.publicMetadata?.role === "counselor"
-        ? "counselor"
-        : null;
+  const { role, isLoaded } = useStaffAccess();
 
   if (!isLoaded || !role) {
     return (

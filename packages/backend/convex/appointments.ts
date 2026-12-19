@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { type Id } from "./_generated/dataModel";
-import { requireActiveStaff, requireIdentity, type StaffRole } from "./auth";
+import { requireActiveStaff, requireIdentity, staffAccess, type StaffRole } from "./auth";
 
 const appointmentStatusValidator = v.union(
   v.literal("scheduled"),
@@ -43,11 +43,6 @@ const clientAppointmentResultValidator = v.object({
   status: v.literal("scheduled"),
 });
 
-function staffRoleFrom(value: unknown): StaffRole | null {
-  return value === "counselor" || value === "clinician" || value === "admin"
-    ? value
-    : null;
-}
 
 function roleForRequestType(
   requestType: "clinical" | "counselling",
@@ -60,9 +55,8 @@ export const listMyAppointments = query({
   returns: v.array(appointmentResultValidator),
   handler: async (ctx) => {
     const identity = await requireIdentity(ctx);
-    const role = staffRoleFrom(identity.role);
+    const role = (await staffAccess(ctx, identity)).role;
     if (!role) throw new Error("An authorized staff role is required.");
-    await requireActiveStaff(ctx, role);
 
     const appointments = await ctx.db
       .query("careAppointments")
@@ -128,7 +122,7 @@ export const listMyClientAppointments = query({
           .withIndex("by_clerkUserId", (q) =>
             q.eq("clerkUserId", appointment.staffUserId),
           )
-          .unique();
+          .first();
 
         return {
           _id: appointment._id,
@@ -174,7 +168,7 @@ export const listUpcomingForAdmin = query({
           .withIndex("by_clerkUserId", (q) =>
             q.eq("clerkUserId", appointment.staffUserId),
           )
-          .unique();
+          .first();
         return {
           _id: appointment._id,
           requestId: appointment.requestId,
@@ -196,9 +190,8 @@ export const listAppointmentsForRequest = query({
   returns: v.array(appointmentResultValidator),
   handler: async (ctx, { requestId }) => {
     const identity = await requireIdentity(ctx);
-    const role = staffRoleFrom(identity.role);
+    const role = (await staffAccess(ctx, identity)).role;
     if (!role) throw new Error("An authorized staff role is required.");
-    await requireActiveStaff(ctx, role);
 
     const request = await ctx.db.get(requestId);
     if (!request) throw new Error("This request no longer exists.");
@@ -242,11 +235,10 @@ export const scheduleMyAppointment = mutation({
   returns: v.id("careAppointments"),
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
-    const role = staffRoleFrom(identity.role);
+    const role = (await staffAccess(ctx, identity)).role;
     if (!role || role === "admin") {
       throw new Error("Only a counselor or clinician can schedule a session.");
     }
-    await requireActiveStaff(ctx, role);
 
     if (args.scheduledAt <= Date.now()) {
       throw new Error("Choose a future date and time.");
@@ -324,9 +316,8 @@ export const updateAppointmentStatus = mutation({
   returns: v.null(),
   handler: async (ctx, { appointmentId, status }) => {
     const identity = await requireIdentity(ctx);
-    const role = staffRoleFrom(identity.role);
+    const role = (await staffAccess(ctx, identity)).role;
     if (!role) throw new Error("An authorized staff role is required.");
-    await requireActiveStaff(ctx, role);
 
     const appointment = await ctx.db.get(appointmentId);
     if (!appointment) throw new Error("This appointment no longer exists.");

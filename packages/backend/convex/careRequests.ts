@@ -13,7 +13,7 @@ import {
 import { type Doc, type Id } from "./_generated/dataModel";
 import {
   getActiveStaffIdentity,
-  getEffectiveRole,
+  staffAccess,
   requireActiveStaff,
 } from "./auth";
 
@@ -637,7 +637,7 @@ export const listAdminQueuePage = query({
                 .withIndex("by_clerkUserId", (q) =>
                   q.eq("clerkUserId", assignedTo),
                 )
-                .unique()
+                .first()
             : null;
           return {
             _id: request._id,
@@ -670,9 +670,8 @@ export const getStaffRequestDetails = query({
   handler: async (ctx, { requestId }) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new Error("Authentication required.");
-    const role = getEffectiveRole(identity);
+    const role = (await staffAccess(ctx, identity)).role;
     if (!role) throw new Error("An authorized staff role is required.");
-    await requireActiveStaff(ctx, role);
 
     const request = await ctx.db.get(requestId);
     if (!request) return null;
@@ -691,7 +690,7 @@ export const getStaffRequestDetails = query({
       ? await ctx.db
           .query("staffProfiles")
           .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", assignedTo))
-          .unique()
+          .first()
       : null;
 
     return {

@@ -1,12 +1,8 @@
 import { v } from "convex/values";
-import { type Auth } from "convex/server";
 import { internal } from "./_generated/api";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import { requireRole } from "./auth";
+import { requireAdmin as requirePublisher } from "./auth";
 
-async function requirePublisher(ctx: { auth: Auth }) {
-  return await requireRole(ctx, "admin");
-}
 
 const serviceArgs = {
   slug: v.string(),

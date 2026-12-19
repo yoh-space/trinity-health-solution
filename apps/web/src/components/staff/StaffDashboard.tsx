@@ -1,4 +1,5 @@
 "use client";
+import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -6,7 +7,7 @@ import { useUser } from "@clerk/nextjs";
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { anyApi } from "convex/server";
 
-type StaffRole = "admin" | "clinician" | "counselor";
+
 type Count = number | "100+";
 
 interface QueueCounts {
@@ -40,14 +41,8 @@ function addCounts(first: Count, second: Count): Count {
 }
 
 export function StaffDashboard() {
-  const { user, isLoaded } = useUser();
-  const metadataRole = user?.publicMetadata?.role;
-  const role: StaffRole | null =
-    metadataRole === "admin"
-      ? "admin"
-      : metadataRole === "clinician" || metadataRole === "counselor"
-        ? metadataRole
-        : null;
+  const { user } = useUser();
+  const { role, isLoaded } = useStaffAccess();
   const [now] = useState(() => Date.now());
 
   const adminOverview = useQuery(

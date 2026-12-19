@@ -1,8 +1,7 @@
 import { v } from "convex/values";
-import { type Auth } from "convex/server";
 import { internal } from "./_generated/api";
 import { internalQuery, mutation, query } from "./_generated/server";
-import { requireRole } from "./auth";
+import { requireAdmin as requirePublisher } from "./auth";
 
 const contentArgs = {
   title: v.string(),
@@ -17,9 +16,6 @@ const contentArgs = {
   coverImageUrl: v.optional(v.string()),
 };
 
-async function requirePublisher(ctx: { auth: Auth }) {
-  return await requireRole(ctx, "admin");
-}
 
 async function hydrateCoverImageUrl<
   T extends { coverImageStorageId?: string; coverImageUrl?: string },

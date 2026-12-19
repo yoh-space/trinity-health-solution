@@ -5,6 +5,17 @@ import { useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 
+import { convexToken } from "@/lib/convexToken";
+
+function useTrinityAuth() {
+  const clerk = useAuth();
+  return {
+    ...clerk,
+    getToken: ({ skipCache }: { skipCache?: boolean }) =>
+      convexToken(clerk.getToken, clerk.sessionClaims, skipCache),
+  };
+}
+
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();
 const convex = convexUrl ? new ConvexReactClient(convexUrl) : null;
 
@@ -36,7 +47,7 @@ export default function ConvexClientProvider({
   }
 
   return (
-    <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+    <ConvexProviderWithClerk client={convex} useAuth={useTrinityAuth}>
       {children}
     </ConvexProviderWithClerk>
   );

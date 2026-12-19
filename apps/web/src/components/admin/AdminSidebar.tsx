@@ -42,10 +42,6 @@ export function AdminSidebar({
   const { user } = useUser();
   const { signOut } = useClerk();
 
-  const role = user?.publicMetadata?.role === "admin"
-    ? "Administrator"
-    : "Staff member";
-
   const navItems = [
     {
       group: "Operations & Triage",

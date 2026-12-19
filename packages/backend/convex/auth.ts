@@ -1,4 +1,4 @@
-import type { Auth } from "convex/server";
+import type { Auth, UserIdentity } from "convex/server";
 import type { QueryCtx } from "./_generated/server";
 
 type AuthenticatedContext = { auth: Auth };
@@ -23,9 +23,13 @@ export function isDesignatedAdminEmail(email?: string): boolean {
 
 export function getEffectiveRole(identity: {
   email?: string;
+  emailVerified?: boolean;
   role?: string;
 }): StaffRole | undefined {
-  if (isDesignatedAdminEmail(identity.email)) {
+  if (
+    identity.emailVerified === true &&
+    isDesignatedAdminEmail(identity.email)
+  ) {
     return "admin";
   }
   if (
@@ -44,69 +48,60 @@ export const requireIdentity = async (ctx: AuthenticatedContext) => {
   return identity;
 };
 
-export const getIdentityForRole = async (
-  ctx: AuthenticatedContext,
+// A directory entry is authoritative for its Clerk account. Never match staff
+// by display email or let a stale role claim undo deactivation.
+export async function staffAccess(
+  ctx: StaffDatabaseContext,
+  identity: UserIdentity,
+) {
+  const issuer =
+    process.env.CLERK_JWT_ISSUER_DOMAIN?.trim().replace(/\/$/, "") ||
+    "https://clerk.trinityhealthsolution.com.et";
+  if (identity.issuer.replace(/\/$/, "") !== issuer)
+    return { role: null, status: "issuer" } as const;
+
+  const profiles = await ctx.db
+    .query("staffProfiles")
+    .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", identity.subject))
+    .take(11);
+  // Equivalent active records agree on access. Mixed records need human review.
+  if (
+    profiles.length > 10 ||
+    profiles.some(
+      (row) =>
+        row.role !== profiles[0].role || row.active !== profiles[0].active,
+    )
+  )
+    return { role: null, status: "duplicate" } as const;
+  const profile = profiles[0];
+  if (profile) {
+    if (!profile.active) return { role: null, status: "inactive" } as const;
+    return { role: profile.role, status: "active" } as const;
+  }
+  // Bootstrap only. A verified allowlist entry doesn't create a permanent grant.
+  if (identity.emailVerified === true && isDesignatedAdminEmail(identity.email))
+    return { role: "admin", status: "active" } as const;
+  return { role: null, status: "unassigned" } as const;
+}
+
+export async function getActiveStaffIdentity(
+  ctx: StaffDatabaseContext,
   role: StaffRole,
-) => {
+) {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) return null;
-  const effectiveRole = getEffectiveRole(identity);
-  if (effectiveRole !== role) return null;
-  return { ...identity, role: effectiveRole };
-};
+  const access = await staffAccess(ctx, identity);
+  return access.role === role ? { ...identity, role } : null;
+}
 
-export const requireRole = async (
-  ctx: AuthenticatedContext,
-  role: StaffRole,
-) => {
-  const identity = await requireIdentity(ctx);
-  const effectiveRole = getEffectiveRole(identity);
-  if (effectiveRole !== role) {
-    throw new Error(`${role} access required.`);
-  }
-  return { ...identity, role: effectiveRole };
-};
-
-export const requireAdmin = async (ctx: AuthenticatedContext) =>
-  await requireRole(ctx, "admin");
-
-export const getActiveStaffIdentity = async (
+export async function requireActiveStaff(
   ctx: StaffDatabaseContext,
   role: StaffRole,
-) => {
-  const identity = await getIdentityForRole(ctx, role);
-  if (!identity) return null;
-
-  if (role === "admin" && isDesignatedAdminEmail(identity.email)) {
-    return identity;
-  }
-
-  const profile = await ctx.db
-    .query("staffProfiles")
-    .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", identity.subject))
-    .unique();
-
-  return profile?.active && profile.role === role ? identity : null;
-};
-
-export const requireActiveStaff = async (
-  ctx: StaffDatabaseContext,
-  role: StaffRole,
-) => {
-  const identity = await requireRole(ctx, role);
-
-  if (role === "admin" && isDesignatedAdminEmail(identity.email)) {
-    return identity;
-  }
-
-  const profile = await ctx.db
-    .query("staffProfiles")
-    .withIndex("by_clerkUserId", (q) => q.eq("clerkUserId", identity.subject))
-    .unique();
-
-  if (!profile || !profile.active || profile.role !== role) {
-    throw new Error("An active staff directory profile is required.");
-  }
-
+) {
+  const identity = await getActiveStaffIdentity(ctx, role);
+  if (!identity) throw new Error(`${role} access required.`);
   return identity;
-};
+}
+
+export const requireAdmin = (ctx: StaffDatabaseContext) =>
+  requireActiveStaff(ctx, "admin");

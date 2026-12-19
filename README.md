@@ -64,13 +64,15 @@ In the Convex project, configure values such as:
 CLERK_JWT_ISSUER_DOMAIN=https://your-frontend-api.clerk.accounts.dev
 ```
 
-For administrator bootstrap access, configure an explicit comma-separated allowlist in both the web and Convex environments. There are no hard-coded administrator email fallbacks:
+For administrator bootstrap access, configure an explicit comma-separated allowlist in the production Convex environment. There are no hard-coded administrator email fallbacks:
 
 ```bash
 ADMIN_EMAILS=first-admin@example.com,second-admin@example.com
 ```
 
-Users with an explicit Clerk `publicMetadata.role` of `admin` can authenticate as administrators without this bootstrap allowlist. If neither an administrator role nor the configured allowlist matches, protected administrator operations fail closed.
+Set `CLERK_JWT_ISSUER_DOMAIN` to the exact Clerk issuer for this deployment. Convex resolves staff roles by the authenticated Clerk user ID. An active admin profile authorizes its linked account independently of the primary email. Inactive profiles and conflicting records block access. Review conflicts by Clerk ID, never by email alone.
+
+For accounts without a profile, bootstrap requires a verified email on the signed token matching `ADMIN_EMAILS`. Include `email` and `email_verified` in the Clerk Convex template. Clerk metadata alone does not grant admin access. To revoke access, deactivate the linked profile and remove any bootstrap entry before deleting or relinking it. Deploy the backend before the web app so `staff:myAccess` is available.
 
 If a feature uses AI services, also add:
 

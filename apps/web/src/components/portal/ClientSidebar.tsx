@@ -1,4 +1,5 @@
 "use client";
+import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -33,9 +34,10 @@ export function ClientSidebar({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentTab = searchParams.get("tab") || activeTab || "overview";
+  const isAdmin = useStaffAccess().role === "admin";
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
-  const isAdmin = user?.publicMetadata?.role === "admin";
+
   const displayName = user?.fullName || user?.firstName || "Client Account";
   const displayContact =
     user?.primaryEmailAddress?.emailAddress ||
@@ -149,7 +151,7 @@ export function ClientSidebar({
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             {user?.imageUrl ? (
-              <img src={user.imageUrl} alt={displayName} className="size-9 rounded-full object-cover ring-1 ring-[#cbd8cb]" />
+              <Image unoptimized width={36} height={36} src={user.imageUrl} alt={displayName} className="size-9 rounded-full object-cover ring-1 ring-[#cbd8cb]" />
             ) : (
               <div className="grid size-9 place-items-center rounded-full bg-[#1c573e] text-xs font-bold text-white">
                 {displayName.charAt(0).toUpperCase()}

@@ -82,7 +82,7 @@ Each plan needs age-appropriate feeding frequency, texture, responsive-feeding g
 
 ### 4. The founder admin role is configurable but not yet granted
 
-`packages/backend/convex/auth.ts` and `apps/web/src/lib/server/adminAccess.ts` both read `ADMIN_EMAILS`. A matching verified Clerk email receives an effective admin role. `staff.ensureMyProfile` can create or activate the admin profile on first use. The admin UI already exposes team and content management, and the Convex mutations enforce admin access.
+Convex resolves staff roles through linked active profiles and verified bootstrap addresses. See the README for current access and revocation rules.
 
 The note contains an incomplete placeholder rather than a usable email address. The operational task is therefore:
 

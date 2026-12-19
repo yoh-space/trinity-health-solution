@@ -1,25 +1,19 @@
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
-import { ADMIN_EMAILS, isAdminAccessConfigured } from "@/lib/server/adminAccess";
+import { fetchQuery } from "convex/nextjs";
+import { anyApi } from "convex/server";
+import { convexToken } from "@/lib/convexToken";
 const STAFF_ROLES = ["admin", "clinician", "counselor"] as const;
 type StaffRole = (typeof STAFF_ROLES)[number];
 
 async function getAdminContext() {
-  const { userId } = await auth();
+  const { userId, getToken, sessionClaims } = await auth();
   if (!userId) return null;
-
+  const token = await convexToken(getToken, sessionClaims);
+  if (!token) return null;
+  const access = await fetchQuery(anyApi.staff.myAccess, {}, { token });
+  if (access?.role !== "admin") return null;
   const client = await clerkClient();
-  const user = await client.users.getUser(userId);
-  const email = user.primaryEmailAddress?.emailAddress.toLowerCase().trim();
-  if (user.publicMetadata.role !== "admin" && !isAdminAccessConfigured()) {
-    throw new Error(
-      "ADMIN_EMAILS is not configured. Assign an admin Clerk role or configure bootstrap admin emails.",
-    );
-  }
-  if (user.publicMetadata.role !== "admin" && !ADMIN_EMAILS.has(email ?? "")) {
-    return null;
-  }
-
   return { client, userId };
 }
 
@@ -46,19 +40,6 @@ export async function GET(request: Request) {
     }
 
     const url = new URL(request.url);
-    const role = url.searchParams.get("role");
-    if (role === "admin") {
-      const { data } = await admin.client.users.getUserList({ limit: 500 });
-      const administrators = data.filter((candidate) => {
-        const email = candidate.primaryEmailAddress?.emailAddress?.toLowerCase().trim();
-        return Boolean(email) &&
-          (candidate.publicMetadata.role === "admin" || ADMIN_EMAILS.has(email ?? ""));
-      });
-      return NextResponse.json({
-        users: administrators.map((user) => emailAndName(user)),
-      });
-    }
-
     const email = url.searchParams.get("email")?.trim().toLowerCase();
     if (email) {
       const { data } = await admin.client.users.getUserList({
@@ -141,7 +122,7 @@ export async function POST(request: Request) {
       : null;
     const publicMetadata = { ...target.publicMetadata };
     if (role === null) {
-      delete publicMetadata.role;
+      publicMetadata.role = null;
     } else {
       publicMetadata.role = role;
     }
