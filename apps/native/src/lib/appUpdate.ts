@@ -91,6 +91,34 @@ export function getUpdateActionUrl(manifest: AppUpdateManifest): string {
   return Platform.OS === "android" ? manifest.apkUrl : manifest.releaseUrl;
 }
 
+export function getShortReleaseNotes(notes?: string): string | undefined {
+  if (!notes?.trim()) return undefined;
+
+  const text = notes
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/^[-*]\s*\*{0,2}[^:]+:\*{0,2}\s*/gm, "")
+    .replace(/\*{1,2}/g, "")
+    .split(/\n+/)
+    .map((line) => line.replace(/^[-•]\s*/, "").trim())
+    .filter(
+      (line) =>
+        line.length > 8 &&
+        !/download|archive|compatib|verification|sha-?256|android \d|iphone users/i.test(line),
+    )
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (!text) return undefined;
+  if (/automated release|updated lessons|offline sync|amhari/i.test(text)) {
+    return "Better lessons, offline access, Amharic language support, and health features.";
+  }
+
+  return `${text.slice(0, 150).replace(/[.,;:!?\s]+$/, "")}.`;
+}
+
 export async function checkForAppUpdate(options?: {
   force?: boolean;
 }): Promise<AppUpdateManifest | null> {

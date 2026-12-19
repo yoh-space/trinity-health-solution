@@ -14,24 +14,23 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   checkForAppUpdate,
   getCurrentAppVersion,
+  getShortReleaseNotes,
   getUpdateActionUrl,
   type AppUpdateManifest,
 } from "../../lib/appUpdate";
 
 export function AppUpdatePrompt() {
   const [update, setUpdate] = useState<AppUpdateManifest | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [opening, setOpening] = useState(false);
   const isMounted = useRef(true);
   const isChecking = useRef(false);
 
   const check = useCallback(async () => {
     if (isChecking.current) return;
     isChecking.current = true;
-    setChecking(true);
     const result = await checkForAppUpdate();
     if (isMounted.current) {
       setUpdate(result);
-      setChecking(false);
     }
     isChecking.current = false;
   }, []);
@@ -49,16 +48,34 @@ export function AppUpdatePrompt() {
   }, [check]);
 
   const openUpdate = async () => {
-    if (!update) return;
+    if (!update || opening) return;
+    setOpening(true);
     const url = getUpdateActionUrl(update);
     try {
-      await Linking.openURL(url);
+      let opened = false;
+      if (await Linking.canOpenURL(url)) {
+        await Linking.openURL(url);
+        opened = true;
+      } else if (url !== update.releaseUrl && (await Linking.canOpenURL(update.releaseUrl))) {
+        await Linking.openURL(update.releaseUrl);
+        opened = true;
+      }
+      if (opened) setUpdate(null);
+    } catch {
+      if (url !== update.releaseUrl) {
+        try {
+          await Linking.openURL(update.releaseUrl);
+          setUpdate(null);
+        } catch {
+          // Keep the prompt open so the user can try again.
+        }
+      }
     } finally {
-      setUpdate(null);
+      setOpening(false);
     }
   };
 
-  const releaseNotes = update?.releaseNotes?.trim();
+  const releaseNotes = getShortReleaseNotes(update?.releaseNotes);
 
   return (
     <Modal
@@ -97,7 +114,7 @@ export function AppUpdatePrompt() {
               accessibilityRole="button"
               accessibilityLabel="Download the latest Trinity Health Solution update"
             >
-              {checking ? <ActivityIndicator color="#fff" /> : <Ionicons name="download-outline" size={19} color="#fff" />}
+              {opening ? <ActivityIndicator color="#fff" /> : <Ionicons name="download-outline" size={19} color="#fff" />}
               <Text style={styles.updateButtonText}>Update now</Text>
             </Pressable>
             <Pressable
@@ -123,11 +140,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 22,
   },
-  safeArea: { width: "100%" },
+  safeArea: { justifyContent: "center", width: "100%" },
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: 24,
     elevation: 18,
+    maxHeight: "90%",
     padding: 24,
     shadowColor: "#052516",
     shadowOffset: { width: 0, height: 10 },
