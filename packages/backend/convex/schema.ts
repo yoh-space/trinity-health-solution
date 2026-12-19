@@ -7,6 +7,22 @@ export default defineSchema({
     kind: v.union(v.literal("self"), v.literal("dependent")),
     createdAt: v.number(),
     updatedAt: v.number(),
+    displayName: v.optional(v.string()),
+    relationship: v.optional(
+      v.union(
+        v.literal("self"),
+        v.literal("child"),
+        v.literal("adultDependent"),
+        v.literal("caregiver"),
+      ),
+    ),
+    authorizationStatus: v.optional(
+      v.union(
+        v.literal("self"),
+        v.literal("guardianConfirmed"),
+        v.literal("adultAuthorized"),
+      ),
+    ),
     birthDate: v.optional(v.string()),
     legacySource: v.optional(v.id("onboardingProfiles")),
     sourceUpdatedAt: v.optional(v.number()),

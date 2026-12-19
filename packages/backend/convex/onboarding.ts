@@ -4,6 +4,69 @@ import { clientIdentity, requireClient } from "./auth";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 
+const serviceRequirementCatalog = [
+  {
+    service: "opal",
+    version: "phase-2-v1",
+    title: "Ask Opal",
+    fields: ["selectedPerson", "language", "opalConsent"],
+    optionalFields: ["goals"],
+    declineBehavior: "You can still browse learning content and request professional care.",
+  },
+  {
+    service: "adultNutrition",
+    version: "phase-2-v1",
+    title: "Nutrition calculator",
+    fields: ["selectedPerson", "heightCm", "weightKg", "ageYears", "activity"],
+    optionalFields: ["formulaSex", "goals"],
+    declineBehavior: "Without enough information, Trinity will not show a personalized estimate.",
+  },
+  {
+    service: "mealPlanning",
+    version: "phase-2-v1",
+    title: "Meal planning",
+    fields: ["selectedPerson", "goals", "allergies", "availableIngredients"],
+    optionalFields: ["budget", "recipes", "mealSlots"],
+    declineBehavior: "You can use general recipes or request a plan from Trinity.",
+  },
+  {
+    service: "infantFeeding",
+    version: "phase-2-v1",
+    title: "Infant feeding",
+    fields: ["selectedPerson", "birthDate", "feedingMethod"],
+    optionalFields: ["feedingDifficulties", "allergies"],
+    declineBehavior: "Unsafe or complex cases are directed to a qualified professional.",
+  },
+  {
+    service: "counselling",
+    version: "phase-2-v1",
+    title: "Counselling",
+    fields: ["selectedPerson", "supportNeeded", "contactPreference"],
+    optionalFields: ["wellbeingContext"],
+    declineBehavior: "You can request direct support without sharing unrelated health details.",
+  },
+] as const;
+
+export const serviceRequirements = query({
+  args: {},
+  returns: v.array(
+    v.object({
+      service: v.string(),
+      version: v.string(),
+      title: v.string(),
+      fields: v.array(v.string()),
+      optionalFields: v.array(v.string()),
+      declineBehavior: v.string(),
+    }),
+  ),
+  handler: async () =>
+    serviceRequirementCatalog.map((requirement) => ({
+      ...requirement,
+      fields: [...requirement.fields],
+      optionalFields: [...requirement.optionalFields],
+    })),
+});
+
 function selfProfile(ctx: QueryCtx, owner: string) {
   return ctx.db
     .query("healthProfiles")
@@ -139,6 +202,86 @@ export const myHealthProfile = query({
       .order("desc")
       .first();
     return { profile, latestMeasurement };
+  },
+});
+
+const dependentRelationshipValidator = v.union(
+  v.literal("child"),
+  v.literal("adultDependent"),
+  v.literal("caregiver"),
+);
+
+function validBirthDate(value: string) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
+}
+
+export const myCareProfiles = query({
+  args: {},
+  returns: v.array(
+    v.object({
+      id: v.id("healthProfiles"),
+      kind: v.union(v.literal("self"), v.literal("dependent")),
+      displayName: v.optional(v.string()),
+      relationship: v.optional(v.string()),
+      birthDate: v.optional(v.string()),
+      authorizationStatus: v.optional(v.string()),
+      updatedAt: v.number(),
+    }),
+  ),
+  handler: async (ctx) => {
+    const user = await requireClient(ctx);
+    const profiles = await ctx.db
+      .query("healthProfiles")
+      .withIndex("by_owner_and_kind", (q) => q.eq("owner", user.tokenIdentifier))
+      .collect();
+    return profiles.map((profile) => ({
+      id: profile._id,
+      kind: profile.kind,
+      ...(profile.displayName ? { displayName: profile.displayName } : {}),
+      ...(profile.relationship ? { relationship: profile.relationship } : {}),
+      ...(profile.birthDate ? { birthDate: profile.birthDate } : {}),
+      ...(profile.authorizationStatus
+        ? { authorizationStatus: profile.authorizationStatus }
+        : {}),
+      updatedAt: profile.updatedAt,
+    }));
+  },
+});
+
+export const createDependent = mutation({
+  args: {
+    displayName: v.string(),
+    relationship: dependentRelationshipValidator,
+    birthDate: v.optional(v.string()),
+    authorizationConfirmed: v.literal(true),
+  },
+  returns: v.id("healthProfiles"),
+  handler: async (ctx, args) => {
+    const user = await requireClient(ctx);
+    const displayName = args.displayName.trim();
+    if (displayName.length < 2 || displayName.length > 80) {
+      throw new Error("Enter a name between 2 and 80 characters.");
+    }
+    if (args.relationship === "child" && !args.birthDate) {
+      throw new Error("A child's birth date is required.");
+    }
+    if (args.birthDate && !validBirthDate(args.birthDate)) {
+      throw new Error("Use a valid birth date in YYYY-MM-DD format.");
+    }
+
+    const now = Date.now();
+    return ctx.db.insert("healthProfiles", {
+      owner: user.tokenIdentifier,
+      kind: "dependent",
+      displayName,
+      relationship: args.relationship,
+      authorizationStatus:
+        args.relationship === "child" ? "guardianConfirmed" : "adultAuthorized",
+      ...(args.birthDate ? { birthDate: args.birthDate } : {}),
+      createdAt: now,
+      updatedAt: now,
+      needsReview: true,
+    });
   },
 });
 

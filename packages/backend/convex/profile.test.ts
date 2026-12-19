@@ -175,3 +175,50 @@ test("a fresh account starts empty and can save a clinical request", async () =>
       .query(api.careRequests.listMine, {}),
   ).toEqual([]);
 });
+
+test("phase 2 exposes versioned requirements and keeps dependents private", async () => {
+  const t = convexTest(schema, modules);
+  const me = t.withIdentity(user);
+  const other = t.withIdentity({ ...user, subject: "two", email: "two@example.org" });
+
+  const requirements = await me.query(anyApi.onboarding.serviceRequirements, {});
+  expect(requirements.map((item: { service: string }) => item.service)).toEqual([
+    "opal",
+    "adultNutrition",
+    "mealPlanning",
+    "infantFeeding",
+    "counselling",
+  ]);
+  expect(requirements[3]).toMatchObject({
+    version: "phase-2-v1",
+    fields: expect.arrayContaining(["selectedPerson", "birthDate"]),
+  });
+
+  await me.mutation(anyApi.onboarding.ensureHealthProfile, {});
+  const dependentId = await me.mutation(anyApi.onboarding.createDependent, {
+    displayName: "Baby A",
+    relationship: "child",
+    birthDate: "2025-04-12",
+    authorizationConfirmed: true,
+  });
+  const profiles = await me.query(anyApi.onboarding.myCareProfiles, {});
+  expect(profiles).toHaveLength(2);
+  expect(profiles).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        id: dependentId,
+        kind: "dependent",
+        relationship: "child",
+        authorizationStatus: "guardianConfirmed",
+      }),
+    ]),
+  );
+  expect(await other.query(anyApi.onboarding.myCareProfiles, {})).toEqual([]);
+  await expect(
+    me.mutation(anyApi.onboarding.createDependent, {
+      displayName: "Baby B",
+      relationship: "child",
+      authorizationConfirmed: true,
+    }),
+  ).rejects.toThrow(/birth date/);
+});
