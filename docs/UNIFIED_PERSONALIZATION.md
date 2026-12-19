@@ -17,7 +17,7 @@ Clients sign in once, choose who needs care and share relevant information once.
 |---|---|---|---|
 | 1 | Authentication, profile storage and migration | Implemented, rollout unverified | Verified accounts can create and retrieve isolated profiles |
 | 2 | Progressive onboarding | Planned | Each service asks only for missing information about the selected person |
-| 3 | Client dashboard | Planned | Clients can review, correct and manage their profiles and permissions |
+| 3 | Client dashboard | Planning | Clients can review, correct and manage their profiles and permissions |
 | 4 | Opal personalization | Planned | Opal uses relevant, authorized facts and approved resources |
 | 5 | Nutrition and meal planning | Planned | Nutrition tools reuse validated inputs and enforce clinical constraints |
 | 6 | Professional consultation | Planned | Assigned practitioners see approved, dated summaries |
@@ -102,6 +102,63 @@ See the [backend rollout guide](../packages/backend/PROFILE_ROLLOUT.md) and [int
 Build **My Health Profile**, **My Family**, measurements, goals, privacy and consent controls. Show the active person, last update date and the next relevant care action. Use Trinity's existing design tokens, clear typography, restrained motion and accessible detail drawers. Keep the overview focused on appointments, today's plan and actions that need attention.
 
 **Done when** a client can correct a measurement, review its history, switch profiles and revoke future sharing. Changes appear in the next relevant service without repeating onboarding.
+
+### Phase 3 implementation plan
+
+**Goal** — Give a verified client one safe place to review and manage the information that Phase 2 services reuse. The dashboard must never become a second source of truth: all reads and writes resolve the authenticated owner and selected person on the server.
+
+#### Delivery sequence
+
+1. **Profile overview and active-person state** — Add a protected web dashboard route and a native profile entry point. Show the self profile first, available dependents, the selected person, last update time and a clear link to the next incomplete service requirement. Persist the selected profile only as non-sensitive navigation state and re-check ownership before every request.
+2. **My Family** — Use the Phase 2 profile selector to list dependents. Add a focused create/edit flow for display name, relationship and birth date. Show authorization status without exposing private health answers from another person. Do not allow a client to edit guardian or adult authorization evidence from a casual profile form.
+3. **Measurements** — Add an owner-scoped measurement history query and correction mutation. Display units, recorded date, source and review status. Corrections create a new dated record or an explicit correction event; they do not silently rewrite a prior clinical or consultation snapshot.
+4. **Goals and service preferences** — Let clients review and update goals, eating patterns and language preferences. Save changes with a version and updated time, then invalidate dependent service summaries. Do not convert a preference into a diagnosis or clinical confirmation.
+5. **Privacy and consent** — Add separate controls for storage, Ask Opal and practitioner sharing. Show the current decision, version, date and plain-language purpose. Revocation blocks future use while preserving the audit history and already-submitted snapshots according to the approved retention policy.
+6. **Dashboard actions** — Add cards for today's plan, upcoming appointments, incomplete onboarding and “Request a plan from Trinity.” Cards must contain only data the client is authorized to see and must route back to the selected person and service.
+
+#### Backend contracts
+
+Create owner-scoped Convex functions behind the dashboard:
+
+| Contract | Behavior |
+|---|---|
+| `dashboard.getOverview` | Returns the selected person's safe summary, last update and next actions; never returns another owner's records. |
+| `dashboard.listProfiles` | Returns self and authorized dependents with relationship and authorization status. |
+| `dashboard.updateProfileBasics` | Updates allowed identity and preference fields after validation; rejects ownership changes and unauthorized relationship edits. |
+| `dashboard.listMeasurements` | Returns dated measurements for one authorized profile, newest first, with source and review state. |
+| `dashboard.recordMeasurement` | Validates units and population eligibility, records a new measurement and marks downstream summaries for review. |
+| `dashboard.listConsents` | Returns consent history by purpose for the selected profile. |
+| `dashboard.setConsent` | Records a new versioned decision; revocation affects future requests only. |
+
+Use the existing `healthProfiles`, `healthMeasurements` and `consentRecords` tables where their semantics are sufficient. Add correction events, profile revisions or a dashboard-specific table only when an audit requirement cannot be represented safely by the existing history. Every mutation must use the full token owner, selected profile ID and an explicit allowlist of editable fields.
+
+#### Web and native work
+
+- **Web:** add a protected `/profile` or `/dashboard/profile` route, responsive summary cards, accessible detail drawers and a narrow-screen form layout. Preserve the intended service destination after sign-in and profile edits.
+- **Native:** add a profile dashboard screen, selected-person switcher and measurement/consent screens using the same Convex functions. Restore drafts after interruption without copying one person's fields into another person's form.
+- **Shared:** move labels, field metadata and validation messages into shared definitions where practical. Provide English and Amharic labels for every dashboard action and consent explanation.
+
+#### Privacy and safety rules
+
+- Re-check profile ownership and authorization on every query and mutation; never trust a client-supplied display name, relationship or owner ID.
+- Clear selected-person data, drafts and generated results when switching people or accounts.
+- Keep contact details, counselling context, AI consent and practitioner sharing as separate data and consent purposes.
+- Preserve historical measurements and submitted consultation snapshots; do not overwrite records that another service has already used.
+- Display a professional-care route for complex, disputed or unsupported health information instead of allowing the dashboard to imply clinical confirmation.
+
+#### Phase 3 acceptance checks
+
+- [ ] A returning client sees their self profile and current service actions without repeating confirmed onboarding answers.
+- [ ] A client can add and switch to an authorized dependent, and cannot see a different account's profiles, measurements or consent history.
+- [ ] A measurement correction appears as a new dated record and does not alter an earlier consultation snapshot.
+- [ ] Revoking Opal or practitioner consent blocks future use while retaining the decision history.
+- [ ] Switching person, signing out and resuming a draft clears or restores only the correct person's data.
+- [ ] Web and native flows work in English and Amharic on narrow screens with keyboard and screen-reader navigation.
+- [ ] Backend tests cover owner isolation, dependent authorization, invalid measurements, consent revocation and stale selected-person IDs.
+
+#### Dependencies and decisions
+
+Phase 3 depends on the Phase 1 rollout checks and the Phase 2 requirement catalog/profile selector. Before production exposure, Trinity must approve measurement correction semantics, consent retention, guardian/adult authorization evidence and the staff roles allowed to verify information. Use synthetic accounts until those decisions and staging deployment checks are complete.
 
 ## Phase 4 — Opal personalization
 
