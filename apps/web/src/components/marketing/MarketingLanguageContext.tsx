@@ -3,6 +3,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -48,6 +49,12 @@ export function MarketingLanguageProvider({
   );
   const [selected, setLanguageState] = useState<MarketingLanguage>();
   const language = selected ?? stored;
+  useEffect(() => {
+    document.documentElement.lang = language;
+    return () => {
+      document.documentElement.lang = "en";
+    };
+  }, [language]);
 
   const setLanguage = (lang: MarketingLanguage) => {
     setLanguageState(lang);

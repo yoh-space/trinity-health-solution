@@ -1,60 +1,60 @@
 "use client";
-
-import { anyApi } from "convex/server";
-import { useMutation, useQuery } from "convex/react";
-import Image from "next/image";
 import { useState } from "react";
+import { useMarketingLanguage } from "../marketing/MarketingLanguageContext";
+import { anyApi } from "convex/server";
+import { useQuery } from "convex/react";
 import CreateNote from "./CreateNote";
-import NoteItem from "./NoteItem";
-
-const Notes = () => {
+import NoteItem, { type Note } from "./NoteItem";
+export default function Notes() {
+  const { t } = useMarketingLanguage();
   const [search, setSearch] = useState("");
-
-  const allNotes = useQuery(anyApi.notes.getNotes) as any[] | undefined;
-  const deleteNote = useMutation(anyApi.notes.deleteNote);
-
-  const finalNotes = search
-    ? allNotes?.filter(
-        (note) =>
-          note.title.toLowerCase().includes(search.toLowerCase()) ||
-          note.content.toLowerCase().includes(search.toLowerCase()),
-      )
-    : allNotes;
-
-  return (
-    <div className="container pb-10">
-      <h1 className="text-[#2D2D2D] text-center text-[20px] sm:text-[43px] not-italic font-normal sm:font-medium leading-[114.3%] tracking-[-1.075px] sm:mt-8 my-4  sm:mb-10">
-        Your Notes
-      </h1>
-      <div className="px-5 sm:px-0">
-        <div className="bg-white flex items-center h-[39px] sm:h-[55px] rounded-sm border border-solid gap-2 sm:gap-5 mb-10 border-[rgba(0,0,0,0.40)] px-3 sm:px-11">
-          <Image
-            src={"/images/search.svg"}
-            width={23}
-            height={22}
-            alt="search"
-            className="cursor-pointer sm:w-[23px] sm:h-[22px] w-[20px] h-[20px]"
-          />
-          <input
-            type="text"
-            placeholder="Search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 text-[#2D2D2D] text-[17px] sm:text-2xl not-italic font-light leading-[114.3%] tracking-[-0.6px] focus:outline-0 focus:ring-0 focus:border-0 border-0"
-          />
-        </div>
-      </div>
-
-      <div className="border-[0.5px] mb-20 divide-y-[0.5px] divide-[#00000096] border-[#00000096]">
-        {finalNotes &&
-          finalNotes.map((note) => (
-            <NoteItem key={note._id} note={note} deleteNote={deleteNote} />
-          ))}
-      </div>
-
-      <CreateNote />
-    </div>
+  const notes = useQuery(anyApi.notes.getNotes) as Note[] | undefined;
+  const matches = notes?.filter((n) =>
+    (n.title + " " + n.content)
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
   );
-};
-
-export default Notes;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold">
+          {t("My private notes", "የግል ማስታወሻዎቼ")}
+        </h1>
+        <CreateNote />
+      </div>
+      <input
+        type="search"
+        className="client-field"
+        aria-label={t("Search notes", "ማስታወሻ ይፈልጉ")}
+        placeholder={t("Search titles and notes", "ማስታወሻ ይፈልጉ")}
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      {matches?.length ? (
+        <ul className="divide-y divide-marketing-line rounded-2xl bg-marketing-canvas px-5">
+          {matches.map((note) => (
+            <NoteItem key={note._id} note={note} />
+          ))}
+        </ul>
+      ) : (
+        <div className="client-feedback" role="status">
+          {!notes ? (
+            t("Loading notes…", "በመጫን ላይ…")
+          ) : !notes.length ? (
+            t(
+              "Add your first note to keep a question for your next visit.",
+              "ለቀጣዩ ቀጠሮ ጥያቄዎን ይጻፉ።",
+            )
+          ) : (
+            <>
+              {t("No matching notes.", "ማስታወሻ አልተገኘም።")}{" "}
+              <button className="underline" onClick={() => setSearch("")}>
+                {t("Clear search", "ፍለጋውን ያጽዱ")}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

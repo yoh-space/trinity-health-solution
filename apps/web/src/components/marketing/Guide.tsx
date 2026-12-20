@@ -101,7 +101,7 @@ export function Booking() {
   const { t } = useMarketingLanguage();
   return (
     <Link className="action" href="/portal/consultations/new">
-      {t("Book consultation", "የምክክር ቀጠሮ ይያዙ")} <ArrowUpRight size={18} />
+      {t("Request care", "ምክክር ይጠይቁ")} <ArrowUpRight size={18} />
     </Link>
   );
 }

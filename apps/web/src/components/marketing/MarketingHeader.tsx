@@ -70,7 +70,7 @@ export function MarketingHeader() {
       className={styles.booking}
     >
       <Calendar size={17} aria-hidden />
-      {t("Book Consultation", "የምክክር ቀጠሮ ይያዙ")}
+      {t("Request care", "ምክክር ይጠይቁ")}
     </Link>
   );
 

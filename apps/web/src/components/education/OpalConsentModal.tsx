@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useLayoutEffect, useState } from "react";
+import { ClientDialog } from "../common/ClientDialog";
+import { useState } from "react";
 import { ShieldCheck, X, ArrowRight, Lock } from "lucide-react";
 
 interface OpalConsentModalProps {
@@ -21,52 +22,41 @@ export function OpalConsentModal({
   const am = language === "am";
 
   const [shareProfile, setShareProfile] = useState(false);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const el = dialog.current;
-    if (!isOpen || !el) return;
-    el.showModal();
-    return () => el.close();
-  }, [isOpen]);
   if (!isOpen) return null;
   const handleAccept = () =>
     onConfirm({ includeProfileContext: hasSavedProfile && shareProfile });
 
   return (
-    <dialog
-      ref={dialog}
-      onCancel={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="consent-title"
-      className="m-auto max-h-[95dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-marketing-ivory p-0"
+    <ClientDialog
+      label={am ? "የመረጃ ፈቃድ" : "Data sharing and guidance"}
+      onClose={onClose}
     >
-      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-[#d6dfd2] bg-white p-6 sm:p-8 shadow-2xl text-[#183b2d]">
+      <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-marketing-line bg-marketing-canvas p-6 sm:p-8 shadow-2xl text-marketing-forest">
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           aria-label={am ? "ዝጋ" : "Close"}
-          className="absolute right-5 top-5 rounded-full p-2 text-[#687f6f] hover:bg-[#f1f6f1] hover:text-[#183b2d] transition"
+          className="absolute right-5 top-5 rounded-full p-2 text-marketing-muted hover:bg-marketing-sage hover:text-marketing-forest transition"
         >
           <X size={18} />
         </button>
 
         {/* Modal Header */}
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-2xl bg-[#eaf4eb] text-[#1c573e]">
+          <div className="flex size-11 items-center justify-center rounded-2xl bg-marketing-sage text-marketing-primary">
             <ShieldCheck size={24} />
           </div>
           <div>
             <h2
               id="consent-title"
-              className="text-lg font-bold tracking-tight text-[#163826]"
+              className="text-lg font-bold tracking-tight text-marketing-forest"
             >
               {am
                 ? "የመረጃ አያያዝ እና የአገልግሎት ስምምነት"
                 : "Data Sharing & Educational Guidance"}
             </h2>
-            <p className="text-xs text-[#5e7765]">
+            <p className="text-xs text-marketing-muted">
               {am
                 ? "ከመጀመሪያው ጥያቄዎ በፊት የሚፈለግ ፈቃድ"
                 : "Quick one-time check before your inquiry"}
@@ -75,9 +65,12 @@ export function OpalConsentModal({
         </div>
 
         {/* Core Privacy & Scope Disclosure */}
-        <div className="mt-5 space-y-3 rounded-2xl border border-[#e2ede0] bg-[#f8faf7] p-4 text-xs leading-relaxed text-[#3a5241]">
+        <div className="mt-5 space-y-3 rounded-2xl border border-marketing-line bg-marketing-sage p-4 text-xs leading-relaxed text-marketing-muted">
           <div className="flex items-start gap-2.5">
-            <Lock size={15} className="text-[#1c573e] shrink-0 mt-0.5" />
+            <Lock
+              size={15}
+              className="text-marketing-primary shrink-0 mt-0.5"
+            />
             <p>
               {am
                 ? "ጥያቄዎን ለመመለስ ከትሪኒቲ የታተሙ የጤና ትምህርቶች ጋር ተዛምዶ በGoogle Gemini ይዘጋጃል። የግል ስም፣ ስልክ፣ ወይም ሌላ የግል ሚስጥር አያካትቱ።"
@@ -85,7 +78,7 @@ export function OpalConsentModal({
             </p>
           </div>
 
-          <p className="border-t border-[#e3ece2] pt-2 text-[11px] text-[#637d6a]">
+          <p className="border-t border-marketing-line pt-2 text-[11px] text-marketing-muted">
             {am
               ? "ማስታወሻ፡ ኦፓል አጠቃላይ የትምህርት መረጃ ብቻ ይሰጣል፤ ቀጥተኛ ምርመራ ወይም የግል መድኃኒት ማዘዣ አይሰጥም። ለአስቸኳይ ምልክቶች ወዲያውኑ በአቅራቢያዎ ወደሚገኝ ጤና ጣቢያ ያምሩ።"
               : "Notice: Opal provides community health education only, not clinical diagnosis or medical prescriptions. In emergencies, consult your nearest healthcare facility immediately."}
@@ -93,21 +86,21 @@ export function OpalConsentModal({
         </div>
 
         {hasSavedProfile && (
-          <div className="mt-5 rounded-2xl border border-[#e5eee4] p-4 text-xs">
+          <div className="mt-5 rounded-2xl border border-marketing-line p-4 text-xs">
             <label className="flex items-start gap-2.5 cursor-pointer">
               <input
                 type="checkbox"
                 checked={shareProfile}
                 onChange={(e) => setShareProfile(e.target.checked)}
-                className="mt-0.5 size-4 accent-[#1c573e] rounded"
+                className="mt-0.5 size-4 accent-marketing-primary rounded"
               />
               <div className="flex-1">
-                <span className="font-bold text-[#183b2d]">
+                <span className="font-bold text-marketing-forest">
                   {am
                     ? "አጠቃላይ አውድ ማካተት (አማራጭ)"
                     : "Include general learning context (optional)"}
                 </span>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#68826f]">
+                <p className="mt-0.5 text-[11px] leading-relaxed text-marketing-muted">
                   {am
                     ? "ለጄሚኒ የዕድሜ ክልልና ቡድን፣ ለምግብ ጥያቄ ደግሞ የጤና ሁኔታ፣ አመጋገብ፣ አለርጂና ግቦች ይጋራሉ።"
                     : "Share age group and audience with Gemini. For food questions this also includes recorded conditions, feeding stage and method, diet, allergies and supported goals. Names and contact details stay private."}
@@ -122,20 +115,20 @@ export function OpalConsentModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-[#cbd8cb] bg-white px-5 py-2.5 text-xs font-bold text-[#47604f] hover:bg-[#f3f7f2] transition"
+            className="client-action secondary"
           >
             {am ? "ይቅር" : "Cancel"}
           </button>
           <button
             type="button"
             onClick={handleAccept}
-            className="flex items-center justify-center gap-2 rounded-full bg-[#1c573e] px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-[#154631] transition active:scale-95"
+            className="client-action"
           >
             <span>{am ? "ተስማምቻለሁ፤ ጥያቄውን ላክ" : "Accept & Send Inquiry"}</span>
             <ArrowRight size={14} />
           </button>
         </div>
       </div>
-    </dialog>
+    </ClientDialog>
   );
 }

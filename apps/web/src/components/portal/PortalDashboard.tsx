@@ -1,4 +1,5 @@
 "use client";
+import { ClientDialog } from "../common/ClientDialog";
 import { useLessons } from "../education/LessonSession";
 import { useFamily } from "../../../../../packages/backend/lib/useCareDashboard";
 import { ConsultationRequestForm } from "./ConsultationRequestForm";
@@ -102,11 +103,11 @@ export function PortalDashboard() {
   const selectedRequest = searchParams.get("request");
   const filteredRequests = useMemo(() => {
     if (!careRequests) return [];
-    if (selectedRequest)
-      return careRequests.filter((item) => item._id === selectedRequest);
     if (statusFilter === "all") return careRequests;
     return careRequests.filter((r) => r.status === statusFilter);
-  }, [careRequests, statusFilter, selectedRequest]);
+  }, [careRequests, statusFilter]);
+  const detail = careRequests?.find((item) => item._id === selectedRequest);
+  const requestTitle = t("Care request", "የእንክብካቤ ጥያቄ");
 
   const activeRequestCount = careRequests?.filter(
     (r) => r.status !== "closed",
@@ -117,19 +118,19 @@ export function PortalDashboard() {
   if (isLoaded && !isSignedIn) {
     return (
       <div className="py-6 sm:py-10">
-        <section className="relative overflow-hidden rounded-3xl border border-[#dce6dc] bg-white p-8 sm:p-12 shadow-sm">
+        <section className="relative overflow-hidden rounded-3xl border border-marketing-line bg-white p-8 sm:p-12 shadow-sm">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#eaf4eb] px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-[#1c573e]">
+            <span className="inline-flex items-center gap-2 rounded-full bg-marketing-sage px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-marketing-primary">
               <ShieldCheck size={14} />
               {t("Verified Care Space", "የተረጋገጠ የተገልጋይ መድረክ")}
             </span>
-            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#163826] sm:text-5xl">
+            <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-marketing-forest sm:text-5xl">
               {t(
                 "Welcome to Trinity Client Portal",
                 "እንኳን ወደ ትሪኒቲ የተገልጋይ ፖርታል በደህና መጡ",
               )}
             </h1>
-            <p className="mt-4 text-base leading-relaxed text-[#597161]">
+            <p className="mt-4 text-base leading-relaxed text-marketing-muted">
               {t(
                 "Sign in to track your family health inquiries, schedule clinical consultations with our community health team, and bookmark nutrition lessons.",
                 "የቤተሰብ ጤና ጥያቄዎችን ለመከታተል፣ ከህክምና ቡድናችን ጋር የምክክር ቀጠሮ ለመያዝ እና የትምህርት ማስታወሻዎችን ለማስቀመጥ ይግቡ።",
@@ -145,7 +146,7 @@ export function PortalDashboard() {
                     signUpFallbackRedirectUrl: "/portal",
                   })
                 }
-                className="flex items-center gap-2.5 rounded-full bg-[#1c573e] px-7 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[#154631] active:scale-95"
+                className="flex items-center gap-2.5 rounded-full bg-marketing-primary px-7 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-marketing-forest active:scale-95"
               >
                 <span>
                   {t("Sign In to Access Care Space", "ይግቡና ፖርታልዎን ይክፈቱ")}
@@ -155,7 +156,7 @@ export function PortalDashboard() {
 
               <Link
                 href="/learn"
-                className="flex items-center gap-2 rounded-full border border-[#cbd8cb] bg-[#f8faf7] px-6 py-3.5 text-sm font-bold text-[#274935] transition hover:bg-white"
+                className="flex items-center gap-2 rounded-full border border-marketing-line bg-marketing-sage px-6 py-3.5 text-sm font-bold text-marketing-muted transition hover:bg-white"
               >
                 <BookOpen size={16} />
                 <span>
@@ -230,17 +231,17 @@ export function PortalDashboard() {
         <div className="space-y-8">
           {/* Active Request Live Banner */}
           {careRequests === undefined ? (
-            <div className="rounded-3xl border border-[#dce8de] bg-white p-8 text-sm text-[#657a6b]">
+            <div className="rounded-3xl border border-marketing-line bg-white p-8 text-sm text-marketing-muted">
               Loading care request history...
             </div>
           ) : careRequests.length > 0 ? (
-            <div className="rounded-3xl border border-[#dce8de] bg-white p-6 sm:p-8 shadow-xs">
-              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center border-b border-[#e8f0e8] pb-5">
+            <div className="rounded-3xl border border-marketing-line bg-white p-6 sm:p-8 shadow-xs">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center border-b border-marketing-line pb-5">
                 <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#1c573e]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-marketing-primary">
                     Latest request
                   </span>
-                  <h3 className="mt-1 text-xl font-bold text-[#163826]">
+                  <h3 className="mt-1 text-xl font-bold text-marketing-forest">
                     {careRequests[0].requestType === "clinical"
                       ? "Health question"
                       : "Food and family guidance"}
@@ -255,13 +256,13 @@ export function PortalDashboard() {
                 <StatusTimeline status={careRequests[0].status} />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-[#edf3ec] text-xs text-[#5a7261]">
+              <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-marketing-line text-xs text-marketing-muted">
                 <div className="flex items-center gap-4">
                   <span className="flex items-center gap-1.5">
                     {careRequests[0].contactMethod === "phone" ? (
-                      <Phone size={13} className="text-[#1c573e]" />
+                      <Phone size={13} className="text-marketing-primary" />
                     ) : (
-                      <Mail size={13} className="text-[#1c573e]" />
+                      <Mail size={13} className="text-marketing-primary" />
                     )}
                     <span>{careRequests[0].contactDetails}</span>
                   </span>
@@ -277,7 +278,7 @@ export function PortalDashboard() {
                   onClick={() => {
                     router.push("/portal?tab=requests");
                   }}
-                  className="font-bold text-[#1c573e] hover:underline flex items-center gap-1"
+                  className="font-bold text-marketing-primary hover:underline flex items-center gap-1"
                 >
                   <span>View all care requests ({careRequests.length})</span>
                   <ArrowRight size={13} />
@@ -286,24 +287,24 @@ export function PortalDashboard() {
             </div>
           ) : null}
 
-          <div className="rounded-3xl border border-[#dce8de] bg-white p-6 sm:p-7 shadow-xs">
-            <div className="flex items-center justify-between border-b border-[#e8f0e8] pb-4">
+          <div className="rounded-3xl border border-marketing-line bg-white p-6 sm:p-7 shadow-xs">
+            <div className="flex items-center justify-between border-b border-marketing-line pb-4">
               <div className="flex items-center gap-2">
-                <BookOpen size={16} className="text-[#1c573e]" />
-                <h3 className="text-sm font-bold text-[#163826]">
+                <BookOpen size={16} className="text-marketing-primary" />
+                <h3 className="text-sm font-bold text-marketing-forest">
                   Published Learning Notes
                 </h3>
               </div>
               <Link
                 href="/learn"
-                className="text-xs font-bold text-[#1c573e] hover:underline"
+                className="text-xs font-bold text-marketing-primary hover:underline"
               >
                 Browse library
               </Link>
             </div>
 
             {publishedEducation === undefined ? (
-              <p className="mt-4 text-sm text-[#657a6b]">
+              <p className="mt-4 text-sm text-marketing-muted">
                 Loading published notes...
               </p>
             ) : publishedEducation.length > 0 ? (
@@ -312,22 +313,22 @@ export function PortalDashboard() {
                   <Link
                     key={item._id}
                     href={"/learn/" + item._id}
-                    className="rounded-xl border border-[#e5ede4] bg-[#fbfdfa] p-4 transition hover:border-[#1c573e]"
+                    className="rounded-xl border border-marketing-line bg-marketing-sage p-4 transition hover:border-marketing-line"
                   >
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#1c573e]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-marketing-primary">
                       {item.category}
                     </span>
-                    <h4 className="mt-1 text-sm font-bold text-[#163826]">
+                    <h4 className="mt-1 text-sm font-bold text-marketing-forest">
                       {language === "am" ? item.titleAm : item.title}
                     </h4>
-                    <p className="mt-2 text-xs text-[#718776]">
+                    <p className="mt-2 text-xs text-marketing-muted">
                       {item.readMinutes} min read
                     </p>
                   </Link>
                 ))}
               </div>
             ) : (
-              <p className="mt-4 text-sm text-[#657a6b]">
+              <p className="mt-4 text-sm text-marketing-muted">
                 No published learning notes are available.
               </p>
             )}
@@ -340,7 +341,7 @@ export function PortalDashboard() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row justify-between gap-4 items-start sm:items-center">
             {/* Status Filter Pills */}
-            <div className="flex flex-wrap gap-1.5 rounded-full border border-[#cbd8cb] bg-white p-1 text-xs font-bold">
+            <div className="flex flex-wrap gap-1.5 rounded-full border border-marketing-line bg-white p-1 text-xs font-bold">
               {["all", "submitted", "inReview", "contacted", "closed"].map(
                 (status) => (
                   <button
@@ -353,8 +354,8 @@ export function PortalDashboard() {
                     }}
                     className={`rounded-full px-3.5 py-1.5 transition capitalize ${
                       statusFilter === status
-                        ? "bg-[#1c573e] text-white shadow-2xs"
-                        : "text-[#5e7464] hover:text-[#163826]"
+                        ? "bg-marketing-primary text-white shadow-2xs"
+                        : "text-marketing-muted hover:text-marketing-forest"
                     }`}
                   >
                     {status === "all"
@@ -372,73 +373,117 @@ export function PortalDashboard() {
               onClick={() => {
                 router.push("/portal/consultations/new");
               }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#1c573e] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#154631] transition"
+              className="inline-flex items-center gap-1.5 rounded-full bg-marketing-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-marketing-forest transition"
             >
               <PlusCircle size={14} />
               <span>Request care</span>
             </button>
           </div>
 
-          {selectedRequest && (
-            <Link className="underline" href="/portal?tab=requests">
-              {t("All care requests", "ሁሉም ጥያቄዎች")}
-            </Link>
+          {detail && (
+            <ClientDialog
+              drawer
+              label={requestTitle}
+              onClose={() =>
+                router.replace("/portal?tab=requests", { scroll: false })
+              }
+            >
+              <section className="space-y-6 p-5 sm:p-7 [overflow-wrap:anywhere]">
+                <header className="flex items-center justify-between gap-3">
+                  <h2 className="text-xl font-bold text-marketing-forest">
+                    {requestTitle}
+                  </h2>
+                  <button
+                    className="client-action secondary"
+                    onClick={() =>
+                      router.replace("/portal?tab=requests", { scroll: false })
+                    }
+                  >
+                    {t("Close", "ዝጋ")}
+                  </button>
+                </header>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <StatusBadge status={detail.status} />
+                  <span className="text-sm text-marketing-muted">
+                    {new Date(detail.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+                <p className="whitespace-pre-wrap">
+                  {detail.requestSummary || requestTitle}
+                </p>
+                <StatusTimeline status={detail.status} />
+                <div className="rounded-2xl bg-marketing-sage p-4">
+                  <h3 className="font-bold">
+                    {t("Preferred contact", "የመረጡት መገናኛ")}
+                  </h3>
+                  <p className="mt-2 flex items-center gap-2">
+                    {detail.contactMethod === "phone" ? (
+                      <Phone size={16} />
+                    ) : (
+                      <Mail size={16} />
+                    )}
+                    <span>{detail.contactDetails}</span>
+                  </p>
+                </div>
+              </section>
+            </ClientDialog>
           )}
           {!careRequests ? (
-            <p role="status">Loading…</p>
-          ) : selectedRequest && !filteredRequests.length ? (
-            <p role="status">Request unavailable.</p>
+            <p role="status">{t("Loading…", "በመጫን ላይ…")}</p>
+          ) : selectedRequest && !detail ? (
+            <p role="status">
+              {t("Request unavailable.", "ጥያቄው አልተገኘም።")}{" "}
+              <Link className="underline" href="/portal?tab=requests">
+                {t("All care requests", "ሁሉም ጥያቄዎች")}
+              </Link>
+            </p>
           ) : filteredRequests.length > 0 ? (
             <div className="grid gap-4">
               {filteredRequests.map((req) => (
                 <div
                   key={req._id}
-                  className="rounded-2xl border border-[#dce6dc] bg-white p-5 sm:p-6 shadow-2xs"
+                  className="rounded-2xl border border-marketing-line bg-white p-5 sm:p-6 shadow-2xs"
                 >
-                  <div className="flex flex-col sm:flex-row justify-between gap-3 sm:items-center border-b border-[#eef3ee] pb-4">
+                  <div className="flex flex-col sm:flex-row justify-between gap-3 sm:items-center border-b border-marketing-line pb-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#1c573e] uppercase tracking-wider">
+                        <span className="text-xs font-bold text-marketing-primary uppercase tracking-wider">
                           {req.requestType === "clinical"
                             ? "Health question"
                             : "Food and family guidance"}
                         </span>
-                        <span className="text-[#cbd6cc]">•</span>
-                        <span className="text-xs text-[#6e8574]">
+                        <span className="text-marketing-muted">•</span>
+                        <span className="text-xs text-marketing-muted">
                           {new Date(req.createdAt).toLocaleDateString()}
                         </span>
                       </div>
-                      <h4 className="mt-1 text-base font-bold text-[#163826]">
-                        {req.requestSummary || "Care request"}
+                      <h4 className="mt-1 line-clamp-2 text-base font-bold text-marketing-forest [overflow-wrap:anywhere]">
+                        {req.requestSummary || requestTitle}
                       </h4>
                     </div>
                     <StatusBadge status={req.status} />
                   </div>
 
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[#5e7464]">
-                    <div className="flex items-center gap-4">
-                      <span className="flex items-center gap-1.5 font-medium">
-                        {req.contactMethod === "phone" ? (
-                          <Phone size={13} />
-                        ) : (
-                          <Mail size={13} />
-                        )}
-                        <span>Contact: {req.contactDetails}</span>
-                      </span>
-                      <span>•</span>
-                      <span>Your permission is recorded</span>
-                    </div>
-                  </div>
+                  <Link
+                    className="client-action secondary mt-4"
+                    scroll={false}
+                    href={"/portal?tab=requests&request=" + req._id}
+                  >
+                    {t("View details", "ዝርዝር ይመልከቱ")}
+                  </Link>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="rounded-3xl border border-dashed border-[#ccd9cc] bg-white p-12 text-center">
-              <ClipboardList size={36} className="mx-auto text-[#799080]" />
-              <h3 className="mt-3 text-lg font-bold text-[#163826]">
+            <div className="rounded-3xl border border-dashed border-marketing-line bg-white p-12 text-center">
+              <ClipboardList
+                size={36}
+                className="mx-auto text-marketing-muted"
+              />
+              <h3 className="mt-3 text-lg font-bold text-marketing-forest">
                 No care requests found
               </h3>
-              <p className="mt-1 text-xs text-[#657a6b] max-w-sm mx-auto">
+              <p className="mt-1 text-xs text-marketing-muted max-w-sm mx-auto">
                 {statusFilter === "all"
                   ? "You have not submitted any health or nutrition requests yet."
                   : `There are no requests with status "${statusFilter}".`}
@@ -448,7 +493,7 @@ export function PortalDashboard() {
                 onClick={() => {
                   router.push("/portal/consultations/new");
                 }}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#1c573e] px-5 py-2.5 text-xs font-bold text-white shadow-xs"
+                className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-marketing-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs"
               >
                 <PlusCircle size={14} />
                 <span>Request care</span>
@@ -467,25 +512,25 @@ export function PortalDashboard() {
       {/* TAB 4: APPOINTMENTS */}
       {currentTab === "appointments" && (
         <div className="space-y-6">
-          <div className="rounded-3xl border border-[#dce8de] bg-white p-6 sm:p-8 shadow-xs">
-            <div className="flex items-center justify-between border-b border-[#e2eae1] pb-4">
+          <div className="rounded-3xl border border-marketing-line bg-white p-6 sm:p-8 shadow-xs">
+            <div className="flex items-center justify-between border-b border-marketing-line pb-4">
               <div>
-                <h3 className="text-xl font-bold text-[#163826]">
+                <h3 className="text-xl font-bold text-marketing-forest">
                   Upcoming appointments
                 </h3>
-                <p className="text-xs text-[#627768] mt-0.5">
+                <p className="text-xs text-marketing-muted mt-0.5">
                   Your scheduled visits with the care team.
                 </p>
               </div>
               {clientAppointments !== undefined && (
-                <span className="rounded-full bg-[#eaf4eb] px-3 py-1 text-xs font-bold text-[#1c573e]">
+                <span className="rounded-full bg-marketing-sage px-3 py-1 text-xs font-bold text-marketing-primary">
                   {clientAppointments.length} upcoming
                 </span>
               )}
             </div>
 
             {clientAppointments === undefined ? (
-              <p className="mt-6 text-sm text-[#657a6b]">
+              <p className="mt-6 text-sm text-marketing-muted">
                 Loading appointments...
               </p>
             ) : clientAppointments.length > 0 ? (
@@ -495,24 +540,24 @@ export function PortalDashboard() {
                   return (
                     <article
                       key={appointment._id}
-                      className="rounded-2xl border border-[#cbe0ce] bg-[#f5faf6] p-5"
+                      className="rounded-2xl border border-marketing-line bg-marketing-sage p-5"
                     >
                       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                         <div className="flex items-start gap-3.5">
-                          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#1c573e] text-white">
+                          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-marketing-primary text-white">
                             <Calendar size={20} />
                           </div>
                           <div>
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1c573e]">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-marketing-primary">
                               {appointment.format === "online"
                                 ? "Online consultation"
                                 : "In-person consultation"}
                             </span>
-                            <h4 className="text-base font-bold text-[#163826]">
+                            <h4 className="text-base font-bold text-marketing-forest">
                               {appointment.requestSummary ||
                                 `${appointment.requestType === "clinical" ? "Clinical" : "Counselling"} care request`}
                             </h4>
-                            <p className="mt-0.5 text-xs text-[#5d7364]">
+                            <p className="mt-0.5 text-xs text-marketing-muted">
                               {date.toLocaleDateString(undefined, {
                                 weekday: "long",
                                 month: "long",
@@ -537,7 +582,7 @@ export function PortalDashboard() {
                 })}
               </div>
             ) : (
-              <p className="mt-6 rounded-2xl border border-dashed border-[#ccd9cc] p-8 text-center text-sm text-[#657a6b]">
+              <p className="mt-6 rounded-2xl border border-dashed border-marketing-line p-8 text-center text-sm text-marketing-muted">
                 No upcoming appointments.
               </p>
             )}
@@ -548,13 +593,13 @@ export function PortalDashboard() {
       {/* TAB 5: LEARNING NOTES */}
       {currentTab === "saved" && (
         <div className="space-y-6">
-          <div className="rounded-3xl border border-[#dce8de] bg-white p-6 sm:p-8 shadow-xs">
-            <div className="border-b border-[#e2eae1] pb-4 flex justify-between items-center">
+          <div className="rounded-3xl border border-marketing-line bg-white p-6 sm:p-8 shadow-xs">
+            <div className="border-b border-marketing-line pb-4 flex justify-between items-center">
               <div>
-                <h3 className="text-xl font-bold text-[#163826]">
+                <h3 className="text-xl font-bold text-marketing-forest">
                   Saved lessons
                 </h3>
-                <p className="text-xs text-[#627768] mt-0.5">
+                <p className="text-xs text-marketing-muted mt-0.5">
                   {error
                     ? "Could not update saved lessons. Try again."
                     : t("Saved to your account", "በመለያዎ ተቀምጧል")}
@@ -562,7 +607,7 @@ export function PortalDashboard() {
               </div>
               <Link
                 href="/learn"
-                className="text-xs font-bold text-[#1c573e] hover:underline"
+                className="text-xs font-bold text-marketing-primary hover:underline"
               >
                 Explore More Notes
               </Link>
@@ -596,13 +641,13 @@ export function PortalDashboard() {
               })
             ) : (
               <div className="mt-6 text-center">
-                <Bookmark size={28} className="mx-auto text-[#799080]" />
-                <p className="mt-3 text-sm text-[#657a6b]">
+                <Bookmark size={28} className="mx-auto text-marketing-muted" />
+                <p className="mt-3 text-sm text-marketing-muted">
                   No saved learning notes are available.
                 </p>
                 <Link
                   href="/learn"
-                  className="mt-3 inline-block text-xs font-bold text-[#1c573e] hover:underline"
+                  className="mt-3 inline-block text-xs font-bold text-marketing-primary hover:underline"
                 >
                   Browse the learning library
                 </Link>
@@ -615,12 +660,12 @@ export function PortalDashboard() {
       {/* TAB 6: PROFILE & PREFERENCES */}
       {currentTab === "profile" && (
         <div className="max-w-2xl space-y-6">
-          <div className="rounded-3xl border border-[#dce8de] bg-white p-6 sm:p-8 shadow-xs">
-            <div className="border-b border-[#e2eae1] pb-4">
-              <h3 className="text-xl font-bold text-[#163826]">
+          <div className="rounded-3xl border border-marketing-line bg-white p-6 sm:p-8 shadow-xs">
+            <div className="border-b border-marketing-line pb-4">
+              <h3 className="text-xl font-bold text-marketing-forest">
                 My details and preferences
               </h3>
-              <p className="text-xs text-[#627768] mt-0.5">
+              <p className="text-xs text-marketing-muted mt-0.5">
                 Update your personal details and language.
               </p>
             </div>
@@ -631,40 +676,40 @@ export function PortalDashboard() {
                   <img
                     src={user.imageUrl}
                     alt={displayName}
-                    className="size-16 rounded-full object-cover ring-2 ring-[#1c573e]/20"
+                    className="size-16 rounded-full object-cover ring-2 ring-marketing-primary/20"
                   />
                 ) : (
-                  <div className="grid size-16 place-items-center rounded-full bg-[#1c573e] text-2xl font-bold text-white shadow-xs">
+                  <div className="grid size-16 place-items-center rounded-full bg-marketing-primary text-2xl font-bold text-white shadow-xs">
                     {displayName.charAt(0).toUpperCase()}
                   </div>
                 )}
                 <div>
-                  <h4 className="text-lg font-bold text-[#163826]">
+                  <h4 className="text-lg font-bold text-marketing-forest">
                     {displayName}
                   </h4>
-                  <p className="text-xs text-[#64796a]">
+                  <p className="text-xs text-marketing-muted">
                     {user?.primaryEmailAddress?.emailAddress ||
                       "Verified Client Account"}
                   </p>
-                  <span className="mt-1 inline-block rounded-full bg-[#e8f2e7] px-2.5 py-0.5 text-[10px] font-bold text-[#1c573e]">
+                  <span className="mt-1 inline-block rounded-full bg-marketing-sage px-2.5 py-0.5 text-[10px] font-bold text-marketing-primary">
                     Active Member
                   </span>
                 </div>
               </div>
 
               {/* Language Preference */}
-              <div className="pt-4 border-t border-[#edf2ec]">
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#2e4737] mb-2">
+              <div className="pt-4 border-t border-marketing-line">
+                <label className="block text-xs font-bold uppercase tracking-wider text-marketing-muted mb-2">
                   Display & Content Language
                 </label>
-                <div className="flex rounded-full border border-[#cbd8cb] bg-white p-1 text-xs font-bold w-fit">
+                <div className="flex rounded-full border border-marketing-line bg-white p-1 text-xs font-bold w-fit">
                   <button
                     type="button"
                     onClick={() => setLanguage("en")}
                     className={`rounded-full px-4 py-1.5 transition ${
                       language === "en"
-                        ? "bg-[#1c573e] text-white shadow-2xs"
-                        : "text-[#5e7464]"
+                        ? "bg-marketing-primary text-white shadow-2xs"
+                        : "text-marketing-muted"
                     }`}
                   >
                     English
@@ -674,8 +719,8 @@ export function PortalDashboard() {
                     onClick={() => setLanguage("am")}
                     className={`rounded-full px-4 py-1.5 transition ${
                       language === "am"
-                        ? "bg-[#1c573e] text-white shadow-2xs"
-                        : "text-[#5e7464]"
+                        ? "bg-marketing-primary text-white shadow-2xs"
+                        : "text-marketing-muted"
                     }`}
                   >
                     አማርኛ (Amharic)
@@ -684,12 +729,12 @@ export function PortalDashboard() {
               </div>
 
               {/* Account Security & Passwords */}
-              <div className="pt-4 border-t border-[#edf2ec] flex items-center justify-between">
+              <div className="pt-4 border-t border-marketing-line flex items-center justify-between">
                 <div>
-                  <h5 className="text-xs font-bold text-[#163826]">
+                  <h5 className="text-xs font-bold text-marketing-forest">
                     Account Security & Connected Methods
                   </h5>
-                  <p className="text-[11px] text-[#6d8272]">
+                  <p className="text-[11px] text-marketing-muted">
                     Manage your sign-in methods, phone number, and active
                     sessions.
                   </p>
@@ -697,7 +742,7 @@ export function PortalDashboard() {
                 <button
                   type="button"
                   onClick={() => openUserProfile()}
-                  className="rounded-full border border-[#cbd8cb] bg-white px-4 py-2 text-xs font-bold text-[#1c573e] hover:bg-[#f2f7f1]"
+                  className="rounded-full border border-marketing-line bg-white px-4 py-2 text-xs font-bold text-marketing-primary hover:bg-marketing-sage"
                 >
                   Manage Account
                 </button>
@@ -713,19 +758,19 @@ function StatusBadge({ status }: { status: CareRequestItem["status"] }) {
   const configs = {
     submitted: {
       label: "Submitted",
-      bg: "bg-[#fff6e6] text-[#8f5a14] border-amber-200",
+      bg: "bg-marketing-sage text-marketing-muted border-amber-200",
     },
     inReview: {
       label: "Under Review",
-      bg: "bg-[#ebf4ff] text-[#1b5b99] border-blue-200",
+      bg: "bg-marketing-sage text-marketing-muted border-blue-200",
     },
     contacted: {
       label: "In Progress / Contacted",
-      bg: "bg-[#e8f7ec] text-[#1b6b38] border-emerald-200",
+      bg: "bg-marketing-sage text-marketing-muted border-emerald-200",
     },
     closed: {
       label: "Completed",
-      bg: "bg-[#f1f3f1] text-[#546b5a] border-slate-200",
+      bg: "bg-marketing-sage text-marketing-muted border-slate-200",
     },
   };
 
@@ -762,12 +807,12 @@ function StatusTimeline({ status }: { status: CareRequestItem["status"] }) {
           <div key={step.key} className="text-center">
             <div
               className={`h-2 rounded-full mb-2 transition-all ${
-                isDone ? "bg-[#1c573e]" : "bg-[#e4ece4]"
-              } ${isCurrent ? "ring-2 ring-[#1c573e]/20" : ""}`}
+                isDone ? "bg-marketing-primary" : "bg-marketing-sage"
+              } ${isCurrent ? "ring-2 ring-marketing-primary/20" : ""}`}
             />
             <span
               className={`text-[10px] sm:text-xs font-bold leading-tight block ${
-                isDone ? "text-[#163826]" : "text-[#8d9e91]"
+                isDone ? "text-marketing-forest" : "text-marketing-muted"
               }`}
             >
               {step.label}

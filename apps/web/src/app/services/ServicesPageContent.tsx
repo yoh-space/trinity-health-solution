@@ -67,8 +67,8 @@ function ServicesInner() {
         "Ethiopian National Antenatal Care Guideline 2022 & Preconception Care 2024",
       guidelineAm: "የኢትዮጵያ ብሄራዊ የቅድመ ወሊድ (2022) እና የቅድመ እርግዝና (2024) መመሪያዎች",
       primaryCta: {
-        labelEn: "Schedule ANC Consultation",
-        labelAm: "የቅድመ ወሊድ ቀጠሮ ይያዙ",
+        labelEn: "Request prenatal care",
+        labelAm: "የቅድመ ወሊድ ምክክር ይጠይቁ",
         href: "/portal/consultations/new",
       },
     },
@@ -100,8 +100,8 @@ function ServicesInner() {
         "WHO & Ethiopian National Infant and Young Child Feeding (IYCF) Protocols",
       guidelineAm: "የዓለም ጤና ድርጅት እና የኢትዮጵያ ብሔራዊ የህፃናት አመጋገብ (IYCF) ፕሮቶኮል",
       primaryCta: {
-        labelEn: "Book Lactation Session",
-        labelAm: "የጡት ማጥባት ቀጠሮ ይያዙ",
+        labelEn: "Request breastfeeding support",
+        labelAm: "የጡት ማጥባት ምክክር ይጠይቁ",
         href: "/portal/consultations/new",
       },
     },
@@ -166,8 +166,8 @@ function ServicesInner() {
         "Ethiopian National Guideline for Family Planning Services & Postnatal Protocols",
       guidelineAm: "የኢትዮጵያ ብሄራዊ የቤተሰብ ምጣኔ እና የአራስ እናቶች ክትትል መመሪያ",
       primaryCta: {
-        labelEn: "Book Postnatal Review",
-        labelAm: "የአራስ ክትትል ቀጠሮ ይያዙ",
+        labelEn: "Request postnatal review",
+        labelAm: "የአራስ ክትትል ምክክር ይጠይቁ",
         href: "/portal/consultations/new",
       },
     },

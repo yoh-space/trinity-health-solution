@@ -23,7 +23,7 @@ export default function InsideNoteScreen() {
   });
   const [activeTab, setActiveTab] = useState("original");
   const noteContentText = !note
-    ? "Note not found"
+    ? note===undefined?"Loading…":"This note is unavailable."
     : activeTab === "original"
       ? note.content
       : note.summary
@@ -95,7 +95,7 @@ export default function InsideNoteScreen() {
             styles.footerTab,
             activeTab === "summary" && styles.activeTab,
           ]}
-          onPress={() => setActiveTab("summary")}
+          disabled={!note?.summary} accessibilityState={{disabled:!note?.summary}} onPress={() => setActiveTab("summary")}
         >
           <Ionicons
             name="document-text-outline"

@@ -1,22 +1,54 @@
-// Community screen that opens the Telegram channel
-import { useEffect } from "react";
-import { Linking, Alert } from "react-native";
-
-const TELEGRAM_URL = "https://t.me/Trinity_health_solution";
-
+import { useState } from "react";
+import { Button, Linking, Text, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTrinityStore } from "../store/useTrinityStore";
+const channel = "https://t.me/Trinity_health_solution";
 export default function CommunityScreen() {
-  // Open the URL when the screen is focused
-  useEffect(() => {
-    const open = async () => {
-      const supported = await Linking.canOpenURL(TELEGRAM_URL);
-      if (supported) {
-        await Linking.openURL(TELEGRAM_URL);
-      } else {
-        Alert.alert("Unable to open Telegram link");
-      }
-    };
-    open();
-  }, []);
-
-  return null; // No UI needed; the link opens automatically.
+  const am = useTrinityStore((s) => s.language) === "am";
+  const [failed, fail] = useState(false);
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{ paddingTop: insets.top + 32, paddingHorizontal: 24, gap: 20 }}
+    >
+      <Text
+        accessibilityRole="header"
+        style={{ fontSize: 24, fontWeight: "700" }}
+      >
+        {am ? "የትሪኒቲ ማህበረሰብ" : "Trinity community"}
+      </Text>
+      <Text>
+        {am
+          ? "በቴሌግራም የጤና ትምህርቶችን ያግኙ። የግል የጤና መረጃ አያጋሩ።"
+          : "Follow Trinity on Telegram for health lessons. Keep personal health details out of public channels."}
+      </Text>
+      <Button
+        title={am ? "ቴሌግራም ክፈት" : "Open Telegram"}
+        onPress={async () => {
+          fail(false);
+          try {
+            await Linking.openURL(channel);
+          } catch {
+            fail(true);
+          }
+        }}
+      />
+      {failed && (
+        <>
+          <Text accessibilityRole="alert">
+            {am
+              ? "አገናኙን ቀድተው በአሳሽ ይክፈቱ።"
+              : "Copy this link and open it in your browser."}
+          </Text>
+          <Text selectable>{channel}</Text>
+        </>
+      )}
+      <Button
+        title={am ? "ወደ መነሻ" : "Go home"}
+        onPress={() => router.replace("/(app)/(tabs)")}
+      />
+    </View>
+  );
 }

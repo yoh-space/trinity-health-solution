@@ -372,7 +372,7 @@ export const audiencePathways: AudiencePathway[] = [
     ],
     ctaLabelEn: "Browse Nutrition Lessons",
     ctaLabelAm: "የአመጋገብ ትምህርቶችን ይመልከቱ",
-    ctaHref: "/learn",
+    ctaHref: "/nutrition",
     icon: Leaf,
     tint: "bg-[#e5edf0] text-[#3d5a73]",
   },

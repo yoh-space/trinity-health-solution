@@ -389,12 +389,13 @@ function ProductsInner() {
                         "ከመጠቀምዎ በፊት የአለርጂና የዝግጅት መረጃውን ያንብቡ።",
                       )}
                     </small>
+                    <p className="select-all font-semibold">{t(p.titleEn,p.titleAm)}</p>
                     <div className="row">
                       <a
                         className="more"
                         href="https://t.me/Trinity_health_solution"
                       >
-                        {t("Ask about this product", "ስለዚህ ምርት ይጠይቁ")}
+                        {t("Ask on Telegram", "በቴሌግራም ይጠይቁ")}
                       </a>
                       <a className="more" href="tel:+251988720194">
                         {t("Call", "ይደውሉ")}
