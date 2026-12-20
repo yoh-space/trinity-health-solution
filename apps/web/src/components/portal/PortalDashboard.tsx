@@ -3,7 +3,13 @@ import { ClientDialog } from "../common/ClientDialog";
 import { useLessons } from "../education/LessonSession";
 import { useFamily } from "../../../../../packages/backend/lib/useCareDashboard";
 import { ConsultationRequestForm } from "./ConsultationRequestForm";
-import { portalTab } from "./portalRoutes";
+import {
+  portalTab,
+  requestStatuses,
+  requestFilter,
+  requestsHref,
+  type RequestStatus,
+} from "./portalRoutes";
 import { fallbackEducation } from "@/lib/education";
 import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
@@ -31,7 +37,7 @@ interface CareRequestItem {
   contactMethod: "email" | "phone";
   contactDetails: string;
   requestSummary?: string;
-  status: "submitted" | "inReview" | "contacted" | "closed";
+  status: RequestStatus;
   consentedAt: number;
   createdAt: number;
   updatedAt: number;
@@ -98,7 +104,10 @@ export function PortalDashboard() {
     self ? { profileId: self.id, date } : "skip",
   );
   // Status Filter for Requests Tab
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const statusFilter = requestFilter(searchParams.get("status"));
+  const listHref = requestsHref(statusFilter);
+  const labels = useRequestLabels();
+  const locale = language === "am" ? "am-ET" : "en-ET";
 
   const selectedRequest = searchParams.get("request");
   const filteredRequests = useMemo(() => {
@@ -185,7 +194,7 @@ export function PortalDashboard() {
               href="/portal?tab=appointments"
             >
               {t("Next appointment", "ቀጣይ ቀጠሮ")} ·{" "}
-              {new Date(nextAppointment.scheduledAt).toLocaleString()}
+              {new Date(nextAppointment.scheduledAt).toLocaleString(locale)}
             </Link>
           )}
           {!!activeRequestCount && (
@@ -232,19 +241,19 @@ export function PortalDashboard() {
           {/* Active Request Live Banner */}
           {careRequests === undefined ? (
             <div className="rounded-3xl border border-marketing-line bg-white p-8 text-sm text-marketing-muted">
-              Loading care request history...
+              {t("Loading care request history...", "የጥያቄዎች ታሪክ በመጫን ላይ…")}
             </div>
           ) : careRequests.length > 0 ? (
             <div className="rounded-3xl border border-marketing-line bg-white p-6 sm:p-8 shadow-xs">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center border-b border-marketing-line pb-5">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-marketing-primary">
-                    Latest request
+                    {t("Latest request", "የቅርብ ጊዜ ጥያቄ")}
                   </span>
                   <h3 className="mt-1 text-xl font-bold text-marketing-forest">
                     {careRequests[0].requestType === "clinical"
-                      ? "Health question"
-                      : "Food and family guidance"}
+                      ? t("Health question", "የጤና ጥያቄ")
+                      : t("Food and family guidance", "የምግብና የቤተሰብ ምክር")}
                   </h3>
                 </div>
 
@@ -268,8 +277,10 @@ export function PortalDashboard() {
                   </span>
                   <span>•</span>
                   <span>
-                    Submitted{" "}
-                    {new Date(careRequests[0].createdAt).toLocaleDateString()}
+                    {t("Submitted", "የገባበት ቀን")}{" "}
+                    {new Date(careRequests[0].createdAt).toLocaleDateString(
+                      locale,
+                    )}
                   </span>
                 </div>
 
@@ -280,7 +291,10 @@ export function PortalDashboard() {
                   }}
                   className="font-bold text-marketing-primary hover:underline flex items-center gap-1"
                 >
-                  <span>View all care requests ({careRequests.length})</span>
+                  <span>
+                    {t("View all care requests", "ሁሉንም ጥያቄዎች ይመልከቱ")} (
+                    {careRequests.length})
+                  </span>
                   <ArrowRight size={13} />
                 </button>
               </div>
@@ -292,20 +306,20 @@ export function PortalDashboard() {
               <div className="flex items-center gap-2">
                 <BookOpen size={16} className="text-marketing-primary" />
                 <h3 className="text-sm font-bold text-marketing-forest">
-                  Published Learning Notes
+                  {t("Published Learning Notes", "የታተሙ ትምህርቶች")}
                 </h3>
               </div>
               <Link
                 href="/learn"
                 className="text-xs font-bold text-marketing-primary hover:underline"
               >
-                Browse library
+                {t("Browse library", "ትምህርቶችን ይመልከቱ")}
               </Link>
             </div>
 
             {publishedEducation === undefined ? (
               <p className="mt-4 text-sm text-marketing-muted">
-                Loading published notes...
+                {t("Loading published notes...", "ትምህርቶችን በመጫን ላይ…")}
               </p>
             ) : publishedEducation.length > 0 ? (
               <div className="mt-4 grid gap-3 md:grid-cols-3">
@@ -319,17 +333,22 @@ export function PortalDashboard() {
                       {item.category}
                     </span>
                     <h4 className="mt-1 text-sm font-bold text-marketing-forest">
-                      {language === "am" ? item.titleAm : item.title}
+                      {language === "am"
+                        ? item.titleAm || item.title
+                        : item.title}
                     </h4>
                     <p className="mt-2 text-xs text-marketing-muted">
-                      {item.readMinutes} min read
+                      {item.readMinutes} {t("min read", "ደቂቃ ንባብ")}
                     </p>
                   </Link>
                 ))}
               </div>
             ) : (
               <p className="mt-4 text-sm text-marketing-muted">
-                No published learning notes are available.
+                {t(
+                  "No published learning notes are available.",
+                  "የታተመ ትምህርት የለም።",
+                )}
               </p>
             )}
           </div>
@@ -341,31 +360,26 @@ export function PortalDashboard() {
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row justify-between gap-4 items-start sm:items-center">
             {/* Status Filter Pills */}
-            <div className="flex flex-wrap gap-1.5 rounded-full border border-marketing-line bg-white p-1 text-xs font-bold">
-              {["all", "submitted", "inReview", "contacted", "closed"].map(
-                (status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter(status);
-                      if (selectedRequest)
-                        router.replace("/portal?tab=requests");
-                    }}
-                    className={`rounded-full px-3.5 py-1.5 transition capitalize ${
-                      statusFilter === status
-                        ? "bg-marketing-primary text-white shadow-2xs"
-                        : "text-marketing-muted hover:text-marketing-forest"
-                    }`}
-                  >
-                    {status === "all"
-                      ? "All Requests"
-                      : status === "inReview"
-                        ? "In Review"
-                        : status}
-                  </button>
-                ),
-              )}
+            <div className="flex flex-wrap gap-1.5 rounded-2xl border border-marketing-line bg-white p-1 text-xs font-bold">
+              {(["all", ...requestStatuses] as const).map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  aria-pressed={statusFilter === status}
+                  onClick={() =>
+                    router.replace(requestsHref(status), { scroll: false })
+                  }
+                  className={`rounded-full px-3.5 min-h-11 transition ${
+                    statusFilter === status
+                      ? "bg-marketing-primary text-white shadow-2xs"
+                      : "text-marketing-muted hover:text-marketing-forest"
+                  }`}
+                >
+                  {status === "all"
+                    ? t("All requests", "ሁሉም ጥያቄዎች")
+                    : labels[status]}{" "}
+                </button>
+              ))}
             </div>
 
             <button
@@ -376,7 +390,7 @@ export function PortalDashboard() {
               className="inline-flex items-center gap-1.5 rounded-full bg-marketing-primary px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-marketing-forest transition"
             >
               <PlusCircle size={14} />
-              <span>Request care</span>
+              <span>{t("Request care", "ምክክር ይጠይቁ")}</span>
             </button>
           </div>
 
@@ -384,9 +398,7 @@ export function PortalDashboard() {
             <ClientDialog
               drawer
               label={requestTitle}
-              onClose={() =>
-                router.replace("/portal?tab=requests", { scroll: false })
-              }
+              onClose={() => router.replace(listHref, { scroll: false })}
             >
               <section className="space-y-6 p-5 sm:p-7 [overflow-wrap:anywhere]">
                 <header className="flex items-center justify-between gap-3">
@@ -395,9 +407,7 @@ export function PortalDashboard() {
                   </h2>
                   <button
                     className="client-action secondary"
-                    onClick={() =>
-                      router.replace("/portal?tab=requests", { scroll: false })
-                    }
+                    onClick={() => router.replace(listHref, { scroll: false })}
                   >
                     {t("Close", "ዝጋ")}
                   </button>
@@ -405,7 +415,7 @@ export function PortalDashboard() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <StatusBadge status={detail.status} />
                   <span className="text-sm text-marketing-muted">
-                    {new Date(detail.createdAt).toLocaleDateString()}
+                    {new Date(detail.createdAt).toLocaleDateString(locale)}
                   </span>
                 </div>
                 <p className="whitespace-pre-wrap">
@@ -449,12 +459,12 @@ export function PortalDashboard() {
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-marketing-primary uppercase tracking-wider">
                           {req.requestType === "clinical"
-                            ? "Health question"
-                            : "Food and family guidance"}
+                            ? t("Health question", "የጤና ጥያቄ")
+                            : t("Food and family guidance", "የምግብና የቤተሰብ ምክር")}
                         </span>
                         <span className="text-marketing-muted">•</span>
                         <span className="text-xs text-marketing-muted">
-                          {new Date(req.createdAt).toLocaleDateString()}
+                          {new Date(req.createdAt).toLocaleDateString(locale)}
                         </span>
                       </div>
                       <h4 className="mt-1 line-clamp-2 text-base font-bold text-marketing-forest [overflow-wrap:anywhere]">
@@ -467,7 +477,7 @@ export function PortalDashboard() {
                   <Link
                     className="client-action secondary mt-4"
                     scroll={false}
-                    href={"/portal?tab=requests&request=" + req._id}
+                    href={requestsHref(statusFilter, req._id)}
                   >
                     {t("View details", "ዝርዝር ይመልከቱ")}
                   </Link>
@@ -481,12 +491,18 @@ export function PortalDashboard() {
                 className="mx-auto text-marketing-muted"
               />
               <h3 className="mt-3 text-lg font-bold text-marketing-forest">
-                No care requests found
+                {t("No care requests found", "ምንም ጥያቄ አልተገኘም")}
               </h3>
               <p className="mt-1 text-xs text-marketing-muted max-w-sm mx-auto">
                 {statusFilter === "all"
-                  ? "You have not submitted any health or nutrition requests yet."
-                  : `There are no requests with status "${statusFilter}".`}
+                  ? t(
+                      "You have not submitted any health or nutrition requests yet.",
+                      "እስካሁን የጤና ወይም የሥነ ምግብ ጥያቄ አላቀረቡም።",
+                    )
+                  : t(
+                      "No requests match this filter.",
+                      "በዚህ ማጣሪያ የተገኘ ጥያቄ የለም።",
+                    )}
               </p>
               <button
                 type="button"
@@ -496,7 +512,7 @@ export function PortalDashboard() {
                 className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-marketing-primary px-5 py-2.5 text-xs font-bold text-white shadow-xs"
               >
                 <PlusCircle size={14} />
-                <span>Request care</span>
+                <span>{t("Request care", "ምክክር ይጠይቁ")}</span>
               </button>
             </div>
           )}
@@ -516,22 +532,25 @@ export function PortalDashboard() {
             <div className="flex items-center justify-between border-b border-marketing-line pb-4">
               <div>
                 <h3 className="text-xl font-bold text-marketing-forest">
-                  Upcoming appointments
+                  {t("Upcoming appointments", "መጪ ቀጠሮዎች")}
                 </h3>
                 <p className="text-xs text-marketing-muted mt-0.5">
-                  Your scheduled visits with the care team.
+                  {t(
+                    "Your scheduled visits with the care team.",
+                    "ከጤና ቡድኑ ጋር የያዟቸው ቀጠሮዎች።",
+                  )}
                 </p>
               </div>
               {clientAppointments !== undefined && (
                 <span className="rounded-full bg-marketing-sage px-3 py-1 text-xs font-bold text-marketing-primary">
-                  {clientAppointments.length} upcoming
+                  {clientAppointments.length} {t("upcoming", "ቀጠሮዎች")}
                 </span>
               )}
             </div>
 
             {clientAppointments === undefined ? (
               <p className="mt-6 text-sm text-marketing-muted">
-                Loading appointments...
+                {t("Loading appointments...", "ቀጠሮዎችን በመጫን ላይ…")}
               </p>
             ) : clientAppointments.length > 0 ? (
               <div className="mt-6 space-y-4">
@@ -550,21 +569,23 @@ export function PortalDashboard() {
                           <div>
                             <span className="text-[10px] font-bold uppercase tracking-wider text-marketing-primary">
                               {appointment.format === "online"
-                                ? "Online consultation"
-                                : "In-person consultation"}
+                                ? t("Online consultation", "የበይነመረብ ምክክር")
+                                : t("In-person consultation", "የፊት ለፊት ምክክር")}
                             </span>
                             <h4 className="text-base font-bold text-marketing-forest">
                               {appointment.requestSummary ||
-                                `${appointment.requestType === "clinical" ? "Clinical" : "Counselling"} care request`}
+                                (appointment.requestType === "clinical"
+                                  ? t("Health question", "የጤና ጥያቄ")
+                                  : t("Counselling request", "የምክር ጥያቄ"))}
                             </h4>
                             <p className="mt-0.5 text-xs text-marketing-muted">
-                              {date.toLocaleDateString(undefined, {
+                              {date.toLocaleDateString(locale, {
                                 weekday: "long",
                                 month: "long",
                                 day: "numeric",
                               })}{" "}
-                              at{" "}
-                              {date.toLocaleTimeString(undefined, {
+                              ·{" "}
+                              {date.toLocaleTimeString(locale, {
                                 hour: "numeric",
                                 timeZoneName: "short",
                                 minute: "2-digit",
@@ -574,7 +595,8 @@ export function PortalDashboard() {
                           </div>
                         </div>
                         <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
-                          Scheduled · {appointment.durationMinutes} min
+                          {t("Scheduled", "ተይዟል")} ·{" "}
+                          {appointment.durationMinutes} {t("min", "ደቂቃ")}
                         </span>
                       </div>
                     </article>
@@ -583,7 +605,7 @@ export function PortalDashboard() {
               </div>
             ) : (
               <p className="mt-6 rounded-2xl border border-dashed border-marketing-line p-8 text-center text-sm text-marketing-muted">
-                No upcoming appointments.
+                {t("No upcoming appointments.", "ምንም መጪ ቀጠሮ የለም።")}
               </p>
             )}
           </div>
@@ -597,11 +619,14 @@ export function PortalDashboard() {
             <div className="border-b border-marketing-line pb-4 flex justify-between items-center">
               <div>
                 <h3 className="text-xl font-bold text-marketing-forest">
-                  Saved lessons
+                  {t("Saved lessons", "የተቀመጡ ትምህርቶች")}
                 </h3>
                 <p className="text-xs text-marketing-muted mt-0.5">
                   {error
-                    ? "Could not update saved lessons. Try again."
+                    ? t(
+                        "Could not update saved lessons. Try again.",
+                        "የተቀመጡ ትምህርቶችን ማዘመን አልተቻለም። እንደገና ይሞክሩ።",
+                      )
                     : t("Saved to your account", "በመለያዎ ተቀምጧል")}
                 </p>
               </div>
@@ -609,12 +634,12 @@ export function PortalDashboard() {
                 href="/learn"
                 className="text-xs font-bold text-marketing-primary hover:underline"
               >
-                Explore More Notes
+                {t("Explore More Notes", "ተጨማሪ ትምህርቶችን ይመልከቱ")}
               </Link>
             </div>
 
             {loading ? (
-              "Loading…"
+              t("Loading…", "በመጫን ላይ…")
             ) : saved.length ? (
               saved.map((id) => {
                 const lesson =
@@ -623,7 +648,7 @@ export function PortalDashboard() {
                 return (
                   <div key={id} className="flex justify-between gap-4 py-4">
                     {publishedEducation === undefined ? (
-                      "Loading…"
+                      t("Loading…", "በመጫን ላይ…")
                     ) : lesson ? (
                       <Link className="underline" href={"/learn/" + id}>
                         {language === "am"
@@ -631,7 +656,7 @@ export function PortalDashboard() {
                           : lesson.title}
                       </Link>
                     ) : (
-                      "Lesson unavailable"
+                      t("Lesson unavailable", "ትምህርቱ አልተገኘም")
                     )}
                     <button onClick={() => void toggleSaved(id)}>
                       {t("Remove", "አስወግድ")}
@@ -643,13 +668,16 @@ export function PortalDashboard() {
               <div className="mt-6 text-center">
                 <Bookmark size={28} className="mx-auto text-marketing-muted" />
                 <p className="mt-3 text-sm text-marketing-muted">
-                  No saved learning notes are available.
+                  {t(
+                    "No saved learning notes are available.",
+                    "የተቀመጠ ትምህርት የለም።",
+                  )}
                 </p>
                 <Link
                   href="/learn"
                   className="mt-3 inline-block text-xs font-bold text-marketing-primary hover:underline"
                 >
-                  Browse the learning library
+                  {t("Browse the learning library", "ትምህርቶችን ይመልከቱ")}
                 </Link>
               </div>
             )}
@@ -663,10 +691,13 @@ export function PortalDashboard() {
           <div className="rounded-3xl border border-marketing-line bg-white p-6 sm:p-8 shadow-xs">
             <div className="border-b border-marketing-line pb-4">
               <h3 className="text-xl font-bold text-marketing-forest">
-                My details and preferences
+                {t("My details and preferences", "የግል መረጃዬ እና ምርጫዎቼ")}
               </h3>
               <p className="text-xs text-marketing-muted mt-0.5">
-                Update your personal details and language.
+                {t(
+                  "Update your personal details and language.",
+                  "የግል መረጃዎን እና ቋንቋዎን ያዘምኑ።",
+                )}
               </p>
             </div>
 
@@ -689,10 +720,10 @@ export function PortalDashboard() {
                   </h4>
                   <p className="text-xs text-marketing-muted">
                     {user?.primaryEmailAddress?.emailAddress ||
-                      "Verified Client Account"}
+                      t("Verified Client Account", "የተረጋገጠ መለያ")}
                   </p>
                   <span className="mt-1 inline-block rounded-full bg-marketing-sage px-2.5 py-0.5 text-[10px] font-bold text-marketing-primary">
-                    Active Member
+                    {t("Active Member", "ንቁ አባል")}
                   </span>
                 </div>
               </div>
@@ -700,11 +731,12 @@ export function PortalDashboard() {
               {/* Language Preference */}
               <div className="pt-4 border-t border-marketing-line">
                 <label className="block text-xs font-bold uppercase tracking-wider text-marketing-muted mb-2">
-                  Display & Content Language
+                  {t("Display & Content Language", "የማሳያና የይዘት ቋንቋ")}
                 </label>
                 <div className="flex rounded-full border border-marketing-line bg-white p-1 text-xs font-bold w-fit">
                   <button
                     type="button"
+                    aria-pressed={language === "en"}
                     onClick={() => setLanguage("en")}
                     className={`rounded-full px-4 py-1.5 transition ${
                       language === "en"
@@ -716,6 +748,7 @@ export function PortalDashboard() {
                   </button>
                   <button
                     type="button"
+                    aria-pressed={language === "am"}
                     onClick={() => setLanguage("am")}
                     className={`rounded-full px-4 py-1.5 transition ${
                       language === "am"
@@ -732,11 +765,16 @@ export function PortalDashboard() {
               <div className="pt-4 border-t border-marketing-line flex items-center justify-between">
                 <div>
                   <h5 className="text-xs font-bold text-marketing-forest">
-                    Account Security & Connected Methods
+                    {t(
+                      "Account Security & Connected Methods",
+                      "የመለያ ደህንነት እና የመግቢያ ዘዴዎች",
+                    )}
                   </h5>
                   <p className="text-[11px] text-marketing-muted">
-                    Manage your sign-in methods, phone number, and active
-                    sessions.
+                    {t(
+                      "Manage your sign-in methods, phone number, and active sessions.",
+                      "የመግቢያ ዘዴዎችዎን፣ ስልክ ቁጥርዎን እና የገቡባቸውን መሣሪያዎች ያስተዳድሩ።",
+                    )}
                   </p>
                 </div>
                 <button
@@ -744,7 +782,7 @@ export function PortalDashboard() {
                   onClick={() => openUserProfile()}
                   className="rounded-full border border-marketing-line bg-white px-4 py-2 text-xs font-bold text-marketing-primary hover:bg-marketing-sage"
                 >
-                  Manage Account
+                  {t("Manage Account", "መለያዎን ያስተዳድሩ")}
                 </button>
               </div>
             </div>
@@ -754,46 +792,27 @@ export function PortalDashboard() {
     </div>
   );
 }
-function StatusBadge({ status }: { status: CareRequestItem["status"] }) {
-  const configs = {
-    submitted: {
-      label: "Submitted",
-      bg: "bg-marketing-sage text-marketing-muted border-amber-200",
-    },
-    inReview: {
-      label: "Under Review",
-      bg: "bg-marketing-sage text-marketing-muted border-blue-200",
-    },
-    contacted: {
-      label: "In Progress / Contacted",
-      bg: "bg-marketing-sage text-marketing-muted border-emerald-200",
-    },
-    closed: {
-      label: "Completed",
-      bg: "bg-marketing-sage text-marketing-muted border-slate-200",
-    },
+function useRequestLabels() {
+  const { t } = useMarketingLanguage();
+  return {
+    submitted: t("Submitted", "ገብቷል"),
+    inReview: t("Under review", "በግምገማ ላይ"),
+    contacted: t("Contacted", "ግንኙነት ተደርጓል"),
+    closed: t("Closed", "ተዘግቷል"),
   };
-
-  const current = configs[status] || configs.submitted;
-
+}
+function StatusBadge({ status }: { status: RequestStatus }) {
+  const labels = useRequestLabels();
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${current.bg}`}
-    >
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-marketing-line bg-marketing-sage text-marketing-forest px-3 py-1 text-xs font-bold">
       <span className="size-1.5 rounded-full bg-current" />
-      <span>{current.label}</span>
+      {labels[status]}
     </span>
   );
 }
-
-function StatusTimeline({ status }: { status: CareRequestItem["status"] }) {
-  const steps = [
-    { key: "submitted", label: "Request Submitted" },
-    { key: "inReview", label: "Under Clinical Review" },
-    { key: "contacted", label: "Staff Contacted" },
-    { key: "closed", label: "Guidance Complete" },
-  ];
-
+function StatusTimeline({ status }: { status: RequestStatus }) {
+  const labels = useRequestLabels();
+  const steps = requestStatuses.map((key) => ({ key, label: labels[key] }));
   const statusIndex = steps.findIndex((s) => s.key === status);
   const activeIdx = statusIndex >= 0 ? statusIndex : 0;
 
@@ -804,7 +823,11 @@ function StatusTimeline({ status }: { status: CareRequestItem["status"] }) {
         const isCurrent = idx === activeIdx;
 
         return (
-          <div key={step.key} className="text-center">
+          <div
+            key={step.key}
+            aria-current={isCurrent ? "step" : undefined}
+            className="text-center"
+          >
             <div
               className={`h-2 rounded-full mb-2 transition-all ${
                 isDone ? "bg-marketing-primary" : "bg-marketing-sage"
