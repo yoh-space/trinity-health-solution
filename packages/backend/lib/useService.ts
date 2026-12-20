@@ -1,3 +1,4 @@
+import { guides, availableGuides } from "./guides";
 import type { Id } from "../convex/_generated/dataModel";
 import { useState, useRef, useEffect } from "react";
 import { useQuery, useMutation } from "convex/react";
@@ -104,7 +105,29 @@ export function useAnswers(person: Person, initial: Progress, am: boolean) {
       working(false);
     }
   }
-  return { fields, allergyOptions, busy, error, done, submit };
+  const [expanded, toggle] = useState(false);
+  const review = fields
+    .filter((f) => f.value)
+    .map((f) => f.title + " · " + f.items.find((i) => i.id === f.value)?.label);
+  const editLabel = expanded
+    ? am
+      ? "ያልተመለሱ ብቻ"
+      : "Show unanswered only"
+    : am
+      ? "መልሶችን አርትዕ"
+      : "Edit previous answers";
+  return {
+    fields: expanded ? fields : fields.filter((f) => !f.value),
+    review,
+    editLabel,
+    expanded,
+    toggle: () => toggle(!expanded),
+    allergyOptions,
+    busy,
+    error,
+    done,
+    submit,
+  };
 }
 export function useOpalPerson() {
   const report = useMutation(anyApi.serviceMetrics.report);
@@ -139,23 +162,88 @@ export function useOpalPerson() {
 export function useReview(type: "clinical" | "counselling", initial?: string) {
   const family = useFamily(initial);
   const p = family.active;
+  const [selection, choose] = useState("");
+  const prefix = p?.id + "/" + type + "/";
+  const services = availableGuides(type, p?.relationship === "child");
+  const service = services.find((k) => selection === prefix + k);
+  const guide = service ? guides[service] : undefined;
+  const state = useQuery(
+    anyApi.guided.load,
+    p && service ? { profileId: p.id, service } : "skip",
+  ) as
+    | {
+        revision: number;
+        entry?: { updatedAt: number; answers: Record<string, string> };
+      }
+    | null
+    | undefined;
+  const save = useMutation(anyApi.guided.save);
+  const [busy, working] = useState(false);
+  const [error, fail] = useState(false);
+  const [editing, edit] = useState("");
+  const answers = state?.entry?.answers ?? {};
+  const question =
+    guide?.questions.find((q) => q.key === editing) ??
+    guide?.questions.find((q) => !answers[q.key]);
   const [accepted, set] = useState("");
   const preview = useQuery(
     anyApi.personalization.previewRequest,
-    p ? { profileId: p.id, requestType: type } : "skip",
+    p ? { profileId: p.id, requestType: type, service } : "skip",
   ) as Preview | null | undefined;
   const key = preview ? JSON.stringify([type, preview]) : "";
-  const checked = !!key && accepted === key;
+  const checked = !!key && accepted === key && !busy && !question;
+  function reset() {
+    set("");
+    edit("");
+    fail(false);
+    choose("");
+  }
+  async function answer(value?: string) {
+    if (!state || !p || !service || busy) return;
+    working(true);
+    set("");
+    fail(false);
+    try {
+      await save({
+        profileId: p.id,
+        revision: state.revision,
+        service,
+        answers: value && question ? { ...answers, [question.key]: value } : {},
+      });
+      edit("");
+    } catch {
+      fail(true);
+    } finally {
+      working(false);
+    }
+  }
   return {
     ...family,
-    select: (id: string) => {
+    services,
+    service,
+    guide,
+    question,
+    answers,
+    busy,
+    error,
+    answer,
+    state,
+    edit: (key: string) => {
       set("");
+      edit(key);
+    },
+    pick: (key: string) => {
+      reset();
+      choose(prefix + key);
+    },
+    select: (id: string) => {
+      reset();
       family.select(id);
     },
     preview,
     checked,
     approve: (yes: boolean) => set(yes ? key : ""),
-    snapshot: checked ? (preview ?? undefined) : undefined,
+    snapshot: checked && preview ? { ...preview, service } : undefined,
   };
 }
 export function useSnapshot(requestId: string) {

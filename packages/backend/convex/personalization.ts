@@ -1,3 +1,4 @@
+import { guides, availableGuides } from "../lib/guides";
 import { v, type Infer } from "convex/values";
 import {
   internalQuery,
@@ -182,11 +183,16 @@ export const mealContext = internalQuery({
 });
 
 const requestType = v.union(v.literal("clinical"), v.literal("counselling"));
-export const approval = v.object({ ...scope.fields, fields: sharedFields });
+export const approval = v.object({
+  ...scope.fields,
+  service: v.optional(v.string()),
+  fields: sharedFields,
+});
 export async function preview(
   ctx: QueryCtx,
   profileId: Id<"healthProfiles">,
   type: "clinical" | "counselling",
+  service?: string,
 ) {
   const p = await person(ctx, profileId);
   if (!(await permitted(ctx, p._id, "consultation"))) return null;
@@ -214,11 +220,25 @@ export async function preview(
     );
     add("Feeding", describe(choices.feeding, n?.feeding));
   }
+  if (service !== undefined) {
+    if (!availableGuides(type, p.relationship === "child").includes(service))
+      return null;
+    const entry = p.guided?.find((e) => e.service === service);
+    if (!entry) return null;
+    const guide = guides[service];
+    add("Service", guide.name[0]);
+    add("Answers saved", new Date(entry.updatedAt).toISOString().slice(0, 10));
+    for (const q of guide.questions) {
+      const label = q.options[entry.answers[q.key]];
+      if (!label) return null;
+      add(q.title[0], label[0]);
+    }
+  }
   return { profileId, revision: p.revision ?? 0, fields };
 }
 export const previewRequest = query({
-  args: { ...target, requestType },
-  handler: (ctx, a) => preview(ctx, a.profileId, a.requestType),
+  args: { ...target, requestType, service: v.optional(v.string()) },
+  handler: (ctx, a) => preview(ctx, a.profileId, a.requestType, a.service),
 });
 async function assigned(ctx: QueryCtx, requestId: Id<"careRequests">) {
   const user = await requireClient(ctx);

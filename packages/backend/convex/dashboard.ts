@@ -276,6 +276,7 @@ export const setConsent = mutation({
       throw Error("Storage permission required");
     const now = Date.now();
     if (purpose === "storage" && !granted) {
+      await ctx.db.patch("healthProfiles", profileId, { guided: undefined });
       const draft = await ctx.db
         .query("intakeDrafts")
         .withIndex("by_profileId", (q) => q.eq("profileId", profileId))

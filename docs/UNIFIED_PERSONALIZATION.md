@@ -217,3 +217,11 @@ Convex stores daily totals only when `SERVICE_METRICS=enabled`. The `serviceCoun
 7. Record clinical, privacy, accessibility and operations sign-off, release thresholds and support ownership. Verify the mobile publishing workflow before merging to main. Smoke-test the released versions and monitor failures without logging private payloads.
 
 **Release status** — Local implementation checks do not establish live authentication, clinical safety, accessibility, or rollout readiness. Production deployment and approval remain open.
+
+## Phase 9 — Guided service intake
+
+Clients can choose an optional preconception, pregnancy, breastfeeding or counselling guide inside a consultation request on web or mobile. Choose the same person and guide to resume on another device. Each selection saves with the profile storage permission. Only the first missing question appears, with previous choices available for corrections. Nutrition intake separately summarizes answered fields and keeps allergies available for review.
+
+Clinical requests exclude counselling answers. Child profiles exclude adult reproductive questions. Previously saved guidance is dated and requires review before sharing. No clinical expiry interval has been assumed. A profile revision change invalidates the previous approval. Incomplete guides cannot be attached. Clients may clear individual guides or withdraw storage permission to remove all guided answers. Already submitted snapshots remain unchanged.
+
+Deploy the additive Convex changes before updating either client. Test Google and email sign-in, narrow screens, cross-device resume, and the clinician-approved recheck schedule in staging. The public v2 requirements endpoint predates this update and cannot confirm deployment of the new guided functions.

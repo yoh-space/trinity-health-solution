@@ -599,3 +599,98 @@ test("service counters accept fixed events and persist no client details", async
     vi.stubEnv("SERVICE_METRICS", "disabled");
   }
 });
+
+test("guided intake resumes per service and shares only a completed, current approval", async () => {
+  const t = convexTest(schema, modules),
+    me = t.withIdentity(user);
+  const profileId = await me.mutation(api.onboarding.ensureHealthProfile, {});
+  const d = anyApi.dashboard,
+    g = anyApi.guided,
+    p = anyApi.personalization;
+  const target = { profileId, service: "pregnancy" };
+  const request = { ...target, requestType: "clinical" };
+  const partial = { stage: "second" };
+  const answers = { ...partial, support: "review" };
+  await expect(
+    me.mutation(g.save, { ...target, revision: 0, answers }),
+  ).rejects.toThrow();
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 0,
+    purpose: "storage",
+    granted: true,
+  });
+  await me.mutation(g.save, { ...target, revision: 1, answers: partial });
+  expect(await t.withIdentity(user).query(g.load, target)).toMatchObject({
+    entry: { answers: partial },
+  });
+  expect(
+    (await me.query(g.load, { ...target, service: "breastfeeding" })).entry,
+  ).toBeUndefined();
+  await expect(
+    t.withIdentity({ ...user, subject: "two" }).query(g.load, target),
+  ).rejects.toThrow();
+  await expect(
+    me.mutation(g.save, { ...target, revision: 1, answers }),
+  ).rejects.toThrow();
+  await expect(
+    me.mutation(g.save, {
+      ...target,
+      revision: 2,
+      answers: { stage: "invalid" },
+    }),
+  ).rejects.toThrow();
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 2,
+    purpose: "consultation",
+    granted: true,
+  });
+  expect(await me.query(p.previewRequest, request)).toBeNull();
+  await me.mutation(g.save, { ...target, revision: 3, answers });
+  expect(
+    JSON.stringify(
+      await me.query(p.previewRequest, { profileId, requestType: "clinical" }),
+    ),
+  ).not.toContain("Second");
+  expect(
+    await me.query(p.previewRequest, { ...request, service: "counselling" }),
+  ).toBeNull();
+  const snapshot = {
+    ...(await me.query(p.previewRequest, request)),
+    service: "pregnancy",
+  };
+  expect(snapshot.fields).toContainEqual({
+    label: "Current trimester",
+    value: "Second",
+  });
+  const payload = {
+    snapshot,
+    requestType: "clinical",
+    consent: true,
+    contactMethod: "email",
+    contactDetails: user.email,
+  } as const;
+  await me.mutation(api.careRequests.create, payload);
+  await me.mutation(g.save, {
+    ...target,
+    revision: 4,
+    answers: { ...answers, stage: "third" },
+  });
+  await expect(me.mutation(api.careRequests.create, payload)).rejects.toThrow(
+    /Review/,
+  );
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 5,
+    purpose: "storage",
+    granted: false,
+  });
+  expect(await me.query(g.load, target)).toBeNull();
+  expect(
+    (await t.run((ctx) => ctx.db.get("healthProfiles", profileId)))?.guided,
+  ).toBeUndefined();
+  expect(
+    (await t.run((ctx) => ctx.db.query("careSnapshots").first()))?.fields,
+  ).toEqual(snapshot.fields);
+});

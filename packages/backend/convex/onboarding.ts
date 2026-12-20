@@ -229,7 +229,8 @@ export const myHealthProfile = query({
       )
       .order("desc")
       .first();
-    return { profile, latestMeasurement };
+    const { guided: _privateIntake, ...legacyView } = profile;
+    return { profile: legacyView, latestMeasurement };
   },
 });
 

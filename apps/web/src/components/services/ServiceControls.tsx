@@ -1,4 +1,5 @@
 "use client";
+import { guides } from "../../../../../packages/backend/lib/guides";
 import { useState } from "react";
 import Link from "next/link";
 import { useMarketingLanguage } from "../marketing/MarketingLanguageContext";
@@ -81,6 +82,25 @@ function IntakeFields({
           "የተቀመጡ መልሶች ብቻ ይጠቀማሉ። ረቂቅ የግል ነው።",
         )}
       </p>
+      {m.review.length > 0 && (
+        <div className="rounded-xl bg-marketing-sage p-4">
+          {!m.expanded && (
+            <ul aria-live="polite">
+              {m.review.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            className="min-h-11 font-bold underline"
+            aria-expanded={m.expanded}
+            onClick={m.toggle}
+          >
+            {m.editLabel}
+          </button>
+        </div>
+      )}
       {m.fields.map((f) => (
         <label key={f.key} className="block">
           {f.title}
@@ -149,10 +169,95 @@ export function ShareReview({
   review: ReturnType<typeof useReview>;
 }) {
   const { t } = useMarketingLanguage();
+  const i = useMarketingLanguage().language === "am" ? 1 : 0;
   return (
     <section className="space-y-3 rounded-2xl border border-marketing-line p-4">
       <PersonPicker family={r} />
-      {r.preview ? (
+      <label className="block">
+        {t("Optional guided questions", "አማራጭ ጥያቄዎች")}
+        <select
+          className={select}
+          disabled={r.busy}
+          value={r.service ?? ""}
+          onChange={(e) => r.pick(e.target.value)}
+        >
+          <option value="">
+            {t("Continue without extra questions", "ያለ ተጨማሪ ጥያቄ ይቀጥሉ")}
+          </option>
+          {r.services.map((k) => (
+            <option key={k} value={k}>
+              {guides[k].name[i]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {r.guide && r.state && (
+        <div className="space-y-3">
+          {r.state.entry && (
+            <small>
+              {t("Last updated", "የመጨረሻ ለውጥ")} ·{" "}
+              {new Date(r.state.entry.updatedAt).toLocaleDateString()}
+            </small>
+          )}
+          <p className="text-sm">
+            {t(
+              "Each choice saves privately. Check that your answers are current before attaching.",
+              "ምርጫዎች በግል ይቀመጣሉ። ከማያያዝዎ በፊት ያረጋግጡ።",
+            )}
+          </p>
+          {r.guide.questions.map(
+            (q) =>
+              r.answers[q.key] && (
+                <button
+                  key={q.key}
+                  type="button"
+                  className="block text-left underline"
+                  disabled={r.busy}
+                  onClick={() => r.edit(q.key)}
+                >
+                  {q.title[i]} · {q.options[r.answers[q.key]][i]} ·{" "}
+                  {t("Edit", "አርትዕ")}
+                </button>
+              ),
+          )}
+          {r.question && (
+            <fieldset disabled={r.busy}>
+              <legend className="font-bold">{r.question.title[i]}</legend>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(r.question.options).map(([key, label]) => (
+                  <button
+                    type="button"
+                    key={key}
+                    className="min-h-11 rounded-full border border-marketing-line px-4 hover:bg-marketing-sage"
+                    onClick={() => void r.answer(key)}
+                  >
+                    {label[i]}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {r.state.entry && (
+            <button
+              type="button"
+              className="underline"
+              disabled={r.busy}
+              onClick={() => void r.answer()}
+            >
+              {t("Clear saved answers", "መልሶችን አጽዳ")}
+            </button>
+          )}
+          {r.error && (
+            <p role="alert">
+              {t(
+                "Could not save. Check the latest answers and try again.",
+                "አልተቀመጠም። መልሶችን ያረጋግጡ።",
+              )}
+            </p>
+          )}
+        </div>
+      )}
+      {r.question && r.state ? null : r.preview ? (
         <>
           <p>
             {t(

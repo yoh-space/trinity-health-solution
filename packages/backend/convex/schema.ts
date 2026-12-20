@@ -28,6 +28,15 @@ export default defineSchema({
     openedAt: v.number(),
   }).index("by_requestId_and_openedAt", ["requestId", "openedAt"]),
   healthProfiles: defineTable({
+    guided: v.optional(
+      v.array(
+        v.object({
+          service: v.string(),
+          answers: v.record(v.string(), v.string()),
+          updatedAt: v.number(),
+        }),
+      ),
+    ),
     nutrition: v.optional(intake),
     pantry: v.optional(v.array(v.id("foodCompositionEntries"))),
     owner: v.string(),

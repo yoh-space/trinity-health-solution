@@ -1,3 +1,4 @@
+import { guides } from "../../../../packages/backend/lib/guides";
 import { useState } from "react";
 import { Button, View, Text, Modal, ScrollView, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -72,6 +73,13 @@ function Editor({ person, initial }: { person: Person; initial: Progress }) {
       <Text accessibilityRole="header">
         {person.displayName || (am ? "እኔ" : "Myself")}
       </Text>
+      {a.review.length > 0 && (
+        <View>
+          {!a.expanded &&
+            a.review.map((line) => <Text key={line}>{line}</Text>)}
+          <Button title={a.editLabel} onPress={a.toggle} />
+        </View>
+      )}
       {a.fields.map((f) => (
         <View key={f.key} style={{ gap: 6 }}>
           <Text>{f.title}</Text>
@@ -124,10 +132,77 @@ export function Review({
   review: ReturnType<typeof useReview>;
 }) {
   const am = useAm();
+  const i = am ? 1 : 0;
   return (
     <View style={{ gap: 8 }}>
       <Picker family={r} />
-      {r.preview ? (
+      <Text>{am ? "አማራጭ ጥያቄዎች" : "Optional guided questions"}</Text>
+      <View style={row}>
+        {r.services.map((k) => (
+          <Chip
+            key={k}
+            label={guides[k].name[i]}
+            selected={r.service === k}
+            onPress={() => r.pick(r.service === k ? "" : k)}
+          />
+        ))}
+      </View>
+      {r.guide && r.state && (
+        <>
+          {r.state.entry && (
+            <Text>
+              {am ? "የመጨረሻ ለውጥ" : "Last updated"} ·{" "}
+              {new Date(r.state.entry.updatedAt).toLocaleDateString()}
+            </Text>
+          )}
+          <Text>
+            {am
+              ? "ምርጫዎች በግል ይቀመጣሉ። ከማያያዝዎ በፊት ያረጋግጡ።"
+              : "Each choice saves privately. Review before attaching."}
+          </Text>
+          {r.guide.questions.map(
+            (q) =>
+              r.answers[q.key] && (
+                <Button
+                  key={q.key}
+                  disabled={r.busy}
+                  title={
+                    (am ? "አርትዕ" : "Edit") +
+                    " · " +
+                    q.options[r.answers[q.key]][i]
+                  }
+                  onPress={() => r.edit(q.key)}
+                />
+              ),
+          )}
+          {r.question && (
+            <>
+              <Text>{r.question.title[i]}</Text>
+              {Object.entries(r.question.options).map(([key, label]) => (
+                <Button
+                  key={key}
+                  disabled={r.busy}
+                  title={label[i]}
+                  onPress={() => r.answer(key)}
+                />
+              ))}
+            </>
+          )}
+          {r.state.entry && (
+            <Button
+              disabled={r.busy}
+              title={am ? "መልሶችን አጽዳ" : "Clear saved answers"}
+              onPress={() => r.answer()}
+            />
+          )}
+          {r.error && (
+            <Text>
+              {am ? "አልተቀመጠም" : "Check the latest answers and try again."}
+            </Text>
+          )}
+        </>
+      )}
+      {r.question && r.state ? null : r.preview ? (
         <>
           {r.preview.fields.map((f) => (
             <Text key={f.label}>

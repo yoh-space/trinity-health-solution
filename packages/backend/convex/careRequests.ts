@@ -258,6 +258,7 @@ export const create = mutation({
         ctx,
         args.snapshot.profileId,
         args.requestType,
+        args.snapshot.service,
       );
       if (
         !approved ||
