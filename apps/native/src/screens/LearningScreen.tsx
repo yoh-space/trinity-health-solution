@@ -1,3 +1,4 @@
+import {useBookmarks} from "../../../../packages/backend/lib/useBookmarks";
 import {useAuth} from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
@@ -40,8 +41,12 @@ export default function LearningScreen() {
     | undefined;
   const content: EducationItem[] = getEducationContent(published);
   const language = useTrinityStore((state) => state.language);
-  const savedIds = useTrinityStore((state) => state.savedIds);
-  const toggleSaved = useTrinityStore((state) => state.toggleSaved);
+  const {savedIds,toggleSaved}=useBookmarks();
+ function signInToSave(id:string){
+ useTrinityStore.getState().queueLesson(id);
+ router.push("/(auth)/sign-in");
+ }
+
   const am = language === "am";
   const filteredContent = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
@@ -209,7 +214,7 @@ export default function LearningScreen() {
                     hitSlop={8}
                     onPress={(event) => {
                       event.stopPropagation();
-                      isSignedIn ? toggleSaved(item._id) : router.push("/(auth)/sign-in");
+                      isSignedIn ? toggleSaved(item._id) : signInToSave(item._id);
                     }}
                   >
                     <View style={styles.saveButton}>

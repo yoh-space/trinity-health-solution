@@ -258,7 +258,7 @@ export function Pantry() {
       />
       {open && <Foods key={active.id} id={active.id} initial={inputs} />}
       <Button
-        title={am ? "የምግብ ዕቅድ በድር ክፈት" : "Open meal planner on the web"}
+        title={am ? "የምግብ ዕቅድ በድር ክፈት" : "Full meal plan · browser sign-in may be required"}
         onPress={() =>
           Linking.openURL(
             "https://trinityhealthsolution.com.et/nutrition/meal-plans",

@@ -1,3 +1,4 @@
+import {useBookmarks} from "../../../../packages/backend/lib/useBookmarks";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@clerk/expo";
 import { useQuery } from "convex/react";
@@ -71,7 +72,12 @@ export default function TrinityHomeScreen() {
   const liveServices = useQuery(anyApi.services.listPublished);
   const router = useRouter();
   const { isSignedIn } = useAuth();
-  const { language, savedIds, toggleSaved } = useTrinityStore();
+  const {language}=useTrinityStore();
+ const {savedIds,toggleSaved}=useBookmarks();
+ function signInToSave(id:string){
+ useTrinityStore.getState().queueLesson(id);
+ router.push("/(auth)/sign-in");
+ }
   const copy = homeCopy[language];
   const entrance = useRef(new Animated.Value(0)).current;
 
@@ -257,7 +263,7 @@ export default function TrinityHomeScreen() {
             minutes={copy.readTime(4)}
             image={require("../assets/images/pregnancy-plate.jpg")}
             saved={savedIds.includes("pregnancy")}
-            onToggleSaved={() => !isSignedIn ? router.push("/(auth)/sign-in") : toggleSaved("pregnancy")}
+            onToggleSaved={() => !isSignedIn ? signInToSave("pregnancy") : toggleSaved("pregnancy")}
             onPress={() => openArticle("pregnancy")}
           />
           <HomeLessonCard
@@ -266,7 +272,7 @@ export default function TrinityHomeScreen() {
             minutes={copy.readTime(3)}
             image={require("../assets/images/child-feeding.jpg")}
             saved={savedIds.includes("child-nutrition")}
-            onToggleSaved={() => !isSignedIn ? router.push("/(auth)/sign-in") : toggleSaved("child-nutrition")}
+            onToggleSaved={() => !isSignedIn ? signInToSave("child-nutrition") : toggleSaved("child-nutrition")}
             onPress={() => openArticle("child-nutrition")}
           />
 

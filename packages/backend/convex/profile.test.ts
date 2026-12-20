@@ -766,3 +766,55 @@ test("Opal limits feeding context to the selected child's stage and checks follo
     }),
   ).toMatchObject({ redFlag: "urgent" });
 });
+
+test("bookmarks are idempotent, scoped, and require a verified client", async () => {
+  const t = convexTest(schema, modules);
+  const me = t.withIdentity(user);
+  const other = t.withIdentity({ ...user, subject: "second" });
+  const args = { lesson: "pregnancy", saved: true };
+  await expect(t.mutation(anyApi.education.bookmark, args)).rejects.toThrow();
+  await me.mutation(anyApi.education.bookmark, args);
+  await me.mutation(anyApi.education.bookmark, args);
+  expect(await me.query(anyApi.education.bookmarks, {})).toEqual(["pregnancy"]);
+  expect(await other.query(anyApi.education.bookmarks, {})).toEqual([]);
+  await expect(
+    me.mutation(anyApi.education.bookmark, { ...args, lesson: "missing" }),
+  ).rejects.toThrow();
+  await me.mutation(anyApi.education.bookmark, { ...args, saved: false });
+  expect(await me.query(anyApi.education.bookmarks, {})).toEqual([]);
+});
+test("meal history is paginated and only owned links resolve", async () => {
+  const t = convexTest(schema, modules);
+  const me = t.withIdentity(user);
+  const other = t.withIdentity({ ...user, subject: "second" });
+  const first = await me.run(async (ctx) => {
+    const owner = (await ctx.auth.getUserIdentity())!.tokenIdentifier;
+    const ids = [];
+    for (let i = 0; i < 21; i++)
+      ids.push(
+        await ctx.db.insert("personalMenus", {
+          owner,
+          title: String(i),
+          meals: [],
+        }),
+      );
+    return ids[0];
+  });
+  const result = await me.query(anyApi.cookbook.menuHistory, {
+    paginationOpts: { cursor: null, numItems: 20 },
+  });
+  expect(result.page).toHaveLength(20);
+  const next = await me.query(anyApi.cookbook.menuHistory, {
+    paginationOpts: { cursor: result.continueCursor, numItems: 20 },
+  });
+  expect(next.page[0]._id).toBe(first);
+  expect(
+    await other.query(anyApi.cookbook.ownedMenu, { menu: first }),
+  ).toBeNull();
+  expect(await me.query(anyApi.cookbook.ownedMenu, { menu: first })).toBe(
+    first,
+  );
+  expect(
+    await me.query(anyApi.cookbook.ownedMenu, { menu: "invalid" }),
+  ).toBeNull();
+});

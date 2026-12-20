@@ -3,6 +3,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  lessonBookmarks: defineTable({owner:v.string(),lesson:v.string()}).index("by_owner_and_lesson",["owner","lesson"]),
   serviceCounts: defineTable({
     day: v.string(),
     event: v.string(),

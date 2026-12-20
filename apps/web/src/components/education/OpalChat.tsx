@@ -4,7 +4,9 @@ import {
   topics,
   type Topic,
 } from "../../../../../packages/backend/lib/opal/focus";
-import { useOpalPerson } from "../../../../../packages/backend/lib/useService";
+import { useConversation } from "../chat/OpalSession";
+import type { useOpalPerson } from "../../../../../packages/backend/lib/useService";
+import Link from "next/link";
 import { PersonPicker, Intake } from "../services/ServiceControls";
 import { ProfileService } from "../nutrition/ProfileService";
 import { useAction } from "convex/react";
@@ -20,11 +22,7 @@ import {
   HeartPulse,
   RotateCcw,
 } from "lucide-react";
-import {
-  getOpalErrorMessage,
-  type OpalSource,
-  type OpalStructuredAnswer,
-} from "@/lib/opalChat";
+import { getOpalErrorMessage } from "@/lib/opalChat";
 import { OpalMessageRenderer } from "@/components/education/OpalMessageRenderer";
 import { OpalConsentModal } from "@/components/education/OpalConsentModal";
 import { OpalQuickTools } from "@/components/education/OpalQuickTools";
@@ -60,10 +58,11 @@ const PROMPT_SUGGESTIONS: PromptItem[] = [
 ];
 
 export function OpalChat() {
-  const family = useOpalPerson();
+  const { family } = useConversation();
   return <Session key={family.sessionKey} family={family} />;
 }
 function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
+  const { origin, setOrigin } = useConversation();
   const askOpal = useAction(anyApi.opal.ask);
   const hasSavedProfile = !!family.scope;
   const { language, t } = useMarketingLanguage();
@@ -72,12 +71,18 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
   // Active view tab on mobile screens
   const [mobileTab, setMobileTab] = useState<"chat" | "tools">("chat");
 
-  const [draft, setDraft] = useState("");
-  const [isSending, setIsSending] = useState(false);
-  const [error, setError] = useState("");
-
-  // Consent & Session State
-  const [hasConsented, setHasConsented] = useState(false);
+  const {
+    draft,
+    setDraft,
+    busy: isSending,
+    setIsSending,
+    error,
+    setError,
+    consent: hasConsented,
+    setConsent: setHasConsented,
+    messages,
+    setMessages,
+  } = useConversation();
   const [consentModalOpen, setConsentModalOpen] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
 
@@ -87,17 +92,6 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
   }>({
     includeProfileContext: false,
   });
-
-  const [messages, setMessages] = useState<
-    Array<{
-      role: "user" | "opal";
-      text: string;
-      documents?: string[];
-      sources?: OpalSource[];
-      redFlag?: "none" | "clinical" | "urgent";
-      structured?: OpalStructuredAnswer;
-    }>
-  >([]);
 
   const [topic, pickTopic] = useState<Topic>("auto");
   const [follow, include] = useState(false);
@@ -208,22 +202,54 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
   return (
     <div className="py-6 sm:py-10">
       <section className="rail">
+        {origin.startsWith("/") && (
+          <Link
+            className="more"
+            onClick={() => setOrigin("resume:" + origin)}
+            href={origin}
+          >
+            {t("Return to previous page", "ወደ ቀድሞው ገጽ ተመለስ")}
+          </Link>
+        )}
+        <p className="mb-3 text-sm">
+          {t(
+            "This conversation stays in this tab until refresh, sign-out or a profile change.",
+            "ውይይቱ ገጹን እስኪያድሱ፣ እስኪወጡ ወይም መገለጫ እስኪቀይሩ ይቆያል።",
+          )}
+        </p>
         <div className="mb-4 flex flex-wrap items-end gap-4">
           <PersonPicker family={family} />
-          <label className="text-sm font-bold">
-            {t("Question topic", "የጥያቄ ርዕስ")}
-            <select
-              className="mt-1 block min-h-11 rounded-xl border border-marketing-line bg-marketing-canvas px-3"
-              value={topic}
-              onChange={(e) => pickTopic(e.target.value as Topic)}
-            >
-              {Object.entries(topics).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label[am ? 1 : 0]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <details className="fold">
+            <summary>
+              {t("Topic", "ርዕስ")} · {topics[topic][am ? 1 : 0]}
+            </summary>
+            <label className="text-sm font-bold">
+              {t("Question topic", "የጥያቄ ርዕስ")}
+              <select
+                className="mt-1 block min-h-11 rounded-xl border border-marketing-line bg-marketing-canvas px-3"
+                value={topic}
+                onChange={(e) => pickTopic(e.target.value as Topic)}
+              >
+                {Object.entries(topics).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label[am ? 1 : 0]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </details>
+          {hasConsented &&
+            hasSavedProfile &&
+            !profileContext.includeProfileContext && (
+              <button
+                type="button"
+                className="underline"
+                disabled={isSending}
+                onClick={() => setHasConsented(false)}
+              >
+                {t("Review sharing on next send", "በሚቀጥለው ጥያቄ ፈቃድ ይገምግሙ")}
+              </button>
+            )}
           {profileContext.includeProfileContext && (
             <button
               className="underline"

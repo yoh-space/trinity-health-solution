@@ -1,4 +1,5 @@
 "use client";
+import { useFoodPicker } from "./Cookbook";
 import { CatalogStatus } from "./CatalogStatus";
 import { allergenConflict } from "../../../../../packages/backend/lib/mealPlan";
 import { useInputs } from "./ProfileService";
@@ -29,7 +30,7 @@ import {
 } from "./Cookbook";
 
 type Profile = { age: number; weightKg: number; health: string };
-type Menu = { _id: string; title: string; ai: boolean };
+type Menu = { created: number; _id: string; title: string; ai: boolean };
 type Recipe = {
   _id: string;
   title: string;
@@ -104,6 +105,18 @@ function Planner() {
   const { t } = useNutritionLabels();
 
   const [id, setId] = useState(saved.menu ?? "");
+  const menus = usePaginatedQuery(
+    anyApi.cookbook.menuHistory,
+    {},
+    { initialNumItems: 20 },
+  );
+  function show(next: string) {
+    const url = new URL(window.location.href);
+    if (next) url.searchParams.set("menu", next);
+    else url.searchParams.delete("menu");
+    window.history.replaceState(null, "", url);
+    setId(next);
+  }
   const { values, change } = useDraft();
   const { setEstimate } = useContext(NutritionContext);
   const health = saved.nutrition?.health ?? values.health ?? "";
@@ -119,7 +132,29 @@ function Planner() {
     values.ready && !refer && age && weight && health
       ? { age: +age, weightKg: +weight, health }
       : undefined;
-  if (id) return <Result id={id} back={() => setId("")} />;
+  if (id)
+    return (
+      <Result
+        id={id}
+        back={() => show("")}
+        revise={(plan) => {
+          const foods = Array.from(
+            new Set(
+              plan.meals.flatMap((m) => m.ingredients.map((i) => i.food._id)),
+            ),
+          );
+          change({
+            ready: false,
+            foods: foods.length <= 30 ? foods : [],
+            recipes: [],
+            selected: Array.from(new Set(plan.meals.map((m) => m.slot))),
+            days: String(new Set(plan.meals.map((m) => m.date)).size),
+            start: new Date().toLocaleDateString("sv-SE"),
+          });
+          show("");
+        }}
+      />
+    );
   return (
     <>
       {!profile ? (
@@ -214,7 +249,7 @@ function Planner() {
         <Pantry
           profile={profile}
           edit={() => change({ ready: false })}
-          show={setId}
+          show={show}
         />
       )}
       <button
@@ -224,25 +259,39 @@ function Planner() {
       >
         {t("Saved plans", "የተቀመጡ ዕቅዶች")}
       </button>
-      {history && <History show={setId} />}
+      {history && <History show={show} page={menus} />}
     </>
   );
 }
 
-function History({ show }: { show: (id: string) => void }) {
+function History({
+  show,
+  page,
+}: {
+  show: (id: string) => void;
+  page: { results: unknown[]; status: string; loadMore: (n: number) => void };
+}) {
   const { t } = useNutritionLabels();
-  const menus = useQuery(anyApi.cookbook.menus, {}) as Menu[] | undefined;
-  if (!menus) return <p>{t("Loading…", "በመጫን ላይ…")}</p>;
+  const menus = page.results as Menu[];
+  if (page.status === "LoadingFirstPage")
+    return <p>{t("Loading…", "በመጫን ላይ…")}</p>;
   return menus.length ? (
-    menus.map((m) => (
-      <div key={m._id} className="row">
-        <button className="chip" onClick={() => show(m._id)}>
-          {m.ai ? "Opal · " : ""}
-          {m.title}
+    <>
+      {menus.map((m) => (
+        <div key={m._id} className="row">
+          <button className="chip" onClick={() => show(m._id)}>
+            {m.ai ? "Opal · " : ""}
+            {m.title} · {new Date(m.created).toLocaleDateString()}
+          </button>
+          <DeleteEntry id={m._id} />
+        </div>
+      ))}
+      {page.status === "CanLoadMore" && (
+        <button className="more" onClick={() => page.loadMore(20)}>
+          {t("Older plans", "የቆዩ ዕቅዶች")}
         </button>
-        <DeleteEntry id={m._id} />
-      </div>
-    ))
+      )}
+    </>
   ) : (
     <p>{t("No plans saved yet.", "የተቀመጠ ዕቅድ የለም።")}</p>
   );
@@ -260,11 +309,7 @@ function Pantry({
   const { t, slots, goals, name } = useNutritionLabels();
   const { goal: preference, setGoal } = useContext(NutritionContext);
   const { dishes, saved: recipePage } = useCookbook();
-  const page = usePaginatedQuery(
-    anyApi.cookbook.foods,
-    {},
-    { initialNumItems: 80 },
-  );
+  const { page, search, setSearch, matches } = useFoodPicker();
   const reviewed = useQuery(anyApi.nutrition.listApprovedRecipes, {
     audience: "adult",
   }) as Recipe[] | undefined;
@@ -279,7 +324,7 @@ function Pantry({
       : "balanced";
   const foods = values.foods ?? saved.pantry ?? [];
   const recipes = values.recipes ?? [];
-  const [search, setSearch] = useState("");
+
   const locked = saved.nutrition?.allergens.filter((a) => a !== "none") ?? [];
   const excluded = Array.from(new Set([...locked, ...(values.excluded ?? [])]));
   const [allergyReview, confirmAllergies] = useState(false);
@@ -319,13 +364,7 @@ function Pantry({
       ...options.flatMap((o) => o.allergens),
     ]),
   ];
-  const matched = rows.filter(
-    (f) =>
-      [f.canonicalName, f.nameAm, ...f.aliases]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()) || foods.includes(f._id),
-  );
+  const matched = rows.filter((f) => matches(f) || foods.includes(f._id));
   const active = Object.keys(slots).filter((s) => selected.includes(s));
   const conflict = (list: string[]) => allergenConflict(list, excluded);
   const missingRecipe = recipes.some((id) => !options.some((o) => o.id === id));
@@ -404,6 +443,10 @@ function Pantry({
               {t("Edit profile", "መረጃ ያስተካክሉ")}
             </button>
           </div>
+          <p role="status">
+            {profile.age} · {profile.weightKg} kg · {foods.length}{" "}
+            {t("foods", "ግብዓቶች")} · {recipes.length} {t("recipes", "አሰራሮች")}
+          </p>
           {unseen && (
             <p role="alert">
               {t(
@@ -607,6 +650,11 @@ function Pantry({
               ))}
             </select>
           </label>
+          <p className="notice">
+            {values.days ?? 1} {t("days", "ቀናት")} ·{" "}
+            {selected.map((k) => slots[k as MealType]).join(", ")} ·{" "}
+            {excluded.join(", ")}
+          </p>
           <label>
             <input
               key={JSON.stringify([
@@ -695,7 +743,15 @@ function Pantry({
   );
 }
 
-function Result({ id, back }: { id: string; back: () => void }) {
+function Result({
+  id,
+  back,
+  revise,
+}: {
+  id: string;
+  back: () => void;
+  revise: (plan: Plan) => void;
+}) {
   const plan = useQuery(anyApi.plannerData.open, { id }) as
     | Plan
     | null
@@ -714,6 +770,22 @@ function Result({ id, back }: { id: string; back: () => void }) {
         <button className="more" onClick={back}>
           {t("Back to planner", "ወደ ዕቅድ ተመለስ")}
         </button>
+        {plan && (
+          <details>
+            <summary className="more">
+              {t("Saved · Create a revised plan", "ተቀምጧል · አዲስ ዕቅድ ይፍጠሩ")}
+            </summary>
+            <p>
+              {t(
+                "Replace your draft with these meal times and up to 30 ingredients. If there are more, choose foods again. Review preferences and reselect recipes. The original stays saved.",
+                "የምግብ ሰዓቶችንና እስከ 30 ግብዓቶችን በአዲስ ዕቅድ ይጠቀሙ። አሰራሮችን እንደገና ይምረጡ። ነባሩ ዕቅድ ይቆያል።",
+              )}
+            </p>
+            <button className="action" onClick={() => revise(plan)}>
+              {t("Review new draft", "አዲስ ዕቅድ ይመልከቱ")}
+            </button>
+          </details>
+        )}
         {plan && (
           <button className="chip" onClick={() => window.print()}>
             {t("Print or save PDF", "ያትሙ ወይም PDF ያስቀምጡ")}

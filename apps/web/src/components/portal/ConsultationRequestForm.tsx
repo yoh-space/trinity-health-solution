@@ -27,7 +27,7 @@ export function ConsultationRequestForm({
   const { openSignIn } = useClerk();
   const createCareRequest = useMutation(anyApi.careRequests.create);
 
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,7 +76,7 @@ export function ConsultationRequestForm({
     setError(null);
 
     try {
-      await createCareRequest({
+      const id=await createCareRequest({
         snapshot: review.snapshot,
         consent: true,
         requestType: type,
@@ -84,7 +84,7 @@ export function ConsultationRequestForm({
         contactDetails: contactDetails.trim(),
         ...(summary ? { requestSummary: summary } : {}),
       });
-      setSubmitted(true);
+      setSubmitted(id);
     } catch (err: any) {
       setError(
         err?.message ||
@@ -111,7 +111,7 @@ export function ConsultationRequestForm({
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
-            href="/portal?tab=requests"
+            href={"/portal?tab=requests&request="+encodeURIComponent(submitted)}
             className="rounded-full bg-[#1c573e] px-6 py-3 text-xs font-bold text-white shadow-xs hover:bg-[#154631] transition"
           >
             Track in My Requests

@@ -1,4 +1,7 @@
 "use client";
+import { useLessons } from "./LessonSession";
+import { useAuth } from "@clerk/nextjs";
+import { useEffect as useSaveEffect } from "react";
 
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -38,10 +41,14 @@ const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
 function getHeroImage(item: EducationItem): string {
   if (item.coverImageUrl) return item.coverImageUrl;
   const key = item.category?.toLowerCase() || "";
-  if (key.includes("food") || key.includes("safe")) return CATEGORY_FALLBACK_IMAGES["food-safety"];
-  if (key.includes("matern") || key.includes("pregnan")) return CATEGORY_FALLBACK_IMAGES["maternal-nutrition"];
-  if (key.includes("child") || key.includes("infant") || key.includes("feed")) return CATEGORY_FALLBACK_IMAGES["child-feeding"];
-  if (key.includes("water") || key.includes("hygiene")) return CATEGORY_FALLBACK_IMAGES["clean-water"];
+  if (key.includes("food") || key.includes("safe"))
+    return CATEGORY_FALLBACK_IMAGES["food-safety"];
+  if (key.includes("matern") || key.includes("pregnan"))
+    return CATEGORY_FALLBACK_IMAGES["maternal-nutrition"];
+  if (key.includes("child") || key.includes("infant") || key.includes("feed"))
+    return CATEGORY_FALLBACK_IMAGES["child-feeding"];
+  if (key.includes("water") || key.includes("hygiene"))
+    return CATEGORY_FALLBACK_IMAGES["clean-water"];
   return CATEGORY_FALLBACK_IMAGES.default;
 }
 
@@ -60,11 +67,40 @@ export function EducationArticle({ slug }: { slug: string }) {
   const item =
     remote?.find((entry) => entry._id === slug) ??
     (alias && remote?.find((entry) => entry._id === alias)) ??
-    (alias || !remote?.length
+    (alias ||
+    !remote?.length ||
+    fallbackEducation.some((entry) => entry._id === slug)
       ? fallbackEducation.find((entry) => entry._id === (alias ?? slug))
       : undefined);
   const { language, setLanguage } = useMarketingLanguage();
 
+  const { savedIds, saveLesson, error, loading, ready } = useLessons();
+  const { userId } = useAuth();
+  useSaveEffect(() => {
+    if (
+      !item ||
+      !userId ||
+      !ready ||
+      loading ||
+      !remote ||
+      !location.hash.startsWith("#bookmark-")
+    )
+      return;
+    try {
+      const nonce = sessionStorage.getItem("lesson-return");
+      if (!nonce || location.hash !== "#bookmark-" + nonce) return;
+      sessionStorage.removeItem("lesson-return");
+    } catch {
+      return;
+    }
+    history.replaceState(
+      history.state,
+      "",
+      location.pathname + location.search,
+    );
+    void saveLesson(item._id, true);
+  }, [userId, item, ready, loading, remote, saveLesson]);
+  if (!remote && !item) return <p role="status">Loading lesson…</p>;
   if (!item)
     return (
       <main className="mx-auto min-h-[60vh] max-w-3xl px-5 py-24 text-[#183b2d]">
@@ -75,7 +111,8 @@ export function EducationArticle({ slug }: { slug: string }) {
           This learning note is not currently available.
         </h1>
         <p className="mt-3 text-sm text-[#5d7063]">
-          The note may have been updated or moved to draft status by our clinical team.
+          The note may have been updated or moved to draft status by our
+          clinical team.
         </p>
         <Link
           href="/learn"
@@ -93,7 +130,10 @@ export function EducationArticle({ slug }: { slug: string }) {
     <article className="py-8 sm:py-12">
       <div className="mx-auto max-w-4xl px-5 sm:px-8">
         {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-[#6b7e71]">
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-6 flex items-center gap-2 text-xs text-[#6b7e71]"
+        >
           <Link href="/" className="hover:text-[#1c573e] transition">
             Home
           </Link>
@@ -145,12 +185,29 @@ export function EducationArticle({ slug }: { slug: string }) {
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#163826] sm:text-5xl leading-tight">
             {displayTitle(item, language)}
           </h1>
+          {userId && (
+            <div className="mt-3">
+              <button
+                className="underline"
+                disabled={loading}
+                onClick={() =>
+                  void saveLesson(item._id, !savedIds.includes(item._id))
+                }
+              >
+                {savedIds.includes(item._id)
+                  ? "Remove bookmark"
+                  : "Save lesson"}
+              </button>
+              {error && <p role="alert">Could not save. Please retry.</p>}
+            </div>
+          )}
 
           <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-medium text-[#64796a]">
             <span className="flex items-center gap-1.5">
               <Clock size={14} className="text-[#1c573e]" />
               <span>
-                {item.readMinutes} {language === "am" ? "ደቂቃ ንባብ" : "minute read"}
+                {item.readMinutes}{" "}
+                {language === "am" ? "ደቂቃ ንባብ" : "minute read"}
               </span>
             </span>
             <span className="text-[#c7d5c7]">•</span>
@@ -178,7 +235,9 @@ export function EducationArticle({ slug }: { slug: string }) {
         >
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#1c573e]">
             <FileText size={16} />
-            <span>{language === "am" ? "ዋና ክሊኒካዊ መልእክት" : "Key Clinical Summary"}</span>
+            <span>
+              {language === "am" ? "ዋና ክሊኒካዊ መልእክት" : "Key Clinical Summary"}
+            </span>
           </div>
           <div className="mt-3 text-base font-medium leading-relaxed text-[#23452f] sm:text-lg">
             {displayContent(item, language)}
@@ -228,7 +287,9 @@ export function EducationArticle({ slug }: { slug: string }) {
                 className="flex items-center gap-2 rounded-full bg-[#1c573e] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#154631]"
               >
                 <MessageSquare size={14} />
-                <span>{language === "am" ? "ኦፓልን ይጠይቁ" : "Ask Opal Guidance"}</span>
+                <span>
+                  {language === "am" ? "ኦፓልን ይጠይቁ" : "Ask Opal Guidance"}
+                </span>
               </Link>
               <Link
                 href="/learn"

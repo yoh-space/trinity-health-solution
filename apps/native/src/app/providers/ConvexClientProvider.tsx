@@ -33,8 +33,8 @@ const convex = validConvexUrl ? new ConvexReactClient(validConvexUrl) : null;
 function useTrinityAuth() {
   const clerk = useAuth();
   useEffect(() => {
-    useTrinityStore.setState({ savedIds: [] });
-  }, [clerk.userId]);
+    if(clerk.isLoaded && !clerk.userId && !useTrinityStore.getState().authReturnTo) useTrinityStore.setState({pendingLesson:null});
+  }, [clerk.isLoaded,clerk.userId]);
   return {
     ...clerk,
     getToken: ({ skipCache }: { skipCache?: boolean }) => {

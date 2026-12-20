@@ -44,9 +44,7 @@ export default function IndexScreen() {
 
       try {
         hasSeenWelcome = await readWelcomeSeen();
-        if (!hasSeenWelcome) {
-          await markWelcomeSeen();
-        }
+
       } catch {
         // Keep the welcome screen available if local storage is unavailable.
       }
@@ -64,7 +62,7 @@ export default function IndexScreen() {
   }, []);
 
   if (showWelcome === null) return null;
-  if (showWelcome) return <WelcomeScreen />;
+  if (showWelcome) return <WelcomeScreen finish={()=>void markWelcomeSeen().catch(()=>{})}/>;
   if (!isLoaded || (isSignedIn && !userLoaded)) return null;
 
   const roleClaim = user?.publicMetadata.role;

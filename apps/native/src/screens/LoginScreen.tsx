@@ -1,10 +1,10 @@
-import { useSSO } from "@clerk/expo";
-import { useState } from "react";
+import { useSSO, useAuth } from "@clerk/expo";
+import { useState, useEffect, useRef } from "react";
 import { useSignIn, useSignUp } from "@clerk/expo/legacy";
 import { isClerkAPIResponseError, useClerk } from "@clerk/expo";
 import { TextInput, Button, ScrollView } from "react-native";
 import * as AuthSession from "expo-auth-session";
-import { useRouter, type Href } from "expo-router";
+import { useRouter, useNavigation, type Href } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { RFValue } from "react-native-responsive-fontsize";
@@ -18,6 +18,17 @@ type OAuthStrategy = "oauth_google";
 
 const LoginScreen = () => {
   const router = useRouter();
+  const { isSignedIn } = useAuth();
+  const activated = useRef(false);
+  const navigation = useNavigation();
+  useEffect(
+    () =>
+      navigation.addListener("beforeRemove", () => {
+        if (!activated.current && !isSignedIn)
+          useTrinityStore.getState().queueLesson(null);
+      }),
+    [navigation, isSignedIn],
+  );
   const { startSSOFlow } = useSSO();
   const authReturnTo = useTrinityStore((state) => state.authReturnTo);
 
@@ -50,6 +61,7 @@ const LoginScreen = () => {
           );
           return;
         }
+        activated.current = true;
         await activate({ session: result.createdSessionId });
         return;
       }
@@ -98,6 +110,7 @@ const LoginScreen = () => {
       });
       if (!createdSessionId || !setActive) return;
 
+      activated.current = true;
       await setActive({
         session: createdSessionId,
         navigate: async ({ decorateUrl }) => {

@@ -1,3 +1,4 @@
+import { clientIdentity, requireClient } from "./auth";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalQuery, mutation, query } from "./_generated/server";
@@ -15,7 +16,6 @@ const contentArgs = {
   coverImageStorageId: v.optional(v.id("_storage")),
   coverImageUrl: v.optional(v.string()),
 };
-
 
 async function hydrateCoverImageUrl<
   T extends { coverImageStorageId?: string; coverImageUrl?: string },
@@ -198,5 +198,54 @@ export const remove = mutation({
     const item = await ctx.db.get(id);
     if (!item) throw new Error("This education item no longer exists.");
     await ctx.db.delete(id);
+  },
+});
+
+export const bookmarks = query({
+  args: {},
+  handler: async (ctx) => {
+    const who = await clientIdentity(ctx);
+    if (!who) return [];
+    const rows = await ctx.db
+      .query("lessonBookmarks")
+      .withIndex("by_owner_and_lesson", (q) =>
+        q.eq("owner", who.tokenIdentifier),
+      )
+      .take(500);
+    return rows.map((row) => row.lesson);
+  },
+});
+export const bookmark = mutation({
+  args: { lesson: v.string(), saved: v.boolean() },
+  handler: async (ctx, { lesson, saved }) => {
+    const owner = (await requireClient(ctx)).tokenIdentifier;
+    if (!lesson || lesson.length > 100) throw Error("Invalid lesson");
+    const index = () =>
+      ctx.db
+        .query("lessonBookmarks")
+        .withIndex("by_owner_and_lesson", (q) => q.eq("owner", owner));
+    const row = await ctx.db
+      .query("lessonBookmarks")
+      .withIndex("by_owner_and_lesson", (q) =>
+        q.eq("owner", owner).eq("lesson", lesson),
+      )
+      .unique();
+    if (!saved) {
+      if (row) await ctx.db.delete(row._id);
+      return;
+    }
+    if (row) return;
+    if (
+      !["pregnancy", "food-safety", "child-nutrition", "safe-water"].includes(
+        lesson,
+      )
+    ) {
+      const id = ctx.db.normalizeId("educationContent", lesson);
+      if (!id || (await ctx.db.get(id))?.status !== "published")
+        throw Error("Lesson unavailable");
+    }
+    if ((await index().take(500)).length >= 500)
+      throw Error("Bookmark limit reached");
+    await ctx.db.insert("lessonBookmarks", { owner, lesson });
   },
 });

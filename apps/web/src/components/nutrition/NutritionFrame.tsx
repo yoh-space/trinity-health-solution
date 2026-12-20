@@ -25,23 +25,11 @@ export const NutritionContext = createContext<{
 export function NutritionFrame({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { t } = useMarketingLanguage();
-  const [estimate, setEstimate] = useState<{
-    scope: string;
-    value: EnergyEstimate;
-  } | null>(null);
-  const [draft, update] = useReducer(updateDraft, { scope: "", values: {} });
-  const [goal, setPreference] = useState<{ value: string; scope?: string }>({
-    value: "balanced",
-  });
-  const setGoal = (value: string, scope?: string) =>
-    setPreference({ value, scope });
   const links = marketingNavigation(t).find(
     (x) => x.id === "nutrition",
   )!.items!;
   return (
-    <NutritionContext.Provider
-      value={{ draft, update, estimate, setEstimate, goal, setGoal }}
-    >
+    <>
       {path !== "/nutrition" && (
         <nav
           className="rail row no-print border-b border-marketing-line py-4"
@@ -70,6 +58,26 @@ export function NutritionFrame({ children }: { children: React.ReactNode }) {
           </details>
         </nav>
       )}
+      {children}
+    </>
+  );
+}
+
+export function NutritionSession({ children }: { children: React.ReactNode }) {
+  const [estimate, setEstimate] = useState<{
+    scope: string;
+    value: EnergyEstimate;
+  } | null>(null);
+  const [draft, update] = useReducer(updateDraft, { scope: "", values: {} });
+  const [goal, setPreference] = useState<{ value: string; scope?: string }>({
+    value: "balanced",
+  });
+  const setGoal = (value: string, scope?: string) =>
+    setPreference({ value, scope });
+  return (
+    <NutritionContext.Provider
+      value={{ draft, update, estimate, setEstimate, goal, setGoal }}
+    >
       {children}
     </NutritionContext.Provider>
   );

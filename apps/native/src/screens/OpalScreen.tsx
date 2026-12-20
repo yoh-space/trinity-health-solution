@@ -187,15 +187,16 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
           : "Gemini's free tier limit reached. Please try again later.";
       } else if (code.includes("OPAL_INVALID_API_KEY")) {
         message = am
-          ? "የGemini API ቁልፉ አልሰራም። GEMINI_API_KEY ያረጋግጡ።"
-          : "The Gemini API key was rejected. Check GEMINI_API_KEY in Convex settings.";
+          ? "ኦፓል ለጊዜው አይገኝም። ቆይተው ይሞክሩ።"
+          : "Opal is temporarily unavailable. Try again later.";
       } else {
         message = am
           ? "ኦፓል አሁን መልስ ማግኘት አልቻለም። ኢንተርኔትዎን ያረጋግጡ።"
           : "Opal couldn't get an answer right now. Check your connection.";
       }
+      setDraft(text);
       setMessages((prev) => [
-        ...prev,
+        ...prev.filter(m=>m.id!==userMsgId),
         { id: opalMsgId, role: "opal", text: message, error: true },
       ]);
     } finally {

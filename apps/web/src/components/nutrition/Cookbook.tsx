@@ -1,5 +1,11 @@
 "use client";
-import { useConvexAuth, useMutation, useQuery, usePaginatedQuery } from "convex/react";
+import { useState } from "react";
+import {
+  useConvexAuth,
+  useMutation,
+  useQuery,
+  usePaginatedQuery,
+} from "convex/react";
 import { anyApi } from "convex/server";
 import {
   type FoodCompositionEntry,
@@ -20,6 +26,22 @@ export type Food = FoodCompositionEntry & {
   updatedAt: number;
   allergens: string[];
 };
+export function useFoodPicker() {
+  const page = usePaginatedQuery(
+    anyApi.cookbook.foods,
+    {},
+    { initialNumItems: 80 },
+  );
+  const [search, setSearch] = useState("");
+  const term = search.trim().toLowerCase();
+  function matches(food: Food) {
+    return [food.canonicalName, food.nameAm, ...food.aliases]
+      .join(" ")
+      .toLowerCase()
+      .includes(term);
+  }
+  return { page, search, setSearch, matches };
+}
 export type Dish = {
   id: string;
   title: string;
@@ -32,7 +54,10 @@ export type Dish = {
 };
 export function useCookbook() {
   const { isAuthenticated: signedIn, isLoading: connecting } = useConvexAuth();
-  const verified = useQuery(anyApi.onboarding.canUseCare, signedIn ? {} : "skip");
+  const verified = useQuery(
+    anyApi.onboarding.canUseCare,
+    signedIn ? {} : "skip",
+  );
   const isAuthenticated = signedIn && verified === true;
   const isLoading = connecting || (signedIn && verified === undefined);
   const saved = usePaginatedQuery(

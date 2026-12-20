@@ -1,3 +1,5 @@
+import {useFamily} from "../../../../packages/backend/lib/useCareDashboard";
+import {anyApi} from "convex/server";
 import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
@@ -88,6 +90,8 @@ export default function OnboardingScreen() {
   const router = useRouter();
   const { source } = useLocalSearchParams<{ source?: string }>();
   const { isSignedIn,userId } = useAuth();
+  const self=useFamily().people?.find(person=>person.kind==="self");
+  const current=useQuery(anyApi.dashboard.serviceInputs,self?{profileId:self.id}:"skip");
   const savedProfile = useQuery(api.onboarding.getProfile);
   const saveProfile = useMutation(api.onboarding.saveProfile);
   const language = useTrinityStore((state) => state.language);
@@ -160,7 +164,6 @@ export default function OnboardingScreen() {
           localValue,
         ) as Partial<OnboardingAnswers>;
         setAnswers({
-          ...initialAnswers,
           ...initialAnswers,
           ...localProfile,
           support: Array.isArray(localProfile.support)
@@ -495,6 +498,9 @@ export default function OnboardingScreen() {
             <Text style={styles.sectionHint}>{copy.measurementHint}</Text>
             {canCalculateBmi ? (
               <>
+                {current?.heightCm && current?.weightKg ? <Pressable accessibilityRole="button" onPress={()=>{
+                  setAnswers(prev=>({...prev,heightUnit:"cm",weightUnit:"kg",heightCm:String(current.heightCm),weightKg:String(current.weightKg)}));
+                }}><Text style={styles.sectionLabel}>{language==="am"?"ከጤና መገለጫዬ ተጠቀም":"Use my health profile measurements"} · {current.heightCm} cm / {current.weightKg} kg</Text></Pressable>:null}
                 <Text style={styles.sectionLabel}>{copy.exactAge}</Text>
                 <TextInput
                   accessibilityLabel={copy.exactAge}

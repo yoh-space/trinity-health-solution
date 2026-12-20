@@ -80,11 +80,11 @@ export const explain = (t: Translate) => ({
   ),
 });
 export type Panel = "details" | "family" | "measurements" | "privacy";
-export function useFamily(initial?: string) {
+export function useFamily(initial?: string, enabled=true) {
   const { isAuthenticated } = useConvexAuth();
   const people = useQuery(
     anyApi.dashboard.listProfiles,
-    isAuthenticated ? {} : "skip",
+    enabled && isAuthenticated ? {} : "skip",
   ) as Person[] | undefined;
   const [pick, select] = useState<string | undefined>(initial);
   const active =

@@ -199,3 +199,34 @@ export const remove = mutation({
     await ctx.db.delete(id);
   },
 });
+
+export const menuHistory = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, args) => {
+    const owner = await ownerId(ctx);
+    const result = await ctx.db
+      .query("personalMenus")
+      .withIndex("by_owner", (q) => q.eq("owner", owner))
+      .order("desc")
+      .paginate(args.paginationOpts);
+    return {
+      ...result,
+      page: result.page.map(({ _id, title, documents, _creationTime }) => ({
+        _id,
+        title,
+        ai: !!documents,
+        created: _creationTime,
+      })),
+    };
+  },
+});
+
+export const ownedMenu = query({
+  args: { menu: v.string() },
+  handler: async (ctx, { menu }) => {
+    const owner = await ownerId(ctx);
+    const id = ctx.db.normalizeId("personalMenus", menu);
+    if (!id) return null;
+    return (await ctx.db.get(id))?.owner === owner ? id : null;
+  },
+});

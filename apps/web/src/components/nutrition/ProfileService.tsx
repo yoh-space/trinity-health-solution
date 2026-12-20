@@ -51,8 +51,8 @@ export function ProfileService({
     .toISOString()
     .slice(0, 10);
   const plan = useQuery(
-    anyApi.dashboard.todaysMenu,
-    isMeal && menu && found ? { profileId: found.id, date: today } : "skip",
+    anyApi.cookbook.ownedMenu,
+    isAuthenticated && isMeal && menu ? { menu } : "skip",
   );
   if (!person && service === "infant-feeding") return children;
   if (!isLoading && !isAuthenticated)
@@ -130,7 +130,20 @@ export function ProfileService({
     age,
     !!useSaved,
   ]);
-  if (plan && menu === plan.id) values.menu = plan.id;
+  if (isMeal && menu) {
+    if (plan === undefined)
+      return <p role="status">{t("Opening plan…", "ዕቅዱን በመክፈት ላይ…")}</p>;
+    if (!plan)
+      return (
+        <Link className="more" href="/nutrition/meal-plans">
+          {t(
+            "Plan unavailable. Return to meal plans",
+            "ዕቅዱ አይገኝም። ወደ ዕቅዶች ይመለሱ",
+          )}
+        </Link>
+      );
+    values.menu = plan;
+  }
   return (
     <>
       <div className="rail flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-marketing-sage p-4">

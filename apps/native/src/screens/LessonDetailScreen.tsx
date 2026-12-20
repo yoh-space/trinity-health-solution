@@ -1,3 +1,4 @@
+import {useBookmarks} from "../../../../packages/backend/lib/useBookmarks";
 import {useAuth} from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
@@ -44,8 +45,12 @@ export default function LessonDetailScreen() {
   const {isSignedIn}=useAuth();
   const { articleId } = useLocalSearchParams<{ articleId: string }>();
   const language = useTrinityStore((state) => state.language);
-  const savedIds = useTrinityStore((state) => state.savedIds);
-  const toggleSaved = useTrinityStore((state) => state.toggleSaved);
+  const {savedIds,toggleSaved}=useBookmarks();
+ function signInToSave(id:string){
+ useTrinityStore.getState().queueLesson(id);
+ router.push("/(auth)/sign-in");
+ }
+
   const published = useQuery(anyApi.education.listPublished) as
     | EducationItem[]
     | undefined;
@@ -54,6 +59,7 @@ export default function LessonDetailScreen() {
   const [markedRead, setMarkedRead] = useState(false);
   const am = language === "am";
 
+  if(!item && !published)return <Text>{am?"በመጫን ላይ…":"Loading…"}</Text>;
   if (!item) {
     return (
       <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
@@ -138,7 +144,7 @@ export default function LessonDetailScreen() {
                     : "Save lesson"
               }
               accessibilityState={{ selected: saved }}
-              onPress={() => isSignedIn ? toggleSaved(item._id) : router.push("/(auth)/sign-in")}
+              onPress={() => isSignedIn ? toggleSaved(item._id) : signInToSave(item._id)}
               style={styles.heroIconButton}
             >
               <Ionicons

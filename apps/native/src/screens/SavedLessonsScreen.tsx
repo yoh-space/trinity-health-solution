@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useBookmarks } from "../../../../packages/backend/lib/useBookmarks";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -13,7 +15,18 @@ import { useTrinityStore } from "../store/useTrinityStore";
 export default function SavedLessonsScreen() {
   const router = useRouter();
   const language = useTrinityStore((state) => state.language);
-  const savedIds = useTrinityStore((state) => state.savedIds);
+  const { savedIds, loading, saveLesson, error } = useBookmarks();
+  const pending = useTrinityStore((state) => state.pendingLesson);
+  useEffect(() => {
+    if (
+      !pending ||
+      loading ||
+      useTrinityStore.getState().pendingLesson !== pending
+    )
+      return;
+    useTrinityStore.getState().queueLesson(null);
+    void saveLesson(pending, true);
+  }, [loading, pending, saveLesson]);
   const am = language === "am";
   const published = useQuery(anyApi.education.listPublished) as
     | EducationItem[]
@@ -24,6 +37,11 @@ export default function SavedLessonsScreen() {
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.content}>
+        {error && (
+          <Text>
+            {am ? "እንደገና ይሞክሩ" : "Could not save. Retry from the lesson."}
+          </Text>
+        )}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={am ? "ተመለስ" : "Go back"}
@@ -40,7 +58,9 @@ export default function SavedLessonsScreen() {
           {am ? "ለሌላ ጊዜ ያስቀመጧቸው ትምህርቶች።" : "Lessons you saved to revisit."}
         </Text>
 
-        {savedItems.length ? (
+        {loading || !published ? (
+          <Text>{am ? "በመጫን ላይ…" : "Loading…"}</Text>
+        ) : savedItems.length ? (
           savedItems.map((item) => (
             <Pressable
               accessibilityRole="button"

@@ -26,7 +26,7 @@ const categoryIcons = [
   "heart-outline",
 ] as const;
 
-export default function WelcomeScreen() {
+export default function WelcomeScreen({ finish }: { finish: () => void }) {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { language: savedLanguage, setLanguage } = useTrinityStore();
@@ -41,10 +41,12 @@ export default function WelcomeScreen() {
   };
 
   const begin = () => {
+    finish();
     router.push("/onboarding" as Href);
   };
 
   const explore = () => {
+    finish();
     router.push("/public/home" as Href);
   };
 
@@ -202,7 +204,11 @@ const styles = StyleSheet.create({
   tabletPhoneContent: { paddingHorizontal: 17, paddingTop: 2 },
   brand: { alignItems: "center", flexDirection: "row", gap: 10, height: 48 },
   brandSymbol: { height: 38, width: 43 },
-  brandName: { color: "#1B492C", fontFamily: "Righteous_400Regular", fontSize: 17 },
+  brandName: {
+    color: "#1B492C",
+    fontFamily: "Righteous_400Regular",
+    fontSize: 17,
+  },
   heroImageFrame: {
     borderRadius: 18,
     height: 176,
@@ -286,7 +292,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 8,
   },
-  categoryText: { color: "#365F42", fontFamily: "Righteous_400Regular", fontSize: 14 },
+  categoryText: {
+    color: "#365F42",
+    fontFamily: "Righteous_400Regular",
+    fontSize: 14,
+  },
   languageSection: {
     borderTopColor: "#A7CBA9",
     borderTopWidth: 1,

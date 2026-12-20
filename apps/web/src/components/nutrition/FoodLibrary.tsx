@@ -1,7 +1,8 @@
 "use client";
+import { useFoodPicker } from "./Cookbook";
 import { CatalogStatus } from "./CatalogStatus";
 import { useState } from "react";
-import { useMutation, usePaginatedQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { anyApi } from "convex/server";
 import Link from "next/link";
 import {
@@ -21,13 +22,9 @@ import {
 type Item = { id: string; quantity: string; units: boolean };
 export function FoodLibrary({ recipes = false }: { recipes?: boolean }) {
   const { name, t, slots, nutrients } = useNutritionLabels();
-  const page = usePaginatedQuery(
-    anyApi.cookbook.foods,
-    {},
-    { initialNumItems: 80 },
-  );
+  const { page, search, setSearch, matches } = useFoodPicker();
   const foods = page.results as Food[];
-  const [search, setSearch] = useState("");
+
   const [group, setGroup] = useState("");
   const [grams, setGrams] = useState("100");
   const [items, setItems] = useState<Item[]>([]);
@@ -37,15 +34,12 @@ export function FoodLibrary({ recipes = false }: { recipes?: boolean }) {
   const [message, setMessage] = useState("");
   const create = useMutation(anyApi.cookbook.saveRecipe);
   const { isAuthenticated, entries, saved } = useCookbook();
-  const editing = recipes || items.length > 0;
+  const [editing, setEditing] = useState(recipes);
   const visible = foods.filter(
     (f) =>
       (!compare || items.some((i) => i.id === f._id)) &&
       (!group || f.foodGroup === group) &&
-      [f.canonicalName, f.nameAm, ...f.aliases]
-        .join(" ")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
+      matches(f),
   );
   const ingredients = items.flatMap((item) => {
     const food = foods.find((f) => f._id === item.id);
@@ -200,6 +194,11 @@ export function FoodLibrary({ recipes = false }: { recipes?: boolean }) {
       {page.status === "CanLoadMore" && (
         <button className="more" onClick={() => page.loadMore(80)}>
           {t("Load more foods", "ተጨማሪ ምግቦችን አሳይ")}
+        </button>
+      )}
+      {!editing && items.length > 0 && (
+        <button className="action" onClick={() => setEditing(true)}>
+          {t("Build recipe from selection", "ከተመረጡት አሰራር ይፍጠሩ")}
         </button>
       )}
       {editing && (

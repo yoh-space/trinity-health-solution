@@ -5,7 +5,7 @@ import {useClerk, useAuth} from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   Bookmark,
   BookmarkCheck,
@@ -60,10 +60,7 @@ export function EducationLibrary() {
     | EducationItem[]
     | undefined;
   const { language, setLanguage } = useMarketingLanguage();
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All topics");
-  const [saved, setSaved] = useLessons();
-
+  const {search,setSearch,category,setCategory,savedIds:saved,toggleSaved:toggle,error}=useLessons();
   const items = remote?.length ? remote : fallbackEducation;
   const categories = [
     "All topics",
@@ -87,17 +84,18 @@ export function EducationLibrary() {
   }, [category, items, search]);
 
   const toggleSaved = (id: string) => {
-    if (!userId) return openSignIn();
-    setSaved((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id],
-    );
+    if (!userId) {
+ const target="/learn/"+encodeURIComponent(id);
+ const nonce=crypto.randomUUID();
+ try{sessionStorage.setItem("lesson-return",nonce)}catch{return openSignIn({forceRedirectUrl:target})}
+ return openSignIn({forceRedirectUrl:target+"#bookmark-"+nonce});
+ }
+    void toggle(id);
   };
 
   return (
     <div className="py-8 sm:py-12">
-      <p className="text-sm" role="status">{language==="am"?"ዕልባቶች እስኪወጡ ወይም ገጹን እስኪያድሱ ድረስ ይቆያሉ።":"Bookmarks last in this tab until refresh or sign-out."}</p>
+      <p role="status">{error?"Could not save changes. Please retry.":userId?<Link className="underline" href="/portal?tab=saved">{language==="am"?"የተቀመጡ ትምህርቶች":"Saved lessons"}</Link>:null}</p>
       {/* Editorial Header Section */}
       <section className="border-b border-[#e2eae1] pb-10">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">

@@ -5,25 +5,24 @@ type Language = "am" | "en";
 
 type TrinityState = {
   language: Language;
-  savedIds: string[];
+  pendingLesson: string | null;
   authReturnTo: AuthReturnRoute | null;
   setLanguage: (language: Language) => void;
-  toggleSaved: (id: string) => void;
+  queueLesson: (id: string | null) => void;
   setAuthReturnTo: (route: AuthReturnRoute | null) => void;
   clearLocalData: () => void;
 };
 
 export const useTrinityStore = create<TrinityState>((set) => ({
   language: "am",
-  savedIds: [],
+  pendingLesson: null,
   authReturnTo: null,
   setLanguage: (language) => set({ language }),
-  toggleSaved: (id) =>
-    set((state) => ({
-      savedIds: state.savedIds.includes(id)
-        ? state.savedIds.filter((savedId) => savedId !== id)
-        : [...state.savedIds, id],
-    })),
+  queueLesson: (pendingLesson) =>
+    set({
+      pendingLesson,
+      authReturnTo: pendingLesson ? "/(app)/(tabs)/saved" : null,
+    }),
   setAuthReturnTo: (authReturnTo) => set({ authReturnTo }),
-  clearLocalData: () => set({ language: "am", savedIds: [] }),
+  clearLocalData: () => set({ language: "am", pendingLesson: null }),
 }));

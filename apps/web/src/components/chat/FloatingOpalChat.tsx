@@ -1,5 +1,6 @@
 "use client";
-import {useClerk, useAuth} from "@clerk/nextjs";
+import { useConversation } from "./OpalSession";
+import { useClerk, useAuth } from "@clerk/nextjs";
 
 import { useState, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
@@ -29,8 +30,8 @@ interface ChatMessage {
   text: string;
   sources?: OpalSource[];
   structured?: OpalStructuredAnswer;
-  documents?:string[];
-  redFlag?:"none"|"clinical"|"urgent";
+  documents?: string[];
+  redFlag?: "none" | "clinical" | "urgent";
   timestamp: string;
 }
 
@@ -66,16 +67,26 @@ const QUICK_PROMPTS = [
 ];
 
 export function FloatingOpalChat() {
-  const {userId}=useAuth();
-  const {openSignIn}=useClerk();
+  const { userId } = useAuth();
+  const { openSignIn } = useClerk();
   const pathname = usePathname();
-  const launcher=useRef<HTMLButtonElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [consented, setConsented] = useState(false);
-  const [isSending, setIsSending] = useState(false);
-  const [error, setError] = useState("");
+  const {
+    origin,
+    setOrigin,
+    draft: input,
+    setDraft: setInput,
+    messages,
+    setMessages,
+    busy: isSending,
+    setIsSending,
+    error,
+    setError,
+    consent: consented,
+    setConsent: setConsented,
+    family,
+  } = useConversation();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -90,18 +101,34 @@ export function FloatingOpalChat() {
   };
 
   useEffect(() => {
+    if (
+      origin.startsWith("resume:") &&
+      origin.slice(7) === window.location.pathname + window.location.search &&
+      !isDedicatedPage
+    ) {
+      const frame = requestAnimationFrame(() => {
+        setOrigin("");
+        setIsOpen(true);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [pathname, origin, setOrigin, isDedicatedPage]);
+  useEffect(() => {
     if (isOpen) {
       inputRef.current?.focus();
     }
   }, [isOpen]);
 
-  useEffect(()=>{ if(isOpen) scrollToBottom(); },[isOpen,messages]);
+  useEffect(() => {
+    if (isOpen) scrollToBottom();
+  }, [isOpen, messages]);
 
   // Handle escape key to close modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
-        setIsOpen(false);launcher.current?.focus();
+        setIsOpen(false);
+        launcher.current?.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -121,7 +148,10 @@ export function FloatingOpalChat() {
       id: `user-${messageId}`,
       role: "user",
       text: query,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      timestamp: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
     };
 
     setError("");
@@ -142,7 +172,8 @@ export function FloatingOpalChat() {
           text: response.answer,
           sources: response.sources,
           structured: response.structured,
-          documents: response.documents, redFlag:response.redFlag,
+          documents: response.documents,
+          redFlag: response.redFlag,
           timestamp: new Date().toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
@@ -151,7 +182,7 @@ export function FloatingOpalChat() {
       ]);
     } catch (requestError) {
       setInput(query);
-      setMessages(prev=>prev.filter(m=>m.id!==userMsg.id));
+      setMessages((prev) => prev.filter((m) => m.id !== userMsg.id));
       setError(getOpalErrorMessage(requestError, language));
     } finally {
       setIsSending(false);
@@ -159,8 +190,13 @@ export function FloatingOpalChat() {
   };
 
   const handleClear = () => {
-    if(isSending)return;
-    setInput("");setConsented(false);
+    if (
+      isSending ||
+      !window.confirm(t("Clear this conversation?", "ውይይቱ ይጥፋ?"))
+    )
+      return;
+    setInput("");
+    setConsented(false);
     setMessages([]);
     setError("");
   };
@@ -171,16 +207,26 @@ export function FloatingOpalChat() {
       <div className="fixed bottom-6 right-6 z-50">
         <button
           type="button"
-          onClick={() => userId ? setIsOpen((prev) => !prev) : openSignIn({forceRedirectUrl:"/ask-opal"})}
-          ref={launcher} aria-expanded={isOpen}
+          onClick={() =>
+            userId
+              ? setIsOpen((prev) => !prev)
+              : openSignIn({ forceRedirectUrl: "/ask-opal" })
+          }
+          ref={launcher}
+          aria-expanded={isOpen}
           aria-label={isOpen ? "Close Opal Chat" : "Ask Opal Health Assistant"}
           className={`group flex items-center gap-2.5 rounded-full border border-[#164933]/50 bg-[#1c573e] px-4 py-3 text-white shadow-2xl transition-all duration-300 hover:bg-[#14442f] hover:shadow-[0_12px_28px_rgba(20,68,47,0.35)] active:scale-95 ${
-            isOpen ? "ring-2 ring-[#f4e6c3] ring-offset-2 ring-offset-white" : ""
+            isOpen
+              ? "ring-2 ring-[#f4e6c3] ring-offset-2 ring-offset-white"
+              : ""
           }`}
         >
           <div className="relative flex size-7 shrink-0 items-center justify-center rounded-full bg-[#276e4c] text-[#f4e6c3]">
             {isOpen ? (
-              <X size={16} className="transition-transform group-hover:rotate-90" />
+              <X
+                size={16}
+                className="transition-transform group-hover:rotate-90"
+              />
             ) : (
               <MessageCircle size={16} />
             )}
@@ -236,7 +282,9 @@ export function FloatingOpalChat() {
                 type="button"
                 onClick={() => setLanguage(language === "en" ? "am" : "en")}
                 className="rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-[11px] font-bold text-white transition hover:bg-white/20"
-                title={language === "en" ? "Switch to Amharic" : "ወደ እንግሊዝኛ ቀይር"}
+                title={
+                  language === "en" ? "Switch to Amharic" : "ወደ እንግሊዝኛ ቀይር"
+                }
               >
                 {language === "en" ? "አማ" : "EN"}
               </button>
@@ -244,7 +292,10 @@ export function FloatingOpalChat() {
               {/* Dedicated Page Link */}
               <Link
                 href="/ask-opal"
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  setOrigin(window.location.pathname + window.location.search);
+                  setIsOpen(false);
+                }}
                 className="rounded-lg p-1.5 text-[#c7ded0] transition hover:bg-white/10 hover:text-white"
                 title={t("Open full screen chat", "ሙሉ ገጽ ክፈት")}
               >
@@ -254,7 +305,10 @@ export function FloatingOpalChat() {
               {/* Close Button */}
               <button
                 type="button"
-                onClick={() => {setIsOpen(false);launcher.current?.focus()}}
+                onClick={() => {
+                  setIsOpen(false);
+                  launcher.current?.focus();
+                }}
                 className="rounded-lg p-1.5 text-[#c7ded0] transition hover:bg-white/10 hover:text-white"
                 title={t("Close chat", "ዝጋ")}
               >
@@ -267,8 +321,13 @@ export function FloatingOpalChat() {
           <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#fafcf9] text-sm">
             {/* Disclaimer pill */}
             <div className="rounded-xl border border-[#e2ece3] bg-[#f2f7f2] px-3 py-2 text-center text-[11px] text-[#4d6b59]">
-              <span className="font-semibold">{t("Educational guidance only.", "ለትምህርታዊ ዓላማ ብቻ።")}</span>{" "}
-              {t("For acute emergencies, visit your local clinic.", "ለአስቸኳይ ህመም ጤና ጣቢያ ያነጋግሩ።")}
+              <span className="font-semibold">
+                {t("Educational guidance only.", "ለትምህርታዊ ዓላማ ብቻ።")}
+              </span>{" "}
+              {t(
+                "For acute emergencies, visit your local clinic.",
+                "ለአስቸኳይ ህመም ጤና ጣቢያ ያነጋግሩ።",
+              )}
             </div>
 
             {/* Welcome message */}
@@ -292,11 +351,15 @@ export function FloatingOpalChat() {
                   {t("Suggested Topics", "የተመረጡ የጤና ርዕሶች")}
                 </p>
                 <div className="flex flex-col gap-1.5">
-                  {QUICK_PROMPTS.map((prompt, index) => (
+                  {QUICK_PROMPTS.slice(0, 2).map((prompt, index) => (
                     <button
                       key={index}
                       type="button"
-                      onClick={() => void handleSend(language === "am" ? prompt.am : prompt.en)}
+                      onClick={() =>
+                        void handleSend(
+                          language === "am" ? prompt.am : prompt.en,
+                        )
+                      }
                       disabled={!consented || isSending}
                       className="group flex items-center justify-between rounded-xl border border-[#dde7df] bg-white px-3 py-2 text-left text-xs text-[#204933] shadow-2xs transition hover:border-[#287343] hover:bg-[#f3f9f4] disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -316,16 +379,18 @@ export function FloatingOpalChat() {
             )}
 
             {/* Conversation Flow */}
-            {messages.map((msg) => (
+            {messages.map((msg, index) => (
               <div
-                key={msg.id}
+                key={msg.id ?? index}
                 className={`flex flex-col ${
                   msg.role === "user" ? "items-end" : "items-start"
                 }`}
               >
                 {msg.role === "user" ? (
                   <div className="max-w-[85%] rounded-2xl rounded-tr-xs bg-[#1c573e] px-3.5 py-2.5 text-white shadow-xs">
-                    <p className="text-xs leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                    <p className="text-xs leading-relaxed whitespace-pre-wrap">
+                      {msg.text}
+                    </p>
                     <span className="block mt-1 text-[9px] text-[#b3d4be] text-right">
                       {msg.timestamp}
                     </span>
@@ -344,8 +409,26 @@ export function FloatingOpalChat() {
                           sources={msg.sources}
                           language={language}
                         />
-                        {msg.documents?.length ? <details><summary>{t("Documents retrieved","የተገኙ ሰነዶች")}</summary><ul>{msg.documents.map(d=><li key={d}>{d}</li>)}</ul></details> : null}
-                        {msg.redFlag==="clinical" && <Link className="underline" href="/portal/consultations/new">{t("Request a consultation","ምክክር ይጠይቁ")}</Link>}
+                        {msg.documents?.length ? (
+                          <details>
+                            <summary>
+                              {t("Documents retrieved", "የተገኙ ሰነዶች")}
+                            </summary>
+                            <ul>
+                              {msg.documents.map((d) => (
+                                <li key={d}>{d}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        ) : null}
+                        {msg.redFlag === "clinical" && (
+                          <Link
+                            className="underline"
+                            href="/portal/consultations/new"
+                          >
+                            {t("Request a consultation", "ምክክር ይጠይቁ")}
+                          </Link>
+                        )}
                         <span className="block mt-2 text-[9px] text-[#71937e]">
                           {msg.timestamp}
                         </span>
@@ -359,7 +442,12 @@ export function FloatingOpalChat() {
                         >
                           <div className="flex items-center gap-1.5 font-semibold text-[11px] text-[#1a442c]">
                             <BookOpen size={13} className="text-[#287343]" />
-                            <span>{t("Verified Trinity Lesson", "የተረጋገጠ የትሪኒቲ ትምህርት")}</span>
+                            <span>
+                              {t(
+                                "Verified Trinity Lesson",
+                                "የተረጋገጠ የትሪኒቲ ትምህርት",
+                              )}
+                            </span>
                           </div>
                           <p className="mt-1 text-[11px] font-medium text-[#2d583e] line-clamp-1">
                             {language === "am" ? source.titleAm : source.title}
@@ -369,7 +457,9 @@ export function FloatingOpalChat() {
                             onClick={() => setIsOpen(false)}
                             className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-bold text-[#1b5030] hover:underline"
                           >
-                            <span>{t("Explore in Library", "በትምህርት ማዕከሉ አንብብ")}</span>
+                            <span>
+                              {t("Explore in Library", "በትምህርት ማዕከሉ አንብብ")}
+                            </span>
                             <span>→</span>
                           </Link>
                         </div>
@@ -386,7 +476,10 @@ export function FloatingOpalChat() {
           {/* Footer Input Area */}
           <div className="border-t border-[#e5ece4] bg-white p-3">
             {error && (
-              <p role="alert" className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800">
+              <p
+                role="alert"
+                className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-800"
+              >
                 {error}
               </p>
             )}
@@ -423,7 +516,7 @@ export function FloatingOpalChat() {
               <span>
                 {t(
                   "I agree to send my question and relevant published lesson text to Google Gemini. Do not include names or personal health details.",
-                  "ጥያቄዬን እና ከእሱ ጋር የተያያዙ ትምህርቶችን ወደ Google Gemini እንዲላኩ እስማማለሁ። ስም ወይም የግል የጤና መረጃ አያካትቱ።"
+                  "ጥያቄዬን እና ከእሱ ጋር የተያያዙ ትምህርቶችን ወደ Google Gemini እንዲላኩ እስማማለሁ። ስም ወይም የግል የጤና መረጃ አያካትቱ።",
                 )}
               </span>
             </label>

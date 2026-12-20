@@ -129,9 +129,9 @@ export function useAnswers(person: Person, initial: Progress, am: boolean) {
     submit,
   };
 }
-export function useOpalPerson() {
+export function useOpalPerson(enabled=true) {
   const report = useMutation(anyApi.serviceMetrics.report);
-  const family = useFamily();
+  const family = useFamily(undefined,enabled);
   const p = family.active;
   const inputs = useQuery(
     anyApi.dashboard.serviceInputs,

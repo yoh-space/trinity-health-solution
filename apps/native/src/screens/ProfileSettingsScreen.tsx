@@ -1,3 +1,4 @@
+import {useBookmarks} from "../../../../packages/backend/lib/useBookmarks";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth, useUser } from "@clerk/expo";
 import * as SecureStore from "expo-secure-store";
@@ -61,7 +62,7 @@ const copy = {
     privacyCopy:
       "Your account profile is saved when you choose to save it. Remembered onboarding answers on this device are separate.",
     privacyDetail:
-      "Clear device data resets this app’s language and saved lesson selections, and removes any onboarding answers remembered on this device. It does not delete your account profile.",
+      "Clear device data resets this app’s language, and removes any onboarding answers remembered on this device. It does not delete your account profile.",
     clearData: "Clear device data",
     cleared: "Device data cleared.",
     clearFailed: "Could not remove the remembered profile. Please try again.",
@@ -72,7 +73,7 @@ const copy = {
     signOutError: "Could not sign out. Check your connection and try again.",
     confirmClearTitle: "Clear device data?",
     confirmClearCopy:
-      "This resets the language and saved lesson selections in this app and removes any onboarding answers remembered on this device. Your account profile will stay saved.",
+      "This resets the language in this app and removes any onboarding answers remembered on this device. Your account profile will stay saved.",
     confirmSignOutTitle: "Sign out?",
     confirmSignOutCopy:
       "You’ll return to the family app. Your account profile will remain saved.",
@@ -118,7 +119,7 @@ const copy = {
     privacyCopy:
       "ወደ መለያዎ ለማስቀመጥ ሲመርጡ መገለጫዎ ይቀመጣል። በዚህ መሣሪያ የሚታወሱ መልሶች የተለዩ ናቸው።",
     privacyDetail:
-      "የመሣሪያ ውሂብን ማጥፋት የቋንቋ እና የተቀመጡ ትምህርቶች ምርጫዎችን ይጀምራል፣ በመሣሪያው የታወሱ መልሶችንም ያስወግዳል። የመለያ መገለጫዎን አያጠፋም።",
+      "የመሣሪያ ውሂብን ማጥፋት የቋንቋ ምርጫን ይጀምራል፣ በመሣሪያው የታወሱ መልሶችንም ያስወግዳል። የመለያ መገለጫዎን አያጠፋም።",
     clearData: "የመሣሪያ ውሂብ አጥፋ",
     cleared: "የመሣሪያ ውሂብ ተጸድቷል።",
     clearFailed: "የታወሰውን መገለጫ ማስወገድ አልተቻለም። እንደገና ይሞክሩ።",
@@ -129,7 +130,7 @@ const copy = {
     signOutError: "መውጣት አልተቻለም። ግንኙነትዎን ያረጋግጡና እንደገና ይሞክሩ።",
     confirmClearTitle: "የመሣሪያ ውሂብ ይጠፋ?",
     confirmClearCopy:
-      "ይህ በመተግበሪያው ያሉ የቋንቋ እና የተቀመጡ ትምህርቶች ምርጫዎችን ይጀምራል፣ በመሣሪያው የታወሱ መልሶችንም ያስወግዳል። የመለያ መገለጫዎ ይቆያል።",
+      "ይህ በመተግበሪያው ያሉ የቋንቋ ምርጫን ይጀምራል፣ በመሣሪያው የታወሱ መልሶችንም ያስወግዳል። የመለያ መገለጫዎ ይቆያል።",
     confirmSignOutTitle: "ከመለያዎ ይውጡ?",
     confirmSignOutCopy:
       "ወደ ቤተሰብ መተግበሪያ ይመለሳሉ። የመለያ መገለጫዎ ይቆያል።",
@@ -153,7 +154,7 @@ export default function ProfileSettingsScreen() {
   const language = useTrinityStore((state) => state.language);
   const setLanguage = useTrinityStore((state) => state.setLanguage);
   const setAuthReturnTo = useTrinityStore((state) => state.setAuthReturnTo);
-  const savedIds = useTrinityStore((state) => state.savedIds);
+  const {savedIds}=useBookmarks();
   const clearLocalData = useTrinityStore((state) => state.clearLocalData);
   const accountProfile = useQuery(
     api.onboarding.getProfile,

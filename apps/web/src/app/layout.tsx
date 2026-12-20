@@ -1,3 +1,5 @@
+import { NutritionSession } from "@/components/nutrition/NutritionFrame";
+import { OpalSession } from "@/components/chat/OpalSession";
 import { LessonSession } from "@/components/education/LessonSession";
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -196,7 +198,11 @@ export default function RootLayout({
       >
         <ClerkProvider>
           <ConvexClientProvider>
-            <LessonSession>{children}</LessonSession>
+            <LessonSession>
+              <OpalSession>
+                <NutritionSession>{children}</NutritionSession>
+              </OpalSession>
+            </LessonSession>
           </ConvexClientProvider>
         </ClerkProvider>
       </body>

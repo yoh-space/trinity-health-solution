@@ -1,4 +1,6 @@
 "use client";
+import {BookOpen} from "lucide-react";
+import {portalTab} from "./portalRoutes";
 import { useStaffAccess } from "@/lib/useStaffAccess";
 
 import Link from "next/link";
@@ -26,14 +28,14 @@ interface ClientSidebarProps {
 }
 
 export function ClientSidebar({
-  activeTab = "overview",
+
   onTabChange,
   mobileOpen,
   onCloseMobile,
 }: ClientSidebarProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const currentTab = pathname==="/portal/profile"?"health":searchParams.get("tab") || activeTab || "overview";
+  const currentTab=pathname==="/portal/profile"?"health":pathname==="/portal/consultations/new"?"new-request":portalTab(searchParams.get("tab"));
   const isAdmin = useStaffAccess().role === "admin";
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
@@ -49,14 +51,15 @@ export function ClientSidebar({
       group: "My care",
       items: [
         { id: "overview", label: "Overview", icon: Home, href: "/portal", isTab: true },
-        { id: "requests", label: "My questions", icon: ClipboardList, href: "/portal?tab=requests", isTab: true },
-        { id: "new-request", label: "Send a question", icon: PlusCircle, href: "/portal?tab=new-request", isTab: true },
+        { id: "requests", label: "Care requests", icon: ClipboardList, href: "/portal?tab=requests", isTab: true },
+        { id: "new-request", label: "Request care", icon: PlusCircle, href: "/portal/consultations/new", isTab: true },
         { id: "appointments", label: "Appointments", icon: Calendar, href: "/portal?tab=appointments", isTab: true },
       ],
     },
     {
       group: "Account",
       items: [
+        { id:"saved",label:"Saved lessons",icon:BookOpen,href:"/portal?tab=saved",isTab:true },
         { id: "health", label: "My health profile", icon: ShieldCheck, href: "/portal/profile", isTab: false },
         { id: "profile", label: "My details", icon: User, href: "/portal?tab=profile", isTab: true },
       ],
@@ -111,6 +114,7 @@ export function ClientSidebar({
                   return (
                     <Link
                       key={item.id}
+                      aria-current={active?"page":undefined}
                       href={item.href}
                       onClick={() => handleNavClick(item)}
                       className={`group flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${

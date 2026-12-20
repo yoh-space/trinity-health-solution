@@ -223,11 +223,6 @@ export const starterContent: EducationItem[] = [
 export function getEducationContent(
   published?: EducationItem[] | null,
 ): EducationItem[] {
-  const starterCategories = new Set(
-    starterContent.map((item) => item.category.toLocaleLowerCase()),
-  );
-  const additionalPublished = (published ?? []).filter(
-    (item) => !starterCategories.has(item.category.toLocaleLowerCase()),
-  );
-  return [...starterContent, ...additionalPublished];
+  const starters=new Set(starterContent.map(item=>item._id));
+  return [...starterContent,...(published??[]).filter(item=>!starters.has(item._id))];
 }
