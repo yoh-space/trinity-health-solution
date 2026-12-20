@@ -193,7 +193,7 @@ test("phase 2 exposes versioned requirements and keeps dependents private", asyn
     ["opal", "adultNutrition", "mealPlanning", "infantFeeding", "counselling"],
   );
   expect(requirements[3]).toMatchObject({
-    version: "phase-2-v1",
+    version: "personalization-v2",
     fields: expect.arrayContaining(["selectedPerson", "birthDate"]),
   });
 
@@ -400,4 +400,202 @@ test("older clients cannot replace corrected values or restore Opal access", asy
     hasProfile: false,
     preferences: [],
   });
+});
+
+test("drafts resume privately, stale writers fail and Opal only sees authorized context", async () => {
+  const t = convexTest(schema, modules);
+  const me = t.withIdentity(user),
+    other = t.withIdentity({ ...user, subject: "two" });
+  const profileId = await me.mutation(api.onboarding.ensureHealthProfile, {});
+  const p = anyApi.personalization,
+    d = anyApi.dashboard;
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 0,
+    purpose: "storage",
+    granted: true,
+  });
+  const answers = { health: "hypertension", diet: "mixed", allergens: ["egg"] };
+  const data = { profileId, revision: 1, version: 0, answers, finish: false };
+  await me.mutation(p.saveIntake, data);
+  expect(
+    await t.withIdentity(user).query(p.progress, { profileId }),
+  ).toMatchObject({ draft: answers, version: 1 });
+  await expect(other.query(p.progress, { profileId })).rejects.toThrow();
+  await expect(me.mutation(p.saveIntake, data)).rejects.toThrow(
+    /Draft changed/,
+  );
+  await expect(
+    me.mutation(p.saveIntake, {
+      ...data,
+      version: 1,
+      answers: { allergens: ["none", "egg"] },
+    }),
+  ).rejects.toThrow();
+  await me.mutation(p.saveIntake, { ...data, version: 1, finish: true });
+  const context = {
+    profileId,
+    revision: 2,
+    today: "2026-01-01",
+    nutrition: true,
+  };
+  expect(await me.query(p.opalContext, context)).toBeNull();
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 2,
+    purpose: "opal",
+    granted: true,
+  });
+  const scoped = { ...context, revision: 3 };
+  expect(await me.query(p.opalContext, scoped)).toMatchObject({
+    health: "hypertension",
+    allergies: ["egg"],
+  });
+  expect(
+    await me.query(p.opalContext, { ...scoped, nutrition: false }),
+  ).toEqual({ audience: "myself", goals: [] });
+  await expect(other.query(p.opalContext, scoped)).rejects.toThrow();
+  await me.mutation(p.saveIntake, { ...data, revision: 3 });
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 3,
+    purpose: "storage",
+    granted: false,
+  });
+  expect(await me.query(p.opalContext, { ...scoped, revision: 4 })).toBeNull();
+  await expect(
+    me.query(p.mealContext, { profileId, revision: 4 }),
+  ).rejects.toThrow();
+  expect(await t.run((ctx) => ctx.db.query("intakeDrafts").first())).toBeNull();
+});
+
+test("consultation approval pins the exact revision and follows the current assignment", async () => {
+  const t = convexTest(schema, modules),
+    me = t.withIdentity(user);
+  const profileId = await me.mutation(api.onboarding.ensureHealthProfile, {});
+  const p = anyApi.personalization,
+    d = anyApi.dashboard;
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 0,
+    purpose: "storage",
+    granted: true,
+  });
+  await me.mutation(p.saveIntake, {
+    profileId,
+    answers: { health: "general", allergens: ["egg"] },
+    version: 0,
+    revision: 1,
+    finish: true,
+  });
+  const args = { profileId, requestType: "clinical" };
+  expect(await me.query(p.previewRequest, args)).toBeNull();
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 2,
+    purpose: "consultation",
+    granted: true,
+  });
+  const snapshot = await me.query(p.previewRequest, args);
+  expect(
+    JSON.stringify(
+      await me.query(p.previewRequest, {
+        profileId,
+        requestType: "counselling",
+      }),
+    ),
+  ).not.toContain("egg");
+  const request = {
+    requestType: "clinical",
+    consent: true,
+    contactMethod: "email",
+    contactDetails: user.email,
+    snapshot,
+  } as const;
+  await expect(
+    me.mutation(api.careRequests.create, {
+      ...request,
+      snapshot: { ...snapshot, fields: [] },
+    }),
+  ).rejects.toThrow(/Review/);
+  const requestId = await me.mutation(api.careRequests.create, request);
+  await me.mutation(p.saveIntake, {
+    profileId,
+    answers: { allergens: ["fish"] },
+    version: 0,
+    revision: 3,
+    finish: true,
+  });
+  await expect(me.mutation(api.careRequests.create, request)).rejects.toThrow(
+    /Review/,
+  );
+  expect(await me.query(api.careRequests.listMine, {})).toHaveLength(1);
+  const doc = t.withIdentity({ ...user, subject: "doctor" });
+  await t.run(async (ctx) => {
+    await ctx.db.insert("staffProfiles", {
+      clerkUserId: "doctor",
+      role: "clinician",
+      displayName: "Test",
+      specialty: "Nutrition",
+      availability: "available",
+      active: true,
+      createdBy: "seed",
+      createdAt: 1,
+      updatedAt: 1,
+    });
+    await ctx.db.patch("careRequests", requestId, {
+      assignedTo: "doctor",
+      status: "inReview",
+    });
+  });
+  await expect(me.mutation(p.openSnapshot, { requestId })).rejects.toThrow();
+  const accessId = await doc.mutation(p.openSnapshot, { requestId });
+  expect(await doc.query(p.readSnapshot, { accessId })).toMatchObject({
+    fields: snapshot.fields,
+  });
+  expect(await me.query(p.readSnapshot, { accessId })).toBeNull();
+  await t.run((ctx) =>
+    ctx.db.patch("careRequests", requestId, { assignedTo: "second" }),
+  );
+  expect(await doc.query(p.readSnapshot, { accessId })).toBeNull();
+  await t.run((ctx) =>
+    ctx.db.patch("careRequests", requestId, {
+      assignedTo: "doctor",
+      status: "closed",
+    }),
+  );
+  expect(await doc.query(p.readSnapshot, { accessId })).toBeNull();
+});
+test("service counters accept fixed events and persist no client details", async () => {
+  const t = convexTest(schema, modules),
+    me = t.withIdentity(user);
+  const report = anyApi.serviceMetrics.report;
+  vi.stubEnv("SERVICE_METRICS", "disabled");
+  await me.mutation(report, { event: "leftUnsaved" });
+  expect(
+    await t.run((ctx) => ctx.db.query("serviceCounts").first()),
+  ).toBeNull();
+  vi.stubEnv("SERVICE_METRICS", "enabled");
+  try {
+    await expect(
+      t.mutation(report, { event: "leftUnsaved" }),
+    ).rejects.toThrow();
+    await expect(
+      me.mutation(report, { event: "leftUnsaved", email: user.email }),
+    ).rejects.toThrow();
+    for (let i = 0; i < 2; i++)
+      await me.mutation(report, { event: "leftUnsaved" });
+    const rows = await t.run((ctx) => ctx.db.query("serviceCounts").take(2));
+    expect(rows).toHaveLength(1);
+    expect(rows[0].total).toBe(2);
+    expect(Object.keys(rows[0]).sort()).toEqual([
+      "_creationTime",
+      "_id",
+      "day",
+      "event",
+      "total",
+    ]);
+  } finally {
+    vi.stubEnv("SERVICE_METRICS", "disabled");
+  }
 });

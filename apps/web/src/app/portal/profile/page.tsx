@@ -1,4 +1,5 @@
 "use client";
+import { Intake } from "@/components/services/ServiceControls";
 import Link from "next/link";
 import { useState, use } from "react";
 import { useQuery } from "convex/react";
@@ -312,6 +313,7 @@ function PersonView({
           </div>
         </div>
       </div>
+      <Intake person={person} />
       {panel && (
         <Drawer
           title={l[panel]}

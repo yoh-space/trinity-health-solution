@@ -1,24 +1,27 @@
 "use client";
+import { ShareReview } from "../services/ServiceControls";
+import { useReview } from "../../../../../packages/backend/lib/useService";
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
-import { useMutation,useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { anyApi } from "convex/server";
 import { ArrowLeft, CheckCircle2, AlertCircle, PlusCircle, ShieldCheck } from "lucide-react";
 
 export function ConsultationRequestForm({ mealPlanning = false,person }: { person?:string;mealPlanning?: boolean }) {
   const { user, isSignedIn } = useUser();
   const { openSignIn } = useClerk();
-  const profiles=useQuery(anyApi.dashboard.listProfiles,person?{}:"skip") as {id:string;displayName?:string}[]|undefined;
-  const selected=profiles?.find(p=>p.id===person);
   const createCareRequest = useMutation(anyApi.careRequests.create);
 
     const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [type, setType] = useState<"counselling" | "clinical">("counselling");
+  const [type, setType] = useState<"counselling" | "clinical">(
+    mealPlanning ? "clinical" : "counselling",
+  );
+  const review = useReview(type, person);
   const [category, setCategory] = useState(mealPlanning ? "Personalized meal planning" : "General family nutrition");
   const [contactMethod, setContactMethod] = useState<"phone" | "email">(user?.primaryPhoneNumber?"phone":"email");
   const [contactDetails, setContactDetails] = useState(
@@ -45,6 +48,7 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
     try {
       const summary = `[${category}] ${note.trim()}`.trim();
       await createCareRequest({
+        snapshot: review.snapshot,
         consent: true,
         requestType: type,
         contactMethod,
@@ -92,7 +96,10 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
 
   return (
     <div className="max-w-3xl">
-      <Link href="/portal" className="text-xs font-bold text-[#1c573e] hover:underline inline-flex items-center gap-1.5 mb-6">
+      <Link
+        href="/portal"
+        className="text-xs font-bold text-[#1c573e] hover:underline inline-flex items-center gap-1.5 mb-6"
+      >
         <ArrowLeft size={14} />
         <span>Back to Portal Overview</span>
       </Link>
@@ -109,7 +116,8 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
             What health guidance would be useful?
           </h1>
           <p className="mt-2 text-xs leading-relaxed text-[#597161]">
-            Choose what you need help with. Our care team will contact you to assist you.
+            Choose what you need help with. Our care team will contact you to
+            assist you.
           </p>
         </div>
 
@@ -128,7 +136,10 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
           <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() => setType("counselling")}
+              onClick={() => {
+                review.approve(false);
+                setType("counselling");
+              }}
               className={`rounded-2xl border p-4 text-left transition ${
                 type === "counselling"
                   ? "border-[#1c573e] bg-[#f0f7f1] text-[#1c573e] ring-1 ring-[#1c573e]"
@@ -136,11 +147,16 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
               }`}
             >
               <p className="text-xs font-bold">Food and family guidance</p>
-              <p className="text-[11px] text-[#6e8574] mt-0.5">Meals, pregnancy, breastfeeding, and child feeding</p>
+              <p className="text-[11px] text-[#6e8574] mt-0.5">
+                Meals, pregnancy, breastfeeding, and child feeding
+              </p>
             </button>
             <button
               type="button"
-              onClick={() => setType("clinical")}
+              onClick={() => {
+                review.approve(false);
+                setType("clinical");
+              }}
               className={`rounded-2xl border p-4 text-left transition ${
                 type === "clinical"
                   ? "border-[#1c573e] bg-[#f0f7f1] text-[#1c573e] ring-1 ring-[#1c573e]"
@@ -148,7 +164,9 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
               }`}
             >
               <p className="text-xs font-bold">Health question</p>
-              <p className="text-[11px] text-[#6e8574] mt-0.5">General health, pregnancy care, or safe water</p>
+              <p className="text-[11px] text-[#6e8574] mt-0.5">
+                General health, pregnancy care, or safe water
+              </p>
             </button>
           </div>
         </div>
@@ -180,7 +198,9 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
             </label>
             <select
               value={contactMethod}
-              onChange={(event) => setContactMethod(event.target.value as "phone" | "email")}
+              onChange={(event) =>
+                setContactMethod(event.target.value as "phone" | "email")
+              }
               className="w-full rounded-xl border border-[#cbd8cb] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#163826] outline-none focus:border-[#1c573e]"
             >
               <option value="phone">Phone Call / SMS</option>
@@ -195,7 +215,11 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
               type={contactMethod === "phone" ? "tel" : "email"}
               value={contactDetails}
               onChange={(event) => setContactDetails(event.target.value)}
-              placeholder={contactMethod === "phone" ? "Your phone number" : "Your email address"}
+              placeholder={
+                contactMethod === "phone"
+                  ? "Your phone number"
+                  : "Your email address"
+              }
               required
               className="w-full rounded-xl border border-[#cbd8cb] bg-white px-3.5 py-2.5 text-xs text-[#163826] outline-none focus:border-[#1c573e]"
             />
@@ -220,7 +244,7 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
           </p>
         </div>
 
-        {selected&&<p className="rounded-xl bg-marketing-sage p-4 text-marketing-muted">Planning for {selected.displayName||"myself"}. Only the details you enter here will be sent. <Link href={"/portal/profile?person="+selected.id} className="underline">Return to profile</Link></p>}
+        <ShareReview review={review} />
         {/* Notice & Consent */}
         <div className="mt-5 rounded-2xl border border-[#e1ece1] bg-[#f8faf8] p-4 text-xs text-[#4b6352] space-y-2">
           <label className="flex items-start gap-2.5 cursor-pointer">
@@ -232,11 +256,13 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
               className="mt-0.5 rounded border-[#a9c2ad] text-[#1c573e] focus:ring-[#1c573e]"
             />
             <span className="text-[11px] leading-relaxed">
-              I consent to Trinity health staff contacting me with verified public health educational guidance.
+              I consent to Trinity health staff contacting me with verified
+              public health educational guidance.
             </span>
           </label>
           <p className="text-[10px] text-[#728777] border-t border-[#e5eee5] pt-2">
-            Notice: For emergencies, acute bleeding, or breathing difficulty, contact your local emergency service or health facility immediately.
+            Notice: For emergencies, acute bleeding, or breathing difficulty,
+            contact your local emergency service or health facility immediately.
           </p>
         </div>
 

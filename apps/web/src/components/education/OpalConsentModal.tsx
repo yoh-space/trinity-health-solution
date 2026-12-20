@@ -100,8 +100,8 @@ export function OpalConsentModal({
                 </span>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#68826f]">
                   {am
-                    ? "የተጠቃሚ ቡድንና የዕድሜ ክልል ብቻ ይካተታል። ምንም አይነት ሚስጥራዊ መረጃ አይላክም።"
-                    : "Only broad non-identifying fields (audience, age band, learning goals) are included for more tailored answers."}
+                    ? "ለጄሚኒ የዕድሜ ክልልና ቡድን፣ ለምግብ ጥያቄ ደግሞ የጤና ሁኔታ፣ አመጋገብ፣ አለርጂና ግቦች ይጋራሉ።"
+                    : "Share age group and audience with Gemini. For food questions this also includes recorded conditions, feeding, diet, allergies and supported goals. Names and contact details stay private."}
                 </p>
               </div>
             </label>

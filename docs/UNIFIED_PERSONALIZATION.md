@@ -1,9 +1,9 @@
 # Trinity Health Solution | Unified personalization
 
 **Implementation plan and delivery status**
-**Baseline** — [origin/main at 2030227](https://github.com/yoh-space/trinity-health-solution/tree/2030227b7be3029d448e49ec977f13396c38e566) · Native version 1.0.21
+**Baseline** — [origin/main at a2b68b5](https://github.com/yoh-space/trinity-health-solution/tree/a2b68b5112498b9b0454c5f8c771f0ac36750a39) · Native version 1.0.21
 
-**The foundation and Phase 2 requirement catalog are on main.** This branch adds the client dashboard. Production deployment, native device testing and clinical approval remain outstanding.
+**Phases 1–3 are on main.** The next implementation covers personalized services, mobile integration and automated validation. Production deployment, native device testing and clinical approval remain outstanding.
 
 ## Product outcome
 
@@ -16,13 +16,13 @@ Clients sign in once, choose who needs care and share relevant information once.
 | Phase | Scope | Implementation status | Completion milestone |
 |---|---|---|---|
 | 1 | Authentication, profile storage and migration | Implemented, rollout unverified | Verified accounts can create and retrieve isolated profiles |
-| 2 | Progressive onboarding | Requirements and profile selector implemented, guided intake pending | Each service asks only for missing information about the selected person |
+| 2 | Progressive onboarding | Versioned service fields, person selection and nutrition drafts implemented | Each service asks only for missing information about the selected person |
 | 3 | Client dashboard | Implemented for staging review | Clients can review, correct and manage their profiles and permissions |
-| 4 | Opal personalization | Planned | Opal uses relevant, authorized facts and approved resources |
-| 5 | Nutrition and meal planning | Planned | Nutrition tools reuse validated inputs and enforce clinical constraints |
-| 6 | Professional consultation | Planned | Assigned practitioners see approved, dated summaries |
-| 7 | Mobile integration | Planned | Mobile and web share profile state and service rules |
-| 8 | Validation and launch | Planned | Clinical, privacy, accessibility and release checks pass |
+| 4 | Opal personalization | Scoped context implemented, live provider checks pending | Opal uses relevant, authorized facts and approved resources |
+| 5 | Nutrition and meal planning | Planner, pantry and shared calculations implemented, clinical review pending | Nutrition tools reuse validated inputs and enforce clinical constraints |
+| 6 | Professional consultation | Approval, immutable copies and audited access implemented | Assigned practitioners see approved, dated summaries |
+| 7 | Mobile integration | Shared APIs implemented, full planning opens on web | Mobile and web share profile state and service rules |
+| 8 | Validation and launch | Automated checks implemented, staging and launch pending | Clinical, privacy, accessibility and release checks pass |
 
 Existing nutrition tools, mobile onboarding, Opal chat and practitioner dashboards provide a starting point. The status above tracks their integration with the unified profile.
 
@@ -34,10 +34,10 @@ Existing nutrition tools, mobile onboarding, Opal chat and practitioner dashboar
 |---|---|---|
 | Verified client access | Convex checks the configured issuer, account identifier, email and verified-email claim. Web and mobile gate interactive care. | Clerk configuration determines which login methods are available. |
 | Sign-in experience | Mobile offers Google and email verification codes. Web uses Clerk. Public marketing and learning pages remain browsable. | Live sign-in and return paths need staging checks. |
-| Profile ownership | `healthProfiles` uses the authenticated token identifier. `ensureHealthProfile` creates one self profile. `myHealthProfile` returns it and the latest saved measurement. | The schema supports a dependent type. Dependent creation and delegated access are pending. |
+| Profile ownership | `healthProfiles` uses the authenticated token identifier. `ensureHealthProfile` creates one self profile. `myHealthProfile` returns it and the latest saved measurement. | The schema supports a dependent type. Dependent creation is available. Delegated access needs policy review. |
 | Measurement history | `healthMeasurements` preserves dated eligible height and weight pairs. | Imported timestamps reflect when answers were recorded. A measured date may still need confirmation. |
 | Consent history | `consentRecords` stores purpose, actor, version, decision and time. Migration records storage consent only. | AI sharing and practitioner permissions require separate choices. |
-| AI access | Opal rejects guest chat and no longer accepts a guest profile payload. Pantry generation and meal planning require verified access. | Existing profile helpers still use legacy onboarding data. Full personalization belongs to Phases 4 and 5. |
+| AI access | Opal rejects guest chat and no longer accepts a guest profile payload. Pantry generation and meal planning require verified access. | Legacy client compatibility and live provider payloads need staging review. |
 | Mobile privacy | New device saves use an account-specific key. | Unowned device answers are excluded from automatic migration. |
 
 ### Migration behavior
@@ -171,51 +171,49 @@ Phase 3 depends on the Phase 1 rollout checks and the Phase 2 requirement catalo
 
 ## Phase 4 — Opal personalization
 
-Resolve identity, person, service and consent on the server for each request. Select only approved facts needed for the question. Exclude contact details, unrelated counselling data and other household members' history. Retrieve approved Trinity guidelines and AI resource documents. Offer a short form for missing details and ask before saving anything learned in chat.
+Web and native share the person selector and reset the chat when the selected person or saved revision changes. The client asks for permission to use the profile in this session. Convex checks ownership, revision and current storage and Opal permissions on each scoped call. General learning remains available to signed-in clients who decline profile use. Emergency advice is also available on the public contact section.
 
-Preserve educational guidance when personalization is declined. Provide public emergency guidance independently of sign-in. Route urgent or unsupported cases to appropriate professional care.
+Opal receives the audience and age band. A food-related question can also include structured health, feeding, diet, allergy and goal choices. No profile names, contact information, birth dates, free-text history or raw measurements enter this context. The question itself still goes to the provider after safety and privacy checks. Both file search and the curated lesson fallback use the same safety instructions. The topic filter uses English and Amharic keywords. Test ambiguous and mixed-language questions in staging.
 
-**Done when** tests show that Opal uses confirmed facts, asks only for missing essentials, respects revoked consent and never carries context between people.
+Clients can edit nutrition answers explicitly. Opal does not save inferred facts from messages. Drafts have their own version and stay out of service inputs until the client saves the profile. Storage withdrawal removes pending drafts and stops future reuse.
 
-## Phase 5 — Nutrition and AI meal planning
+## Phase 5 — Nutrition and meal planning
 
-Use one clinically reviewed calculation library for web, mobile and backend. Show BMI, calorie and protein estimates together where appropriate. Apply population-specific eligibility rules and avoid adult formulas for children.
-
-Build **My Pantry — ያሉኝ ግብአቶች** with local ingredients, grains, dietary preferences, budget and client recipes. Generate AI meal plans using applicable health details, verified food composition data, system guidelines and approved resources. Validate servings, allergens, exclusions and nutrient totals before presenting results. Keep **Request a plan from Trinity** available throughout.
-
-Use age-specific infant guidance for 0–5, 6–8, 9–11, 12–23 and 24–59 months. Handle prematurity, feeding difficulties and complex conditions through clinically reviewed rules or professional referral.
-
-**Done when** reference cases reproduce approved nutrient totals, prohibited ingredients are excluded, infant age transitions work and unsupported cases have a safe professional pathway.
+- Web and native use the same adult BMI, energy and protein calculation in `@trinity/nutrition`. Age, sex for the formula, measurements and activity must be supplied. A reference test checks the arithmetic. Clinical approval is still required.
+- My Pantry accepts up to 30 distinct published foods on the self profile. The full web planner accepts selected foods and client recipes. It checks ingredient and recipe allergen tags, handles common aliases, validates portions and nutrient totals, and requires document evidence from Trinity’s Gemini file search. The backend rechecks permissions and ingredient versions before saving a personalized plan.
+- Eligibility for saved meal planning requires an adult self profile, a birth date and Opal permission. Clients can also enter details for a single plan with separate AI agreement. Complex cases and uncertain allergies have a professional care route. Dietary preferences guide model selection. Catalog completeness, cross-contact risks and medical suitability require human review.
+- Infant guidance uses completed months at 0–5, 6–8, 9–11, 12–23 and 24–59 months. Prematurity and feeding difficulties prompt referral. No adult formula is applied to a selected child.
 
 ## Phase 6 — Professional consultation
 
-Prefill relevant information and ask for today's concern. Let the client review and approve the exact fields shared. Store a dated snapshot linked to the request. Show it in the assigned practitioner's detail drawer. Keep queue summaries minimal and limit private records to authorized care roles. Record access and define retention, reassignment and withdrawal handling.
+The client can send a request without attaching a profile. When sharing is enabled, the client reviews and approves the exact fields for this submission. Counselling receives relationship and language only. Clinical requests can include birth date, dated measurements, reported health, allergies and feeding. The backend recreates the preview and checks the revision and values in the transaction that writes the request.
 
-**Done when** authorized staff can open the correct request from a notification, unrelated staff cannot read the snapshot and later profile changes leave the submitted record intact.
+Only the assigned active practitioner with the correct role can open an attached summary. Each open creates a restricted access event. The reactive read checks assignment again. Reassignment, deactivation or closure removes access. Administrative queues and unassigned practitioners receive no contact details or request narrative from these endpoints.
+
+Later profile edits and withdrawal of future sharing leave submitted copies intact. No automated deletion period is configured. Trinity must approve legal retention, record correction, erasure, and audit access before production use. Clinical summary labels currently use English.
 
 ## Phase 7 — Mobile integration
 
-Use the same backend requirements, selected-person checks and consent rules as web. Synchronize profile edits, draft progress and service links. Handle connection loss, account switching and conflicting edits without silently overwriting newer answers. Retire legacy reads only after validating compatibility with supported app versions.
+Web and native use the same Convex profile, nutrition draft, pantry, preview and snapshot APIs. Save conflicts require a fresh review. Native clients can select a person for Opal and care requests, reuse adult measurements, and open age-specific feeding guidance. The mobile pantry opens the full meal planner in a browser, where a separate sign-in may be required. The existing quick food ideas tool is separate from multi-day planning.
 
-**Done when** a client can start onboarding on web, finish on mobile and reopen the same service on either device with consistent permissions and no duplicate records.
+Test device sign-out, back navigation, a disconnected edit followed by a conflicting save, language changes, and an interrupted web draft resumed on mobile. Keep legacy queries until supported client versions have passed these checks.
 
-## Phase 8 — Validation and launch
+## Phase 8 — Validation and release
 
-| Review | Evidence required |
-|---|---|
-| Clinical | Approved intake rules, calculations, age boundaries, contraindications and referral scenarios |
-| Privacy | Account and dependent isolation, role checks, consent withdrawal, retention and redacted logs |
-| Product | Complete service journeys in English and Amharic, mobile and desktop accessibility checks |
-| Engineering | Passing builds, type checks, automated tests, migration rehearsal and rollback exercise |
-| Operations | Staging sign-off, controlled release, assigned support contact and production smoke tests |
+The quality workflow runs route, lint, type, backend, nutrition and native navigation checks. Local synthetic tests cover profile isolation, consent changes, competing draft saves, rejected stale and altered approvals, immutable request records, reassignment, closure, permitted metric fields, ingredient aliases, adult reference arithmetic and infant transitions.
 
-Track onboarding completion, repeated questions, abandoned steps, successful consultation submissions and failed profile syncs. Keep metrics aggregated and exclude health answers, chat text and identifiers. Agree on release thresholds with the team before launch.
+### Optional service counts
 
-## Decisions for Trinity before Phase 2
+Convex stores daily totals only when `SERVICE_METRICS=enabled`. The `serviceCounts` table contains a UTC day, fixed event name and count. Intake saves, draft saves and submitted requests are server events. Unsaved exits, failed intake saves and repeated client questions within a chat are best-effort client signals. Repeated text is compared locally. Counts measure events, not unique people. No event accepts identifiers, questions or answers. Keep collection off until privacy review.
 
-1. Which staff roles can verify health information and approve service-specific requirements?
-2. What evidence of guardian or caregiver authority is required for each dependent type?
-3. When should measurements and health answers be reconfirmed for each service?
-4. What retention and withdrawal rules apply to consultation snapshots and AI processing?
+### Staging checklist
 
-**Recommended next step** — Verify the Phase 1 rollout in staging, then approve the intake matrix and test the three Phase 2 journeys with synthetic records before accepting real health data.
+1. Use synthetic records in a separate Convex deployment. Export a backup. Stage the additive schema and functions before either client. Verify the production and staging Clerk issuers remain separate.
+2. Rehearse the existing idempotent migration twice. Confirm record counts, timestamps, permissions and latest measurement values. Sign in with both Google and email and test a second independent account.
+3. Start a draft on web, finish it on a device and reopen it on web. Check simultaneous edits, offline recovery, person switching and storage withdrawal. Test English and Amharic with keyboard and screen reader navigation.
+4. Exercise Opal with and without profile permission. Inspect synthetic provider payloads. Test missing documents, unavailable models, ambiguous allergy tags, unsafe portions and every feeding boundary. Obtain clinical approval for rules, translations, reference values and referral language.
+5. Follow a synthetic notification to a case, open its summary, reassign the request and close it. Verify the original reader loses access and audit history remains available. Confirm the retention policy with Trinity.
+6. Rehearse rollback by restoring the previous clients while keeping compatible schema and read support for new records. Disable metrics and pause rollout if isolation, consent or calculation checks fail. Reconcile new records before any database restore.
+7. Record clinical, privacy, accessibility and operations sign-off, release thresholds and support ownership. Verify the mobile publishing workflow before merging to main. Smoke-test the released versions and monitor failures without logging private payloads.
+
+**Release status** — Local implementation checks do not establish live authentication, clinical safety, accessibility, or rollout readiness. Production deployment and approval remain open.

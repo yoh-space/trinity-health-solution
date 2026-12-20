@@ -14,7 +14,7 @@ const ageBands = [
   { id: "6to8m", label: "6–8 months", labelAm: "6–8 ወር" },
   { id: "9to11m", label: "9–11 months", labelAm: "9–11 ወር" },
   { id: "12to23m", label: "12–23 months", labelAm: "12–23 ወር" },
-  { id: "2to5y", label: "2–5 years", labelAm: "2–5 ዓመት" },
+  { id: "2to5y", label: "24–59 months", labelAm: "24–59 ወራት" },
 ] as const;
 
 type InfantPlan = {
@@ -55,7 +55,7 @@ export function InfantFeeding() {
     try {
       const today = new Date(),
         cutoff = new Date(today);
-      cutoff.setUTCFullYear(today.getUTCFullYear() - 6);
+      cutoff.setUTCFullYear(today.getUTCFullYear() - 5);
       if (birthDate <= cutoff.toISOString().slice(0, 10)) return null;
       return getInfantAgeBand(birthDate, today);
     } catch {
@@ -77,7 +77,7 @@ export function InfantFeeding() {
     try {
       const today = new Date();
       const cutoff = new Date(today);
-      cutoff.setUTCFullYear(today.getUTCFullYear() - 6);
+      cutoff.setUTCFullYear(today.getUTCFullYear() - 5);
       if (value <= cutoff.toISOString().slice(0, 10)) throw Error();
       setBand(getInfantAgeBand(value, today));
     } catch {
@@ -161,8 +161,8 @@ export function InfantFeeding() {
           {invalid ? (
             <p role="alert">
               {t(
-                "Choose a date from birth to under six years.",
-                "ከልደት እስከ ስድስት ዓመት በታች የሆነ ቀን ይምረጡ።",
+                "Choose a date from birth to under five years.",
+                "ከልደት እስከ አምስት ዓመት በታች የሆነ ቀን ይምረጡ።",
               )}
             </p>
           ) : !plans ? (

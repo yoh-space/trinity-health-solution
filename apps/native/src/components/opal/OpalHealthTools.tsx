@@ -1,3 +1,4 @@
+
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
@@ -18,20 +19,33 @@ import {
 import type { OpalLanguage } from "./opalTypes";
 
 interface Props {
+  saved?: {
+    birthDate?: string;
+    weightKg?: number;
+    heightCm?: number;
+    activity?: ActivityLevel;
+    formulaSex?: FormulaSex;
+    nutrition?: { health?: string };
+  };
   language: OpalLanguage;
   onSelectPrompt?: (text: string) => void;
 }
 
-export function OpalHealthTools({ language, onSelectPrompt }: Props) {
+export function OpalHealthTools({ language, onSelectPrompt,saved }: Props) {
+const date=saved?.birthDate;
+const today=new Date().toISOString().slice(0,10);
+const years=date?Number(today.slice(0,4))-Number(date.slice(0,4))-Number(today.slice(5)<date.slice(5)):undefined;
   const am = language === "am";
 
   // ── Calculator state ────────────────────────────────────────────────────────
   const [calcOpen, setCalcOpen] = useState(true);
-  const [age, setAge] = useState("");
-  const [sex, setSex] = useState<FormulaSex | "">("");
-  const [heightCm, setHeightCm] = useState("");
-  const [weightKg, setWeightKg] = useState("");
-  const [activity, setActivity] = useState<ActivityLevel>("sedentaryConfined");
+  const [age, setAge] = useState(String(years ?? ""));
+  const [sex, setSex] = useState<FormulaSex | "">(saved?.formulaSex ?? "");
+  const [heightCm, setHeightCm] = useState(String(saved?.heightCm ?? ""));
+  const [weightKg, setWeightKg] = useState(String(saved?.weightKg ?? ""));
+  const [activity, setActivity] = useState<ActivityLevel | "">(
+    saved?.activity ?? "",
+  );
   const [pregnant, setPregnant] = useState(false);
   const [breastfeeding, setBreastfeeding] = useState(false);
   const [diabetes, setDiabetes] = useState(false);
@@ -41,7 +55,13 @@ export function OpalHealthTools({ language, onSelectPrompt }: Props) {
   const [infantOpen, setInfantOpen] = useState(false);
   const [waterOpen, setWaterOpen] = useState(false);
 
-  const blocked = pregnant || breastfeeding || diabetes;
+  const blocked =
+    (years !== undefined && (years < 18 || years > 100)) ||
+    saved?.nutrition?.health === "care" ||
+    saved?.nutrition?.health === "diabetes" ||
+    pregnant ||
+    breastfeeding ||
+    diabetes;
 
   const handleCalculate = () => {
     setCalcError("");
@@ -52,20 +72,30 @@ export function OpalHealthTools({ language, onSelectPrompt }: Props) {
     const numHeight = Number(heightCm);
     const numWeight = Number(weightKg);
 
-    if (!age || isNaN(numAge) || numAge < 18 || numAge > 120) {
-      setCalcError(am ? "እባክዎ ዕድሜዎን (18-120) ያስገቡ።" : "Enter a valid adult age (18–120).");
+    if (!age || isNaN(numAge) || numAge < 18 || numAge > 100) {
+      setCalcError(
+        am ? "እባክዎ ዕድሜዎን (18-100) ያስገቡ።" : "Enter a valid adult age (18–100).",
+      );
+      return;
+    }
+    if (!activity) {
+      setCalcError(am ? "እንቅስቃሴ ይምረጡ" : "Select activity.");
       return;
     }
     if (!sex) {
-      setCalcError(am ? "እባክዎ ጾታ ይምረጡ።" : "Select sex for the biological formula.");
+      setCalcError(
+        am ? "እባክዎ ጾታ ይምረጡ።" : "Select sex for the biological formula.",
+      );
       return;
     }
     if (!heightCm || isNaN(numHeight) || numHeight < 100 || numHeight > 250) {
       setCalcError(am ? "ቁመትዎን በሴ.ሜ. ያስገቡ (100-250)።" : "Enter height in cm (100–250).");
       return;
     }
-    if (!weightKg || isNaN(numWeight) || numWeight < 30 || numWeight > 300) {
-      setCalcError(am ? "ክብደትዎን በኪ.ግ. ያስገቡ (30-300)።" : "Enter weight in kg (30–300).");
+    if (!weightKg || isNaN(numWeight) || numWeight < 25 || numWeight > 300) {
+      setCalcError(
+        am ? "ክብደትዎን በኪ.ግ. ያስገቡ (25-300)።" : "Enter weight in kg (25–300).",
+      );
       return;
     }
 
@@ -86,7 +116,7 @@ export function OpalHealthTools({ language, onSelectPrompt }: Props) {
 
   const resetCalc = () => {
     setAge(""); setSex(""); setHeightCm(""); setWeightKg("");
-    setActivity("sedentaryConfined");
+    setActivity("");
     setPregnant(false); setBreastfeeding(false); setDiabetes(false);
     setCalcResult(null); setCalcError("");
   };

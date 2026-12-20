@@ -1,3 +1,6 @@
+import { Picker } from "../components/ServiceControls";
+import { useOpalPerson } from "../../../../packages/backend/lib/useService";
+import { GuestChoiceChip } from "../components/public/GuestChoiceChip";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@clerk/expo";
 import { useAction } from "convex/react";
@@ -84,6 +87,11 @@ const QUICK_PROMPTS = [
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function OpalScreen() {
+  const family = useOpalPerson();
+  return <Session key={family.sessionKey} family={family} />;
+}
+function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
+  const [useSaved, enable] = useState(false);
   const router = useRouter();
   const { isSignedIn } = useAuth();
   const language = useTrinityStore((state) => state.language);
@@ -108,6 +116,11 @@ export default function OpalScreen() {
   // ── Sending logic ───────────────────────────────────────────────────────────
 
   const sendToGemini = async (text: string) => {
+    if (!isSignedIn) {
+      router.push("/sign-in" as Href);
+      return;
+    }
+    family.checkRepeat(messages, text);
     const userMsgId = nextMessageId.current++;
     const opalMsgId = nextMessageId.current++;
 
@@ -120,6 +133,13 @@ export default function OpalScreen() {
     try {
       const result = (await askOpal({
         consented: true,
+        ...(useSaved && family.scope
+          ? {
+              profile: family.scope,
+              profileConsented: true,
+              includeProfileContext: true,
+            }
+          : {}),
         language,
         question: text,
       })) as AskOpalResult;
@@ -279,10 +299,23 @@ export default function OpalScreen() {
           />
         </View>
 
-        {/* ── Title row ── */}
+        <Picker family={family} />
+        {activeTab === "chat" && family.scope && (
+          <GuestChoiceChip
+            selected={useSaved}
+            onPress={() => enable(!useSaved)}
+            label={
+              am
+                ? "የዕድሜ ክልልና የአመጋገብ መረጃ ለ Gemini አጋራ"
+                : "Share age group and relevant nutrition details (conditions, feeding, goals, diet and allergies) with Gemini"
+            }
+          />
+        )}
         <View style={styles.titleRow}>
           <View>
-            <Text style={styles.eyebrow}>{am ? "ትንሽ መመሪያ" : "A LITTLE GUIDANCE"}</Text>
+            <Text style={styles.eyebrow}>
+              {am ? "ትንሽ መመሪያ" : "A LITTLE GUIDANCE"}
+            </Text>
             <Text style={styles.title}>{am ? "ኦፓልን ይጠይቁ" : "Ask Opal"}</Text>
           </View>
           <Text style={styles.subtitle}>
@@ -305,14 +338,20 @@ export default function OpalScreen() {
               color={activeTab === "chat" ? "#fff" : "#547963"}
             />
             <Text
-              style={[styles.tabText, activeTab === "chat" && styles.tabTextActive]}
+              style={[
+                styles.tabText,
+                activeTab === "chat" && styles.tabTextActive,
+              ]}
             >
               {am ? "የኦፓል ውይይት" : "Message Opal"}
             </Text>
           </Pressable>
           <Pressable
             onPress={() => setActiveTab("tools")}
-            style={[styles.tabBtn, activeTab === "tools" && styles.tabBtnActive]}
+            style={[
+              styles.tabBtn,
+              activeTab === "tools" && styles.tabBtnActive,
+            ]}
             accessibilityRole="tab"
           >
             <Ionicons
@@ -321,7 +360,10 @@ export default function OpalScreen() {
               color={activeTab === "tools" ? "#fff" : "#547963"}
             />
             <Text
-              style={[styles.tabText, activeTab === "tools" && styles.tabTextActive]}
+              style={[
+                styles.tabText,
+                activeTab === "tools" && styles.tabTextActive,
+              ]}
             >
               {am ? "የጤና መሳሪያዎች" : "Health Tools"}
             </Text>
@@ -347,7 +389,9 @@ export default function OpalScreen() {
                     </View>
                     <View style={styles.welcomeBubble}>
                       <Text style={styles.welcomeTitle}>
-                        {am ? "ሰላም! ምን እንመርምር?" : "Selam! What shall we explore?"}
+                        {am
+                          ? "ሰላም! ምን እንመርምር?"
+                          : "Selam! What shall we explore?"}
                       </Text>
                       <Text style={styles.welcomeText}>
                         {am
@@ -451,7 +495,11 @@ export default function OpalScreen() {
                     onPress={() => setMessages([])}
                     style={styles.resetButton}
                   >
-                    <Ionicons name="refresh-outline" size={14} color="#438451" />
+                    <Ionicons
+                      name="refresh-outline"
+                      size={14}
+                      color="#438451"
+                    />
                     <Text style={styles.resetText}>
                       {am ? "አዲስ ውይይት ጀምር" : "Start a new conversation"}
                     </Text>
@@ -501,12 +549,27 @@ export default function OpalScreen() {
         )}
 
         {/* ── Health Tools panel ── */}
-        {activeTab === "tools" && (
-          <OpalHealthTools
-            language={language}
-            onSelectPrompt={handleToolPrompt}
-          />
-        )}
+        {activeTab === "tools" &&
+          (family.active?.relationship === "child" ? (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: "/public/infant-feeding",
+                  params: { person: family.active?.id },
+                })
+              }
+            >
+              <Text style={styles.title}>
+                {am ? "የሕፃናት አመጋገብ" : "Infant feeding"}
+              </Text>
+            </Pressable>
+          ) : (
+            <OpalHealthTools
+              saved={family.inputs}
+              language={language}
+              onSelectPrompt={handleToolPrompt}
+            />
+          ))}
       </KeyboardAvoidingView>
 
       {/* ── JIT Consent modal ── */}

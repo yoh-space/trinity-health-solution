@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validateMenu, documentNames } from "../lib/mealPlan.ts";
+import {
+  validateMenu,
+  documentNames,
+  allergenConflict,
+} from "../lib/mealPlan.ts";
 const pantry = [
   { slot: "any", totals: { energyKcal: 100 }, ingredients: [{ grams: 100 }] },
   { slot: "lunch", totals: { energyKcal: 250 }, ingredients: [{ grams: 200 }] },
@@ -46,4 +50,10 @@ test("only use titled file search evidence containing text", () => {
     ]),
     ["Guideline"],
   );
+});
+test("ingredient tags respect exclusions regardless of common aliases", () => {
+  assert.equal(allergenConflict([" MILK "], ["dairy"]), true);
+  assert.equal(allergenConflict(["peanut"], ["nuts"]), true);
+  assert.equal(allergenConflict(["ወተት"], ["milk"]), true);
+  assert.equal(allergenConflict(["fish"], ["egg"]), false);
 });

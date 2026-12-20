@@ -1,3 +1,4 @@
+import { Intake } from "../../components/ServiceControls";
 import { useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import * as SecureStore from "expo-secure-store";
@@ -214,9 +215,15 @@ function Profile({
           }
         />
       )}
+      <Intake person={person} key={person.id} />
       <Action
         label={l.request}
-        press={() => router.push("/(app)/(tabs)/care")}
+        press={() =>
+          router.push({
+            pathname: "/(app)/(tabs)/care",
+            params: { person: person.id },
+          })
+        }
       />
       <Modal
         visible={!!panel}

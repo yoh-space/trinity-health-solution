@@ -1,4 +1,6 @@
-import { useQuery } from "convex/react";
+import { getInfantAgeBand } from "../../../../packages/nutrition/src/index";
+import { Button } from "react-native";
+import { useQuery, useConvexAuth } from "convex/react";
 import { anyApi } from "convex/server";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
@@ -10,7 +12,7 @@ const ageBands = [
   { id: "6to8m", en: "6–8 months", am: "6–8 ወር" },
   { id: "9to11m", en: "9–11 months", am: "9–11 ወር" },
   { id: "12to23m", en: "12–23 months", am: "12–23 ወር" },
-  { id: "2to5y", en: "2–5 years", am: "2–5 ዓመት" },
+  { id: "2to5y", en: "24–59 months", am: "24–59 ወራት" },
 ] as const;
 
 type InfantPlan = {
@@ -35,9 +37,10 @@ export default function InfantFeedingScreen() {
   const am = language === "am";
   const router = useRouter();
   const { person } = useLocalSearchParams<{ person?: string }>();
+  const { isAuthenticated } = useConvexAuth();
   const family = useQuery(
     anyApi.dashboard.listProfiles,
-    person ? {} : "skip",
+    person && isAuthenticated ? {} : "skip",
   ) as { id: string; relationship: string }[] | undefined;
   const target = family?.find(
     (p) => p.id === person && p.relationship === "child",
@@ -46,18 +49,20 @@ export default function InfantFeedingScreen() {
     anyApi.dashboard.serviceInputs,
     target ? { profileId: target.id } : "skip",
   );
-  const date = new Date();
-  const cutoff = new Date(date);
-  cutoff.setUTCFullYear(date.getUTCFullYear() - 6);
-  const today = date.toISOString().slice(0, 10);
-  const stage = useQuery(
-    anyApi.nutrition.getApprovedInfantPlanForBirthDate,
-    saved?.birthDate &&
-      saved.birthDate > cutoff.toISOString().slice(0, 10) &&
-      saved.birthDate <= today
-      ? { birthDate: saved.birthDate, today }
-      : "skip",
-  );
+  let stage: ReturnType<typeof getInfantAgeBand> | undefined;
+  if (saved?.birthDate) {
+    try {
+      stage = getInfantAgeBand(saved.birthDate);
+    } catch {
+      stage = undefined;
+    }
+  }
+  const needsReview =
+    saved?.nutrition?.feeding === "review" || (!!saved?.birthDate && !stage);
+  const loadingProfile =
+    !!person &&
+    isAuthenticated &&
+    (!family || (!!target && saved === undefined));
   const plans = useQuery(anyApi.nutrition.listApprovedInfantPlans) as
     | InfantPlan[]
     | undefined;
@@ -76,13 +81,30 @@ export default function InfantFeedingScreen() {
             ? "የተፈቀዱ መመሪያዎችን በልጅዎ ዕድሜ ይመልከቱ።"
             : "Browse reviewed feeding guidance by age. This is education, not a diagnosis or personal treatment plan."}
         </Text>
-        {plans === undefined ? (
+        {needsReview ? (
+          <Button
+            title={
+              am
+                ? "የጤና ባለሙያ ያነጋግሩ"
+                : "Contact Trinity for individual feeding guidance"
+            }
+            onPress={() =>
+              router.push({
+                pathname: "/(app)/(tabs)/care",
+                params: { person },
+              })
+            }
+          />
+        ) : loadingProfile || plans === undefined ? (
           <Text style={styles.empty}>
             {am ? "በመጫን ላይ…" : "Loading reviewed guidance…"}
           </Text>
         ) : null}
         {ageBands
-          .filter((b) => !stage || stage.ageBand === b.id)
+          .filter(
+            (b) =>
+              !needsReview && !loadingProfile && (!stage || stage === b.id),
+          )
           .map((band) => {
             const plan = plans?.find((item) => item.ageBand === band.id);
             return (

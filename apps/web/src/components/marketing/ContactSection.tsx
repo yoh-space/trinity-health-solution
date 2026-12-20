@@ -84,6 +84,12 @@ export function ContactSection() {
       <div className="mx-auto grid max-w-7xl items-start gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:gap-20 lg:px-12">
         <div>
           <h2>{t("Get in touch", "ያግኙን")}</h2>
+          <p className="mt-4">
+            {t(
+              "For urgent help, contact local emergency services or go to the nearest health facility now. Do not wait for an online reply.",
+              "ለአስቸኳይ እርዳታ የአደጋ ጊዜ አገልግሎትን ያነጋግሩ ወይም ወዲያውኑ ወደ ቅርብ የጤና ተቋም ይሂዱ። የመስመር ላይ ምላሽ አይጠብቁ።",
+            )}
+          </p>
           <div className="mt-6 divide-y divide-marketing-line">
             {contactChannels.map((channel) => {
               const Icon = channel.icon;

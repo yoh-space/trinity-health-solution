@@ -1,4 +1,5 @@
-import {clientIdentity} from "./auth";
+import { allergenConflict } from "../lib/mealPlan";
+import { clientIdentity } from "./auth";
 import { v } from "convex/values";
 import { ConvexError } from "convex/values";
 import {
@@ -16,6 +17,8 @@ import {
   scaleNutrients,
 } from "@trinity/nutrition";
 
+import { scope } from "./profileFields";
+import { person, permitted } from "./dashboard";
 import { selection } from "./ai/mealSelection";
 export const options = internalQuery({
   args: selection,
@@ -85,7 +88,16 @@ export const options = internalQuery({
     return choices.map((choice) => {
       const totals = recipePortion(choice.ingredients, 1);
       if (
-        choice.allergens.some((x) => args.excluded.includes(x)) ||
+        allergenConflict(
+          [
+            ...choice.allergens,
+            ...choice.ingredients.flatMap((i) => i.food.allergens),
+          ],
+          args.excluded,
+        ) ||
+        Object.values(totals).some(
+          (n) => n !== undefined && (!Number.isFinite(n) || n < 0),
+        ) ||
         (args.goal !== "balanced" &&
           totals[nutrientGoals[args.goal]] === undefined)
       )
@@ -129,6 +141,7 @@ async function hydrate(ctx: QueryCtx, schedule: Schedule) {
 }
 export const store = internalMutation({
   args: {
+    profile: v.optional(scope),
     documents: v.array(v.string()),
     schedule: v.array(
       v.object({
@@ -149,6 +162,15 @@ export const store = internalMutation({
   handler: async (ctx, args) => {
     const who = await clientIdentity(ctx);
     if (!who) throw new ConvexError("SIGN_IN");
+    const { profile, ...menu } = args;
+    if (profile) {
+      const p = await person(ctx, profile.profileId);
+      if (
+        p.revision !== profile.revision ||
+        !(await permitted(ctx, p._id, "opal"))
+      )
+        throw new ConvexError("PROFILE");
+    }
     await hydrate(ctx, args.schedule);
     return ctx.db.insert("personalMenus", {
       owner: who.tokenIdentifier,
@@ -157,7 +179,8 @@ export const store = internalMutation({
         " – " +
         args.schedule[args.schedule.length - 1].date,
       meals: [],
-      ...args,
+      ...menu,
+      ...(profile ? { profileId: profile.profileId } : {}),
     });
   },
 });

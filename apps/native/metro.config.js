@@ -20,7 +20,7 @@ const config = getDefaultConfig(projectRoot);
 // Module *resolution* from the monorepo root is already handled by
 // nodeModulesPaths and extraNodeModules below, so watchFolders only needs to
 // cover directories whose file changes should trigger a Metro reload.
-config.watchFolders = [path.resolve(monorepoRoot, "packages", "backend")];
+config.watchFolders = ["backend","nutrition"].map(name=>path.resolve(monorepoRoot,"packages",name));
 
 // 2. Let Metro find hoisted dependencies in the monorepo root node_modules
 // in addition to apps/native/node_modules.

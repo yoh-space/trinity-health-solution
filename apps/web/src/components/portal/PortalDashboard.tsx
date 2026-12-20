@@ -1,4 +1,6 @@
 "use client";
+import { ShareReview } from "../services/ServiceControls";
+import { useReview } from "../../../../../packages/backend/lib/useService";
 
 import { useState, useMemo } from "react";
 import Link from "next/link";
@@ -90,13 +92,16 @@ export function PortalDashboard() {
   // New Care Request Form State
   const createCareRequest = useMutation(anyApi.careRequests.create);
   const [formType, setFormType] = useState<"counselling" | "clinical">("counselling");
+  const review = useReview(formType);
   const [formCategory, setFormCategory] = useState("General family nutrition");
-  const [formContactMethod, setFormContactMethod] = useState<"phone" | "email">("phone");
+  const [formContactMethod, setFormContactMethod] = useState<"phone" | "email">(
+    user?.primaryPhoneNumber ? "phone" : "email",
+  );
   const [formContactDetails, setFormContactDetails] = useState(
     user?.primaryPhoneNumber?.phoneNumber || user?.primaryEmailAddress?.emailAddress || ""
   );
   const [formSummary, setFormSummary] = useState("");
-  const [formConsent, setFormConsent] = useState(true);
+  const [formConsent, setFormConsent] = useState(false);
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -128,12 +133,14 @@ export function PortalDashboard() {
     try {
       const fullSummary = `[${formCategory}] ${formSummary.trim()}`.trim();
       await createCareRequest({
+        snapshot: review.snapshot,
         consent: true,
         requestType: formType,
         contactMethod: formContactMethod,
         contactDetails: formContactDetails.trim(),
         ...(fullSummary ? { requestSummary: fullSummary.slice(0, 500) } : {}),
       });
+      review.approve(false);
       setFormSuccess("submitted");
       setFormSummary("");
     } catch (err: any) {
@@ -564,7 +571,7 @@ export function PortalDashboard() {
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
-                      onClick={() => setFormType("counselling")}
+                      onClick={() => {review.approve(false);setFormType("counselling")}}
                       className={`rounded-2xl border p-3.5 text-left transition ${
                         formType === "counselling"
                           ? "border-[#1c573e] bg-[#f0f7f1] text-[#1c573e] ring-1 ring-[#1c573e]"
@@ -576,7 +583,7 @@ export function PortalDashboard() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => setFormType("clinical")}
+                      onClick={() => {review.approve(false);setFormType("clinical")}}
                       className={`rounded-2xl border p-3.5 text-left transition ${
                         formType === "clinical"
                           ? "border-[#1c573e] bg-[#f0f7f1] text-[#1c573e] ring-1 ring-[#1c573e]"
@@ -655,6 +662,7 @@ export function PortalDashboard() {
                   </p>
                 </div>
 
+                <ShareReview review={review}/>
                 {/* Consent & Emergency Notice */}
                 <div className="rounded-2xl border border-[#e1ece1] bg-[#f8faf8] p-4 text-xs text-[#4b6352] space-y-2">
                   <label className="flex items-start gap-2.5 cursor-pointer">

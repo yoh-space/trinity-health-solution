@@ -3,6 +3,7 @@
 import { GoogleGenAI } from "@google/genai";
 import type { OpalLanguage, OpalSource } from "./opalContext";
 import {
+  opalHealthGuidelines,
   buildOpalSystemInstruction,
   buildOpalUserPrompt,
   type OpalProfileContext,
@@ -257,6 +258,7 @@ async function generateFileSearchOpalAnswer(
   const responseLanguage = language === "am" ? "Amharic (አማርኛ)" : "English";
 
   const systemInstruction = `You are Opal, Trinity Health Solution's trusted maternal, child health, and nutrition education guide.
+${opalHealthGuidelines}
 Ground your answers in approved public health documents (including Ethiopian National Antenatal Care, Preconception, Family Planning Guidelines, and Breastfeeding in Emergencies).
 Communicate with warmth, empathy, and clear practical advice. Explain key recommendations in detail.
 Do not provide personal medical diagnosis or personal medication prescriptions.
@@ -394,8 +396,8 @@ export async function generateOpalAnswer(
         language,
         profileContext,
       );
-    } catch (err) {
-      console.warn("File Search store query failed, falling back to curated curriculum:", err);
+    } catch {
+      console.warn("File Search unavailable. Using curated curriculum.");
     }
   }
 

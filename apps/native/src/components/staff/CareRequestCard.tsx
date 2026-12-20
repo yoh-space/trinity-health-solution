@@ -1,3 +1,4 @@
+import { Snapshot } from "../ServiceControls";
 import { Ionicons } from "@expo/vector-icons";
 import { type Id } from "../../convex/_generated/dataModel";
 import { StyleSheet, Text, View } from "react-native";
@@ -78,9 +79,14 @@ export function CareRequestCard({
         <Text style={styles.noSummary}>No summary supplied.</Text>
       )}
 
+      {request.assignedToMe && request.status !== "closed" && (
+        <Snapshot id={request._id} />
+      )}
       <View style={styles.contactBox}>
         <Ionicons
-          name={request.contactMethod === "email" ? "mail-outline" : "call-outline"}
+          name={
+            request.contactMethod === "email" ? "mail-outline" : "call-outline"
+          }
           size={15}
           color="#438451"
         />
@@ -89,7 +95,7 @@ export function CareRequestCard({
             Preferred contact · {request.contactMethod}
           </Text>
           <Text selectable style={styles.contactValue}>
-            {request.contactDetails}
+            {request.contactDetails || "Visible to the assigned practitioner"}
           </Text>
         </View>
       </View>

@@ -63,3 +63,32 @@ export function documentNames(
     ) ?? [];
   return [...new Set(titles)].slice(0, 8);
 }
+
+// Treat common aliases as one exclusion family. Preserve unfamiliar catalog tags.
+export function allergenConflict(tags: string[], excluded: string[]) {
+  const aliases = new Map([
+    ["milk", "dairy"],
+    ["ወተት", "dairy"],
+    ["eggs", "egg"],
+    ["እንቁላል", "egg"],
+    ["soybean", "soy"],
+    ["soya", "soy"],
+    ["አኩሪ አተር", "soy"],
+    ["ሰሊጥ", "sesame"],
+    ["peanuts", "nuts"],
+    ["peanut", "nuts"],
+    ["tree nuts", "nuts"],
+    ["tree nut", "nuts"],
+    ["groundnuts", "nuts"],
+    ["ለውዝ", "nuts"],
+    ["ኦቾሎኒ", "nuts"],
+    ["ዓሣ", "fish"],
+    ["ስንዴ", "wheat"],
+  ]);
+  function normalize(tag: string) {
+    const value = tag.trim().toLowerCase();
+    return aliases.get(value) ?? value;
+  }
+  const blocked = new Set(excluded.map(normalize));
+  return tags.some((tag) => blocked.has(normalize(tag)));
+}

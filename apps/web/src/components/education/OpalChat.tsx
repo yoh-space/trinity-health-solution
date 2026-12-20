@@ -1,6 +1,9 @@
 "use client";
 
-import { useAction, useQuery } from "convex/react";
+import { useOpalPerson } from "../../../../../packages/backend/lib/useService";
+import { PersonPicker, Intake } from "../services/ServiceControls";
+import { ProfileService } from "../nutrition/ProfileService";
+import { useAction } from "convex/react";
 import { anyApi } from "convex/server";
 import { useState, useRef, useEffect } from "react";
 import {
@@ -53,8 +56,12 @@ const PROMPT_SUGGESTIONS: PromptItem[] = [
 ];
 
 export function OpalChat() {
+  const family = useOpalPerson();
+  return <Session key={family.sessionKey} family={family} />;
+}
+function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
   const askOpal = useAction(anyApi.opal.ask);
-  const hasSavedProfile = useQuery(anyApi.onboarding.hasProfile);
+  const hasSavedProfile = !!family.scope;
   const { language, t } = useMarketingLanguage();
   const am = language === "am";
 
@@ -142,6 +149,7 @@ export function OpalChat() {
   ) => {
     setError("");
     setIsSending(true);
+    family.checkRepeat(messages, text);
     setMessages((curr) => [...curr, { role: "user", text }]);
     setDraft("");
 
@@ -154,6 +162,7 @@ export function OpalChat() {
           ? {
               includeProfileContext: true,
               profileConsented: true,
+              profile: family.scope,
             }
           : {}),
       });
@@ -180,6 +189,21 @@ export function OpalChat() {
   return (
     <div className="py-6 sm:py-10">
       <section className="rail">
+        <div className="mb-4 flex flex-wrap items-end gap-4">
+          <PersonPicker family={family} />
+          {family.active && <Intake person={family.active} />}
+          {!family.scope && (
+            <a
+              className="underline"
+              href={"/portal/profile?person=" + (family.active?.id ?? "")}
+            >
+              {t(
+                "General answers · manage permissions",
+                "አጠቃላይ መልስ · ፈቃድ ያስተዳድሩ",
+              )}
+            </a>
+          )}
+        </div>
         <div className="row justify-between">
           <h1>{t("Ask Opal", "ኦፓልን ይጠይቁ")}</h1>
           <a className="more" href="tel:952">
@@ -256,13 +280,24 @@ export function OpalChat() {
                 </div>
               </details>
             )}
-            <OpalQuickTools
-              language={language}
-              onSelectPrompt={(text) => {
-                setMobileTab("chat");
-                handleInitiateAsk(text);
-              }}
-            />
+            {family.active?.relationship === "child" ? (
+              <a
+                className="more"
+                href={"/nutrition/infant-feeding?person=" + family.active.id}
+              >
+                {t("Child feeding guidance", "የልጅ አመጋገብ")}
+              </a>
+            ) : (
+              <ProfileService person={family.active?.id} service="calculator">
+                <OpalQuickTools
+                  language={language}
+                  onSelectPrompt={(text) => {
+                    setMobileTab("chat");
+                    handleInitiateAsk(text);
+                  }}
+                />
+              </ProfileService>
+            )}
           </div>
 
           {/* RIGHT COLUMN: Conversational Opal Chat Stream */}

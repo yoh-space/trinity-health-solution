@@ -1,4 +1,6 @@
 "use node";
+import { scope } from "./profileFields";
+import { anyApi } from "convex/server";
 import { requireClient } from "./auth";
 
 import { v } from "convex/values";
@@ -50,6 +52,7 @@ export const ask = action({
     consented: v.literal(true),
     language: languageValidator,
     question: v.string(),
+    profile: v.optional(scope),
     includeProfileContext: v.optional(v.boolean()),
     profileConsented: v.optional(v.literal(true)),
   },
@@ -122,8 +125,19 @@ export const ask = action({
       }
 
       profileContext =
-        (await ctx.runQuery(internal.onboarding.getOpalProfileContext, {})) ??
-        undefined;
+        (args.profile
+          ? await ctx.runQuery(anyApi.personalization.opalContext, {
+              ...args.profile,
+              today: new Date().toISOString().slice(0, 10),
+              nutrition:
+                /\b(?:foods?|meals?|eating|eat|diets?|dietary|nutrition|feeding|feed|milk|breastfeeding|allergies|allergy|allergens?)\b|ምግብ|ምገባ|አመጋገብ|ጡት|ወተት|አለርጂ/i.test(
+                  cleanQuestion,
+                ),
+            })
+          : await ctx.runQuery(
+              internal.onboarding.getOpalProfileContext,
+              {},
+            )) ?? undefined;
       if (!profileContext) {
         throw new Error("OPAL_PROFILE_CONTEXT_REQUIRED");
       }
