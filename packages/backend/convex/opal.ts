@@ -1,4 +1,6 @@
-"use node";
+import { focus } from "../lib/opal/focus";
+import type { OpalProfileContext } from "./ai/opalPrompt";
+("use node");
 import { scope } from "./profileFields";
 import { anyApi } from "convex/server";
 import { requireClient } from "./auth";
@@ -52,6 +54,17 @@ export const ask = action({
     consented: v.literal(true),
     language: languageValidator,
     question: v.string(),
+    topic: v.optional(
+      v.union(
+        v.literal("auto"),
+        v.literal("general"),
+        v.literal("nutrition"),
+        v.literal("feeding"),
+        v.literal("pregnancy"),
+        v.literal("nursing"),
+      ),
+    ),
+    previousQuestion: v.optional(v.string()),
     profile: v.optional(scope),
     includeProfileContext: v.optional(v.boolean()),
     profileConsented: v.optional(v.literal(true)),
@@ -66,6 +79,7 @@ export const ask = action({
       v.literal("urgent"),
     ),
     sources: v.array(sourceValidator),
+    documents: v.optional(v.array(v.string())),
   }),
   handler: async (ctx, args) => {
     await requireClient(ctx);
@@ -107,18 +121,29 @@ export const ask = action({
       };
     }
 
-    let profileContext:
-      | {
-          audience?: "myself" | "child" | "family" | "caregiver";
-          ageBand?:
-            | "under5"
-            | "age5to17"
-            | "age18to39"
-            | "age40to59"
-            | "age60plus";
-          goals: Array<"healthyEating" | "familyMeals">;
-        }
-      | undefined;
+    const previous = args.previousQuestion?.trim();
+    if (
+      previous &&
+      (previous.length > 1000 ||
+        containsLikelyPersonalDetails(previous) ||
+        classifyOpalQuestion(previous) !== "safe")
+    )
+      throw Error("OPAL_INVALID_CONTEXT");
+    const questionTopic = focus(cleanQuestion, args.topic);
+    const topic =
+      questionTopic === "general" &&
+      previous &&
+      (!args.topic || args.topic === "auto")
+        ? focus(previous)
+        : questionTopic;
+    const prompt = [
+      ...(previous
+        ? ["Earlier client question for context only: " + previous]
+        : []),
+      "Selected topic: " + topic,
+      "Current question: " + cleanQuestion,
+    ].join("\n");
+    let profileContext: OpalProfileContext | undefined;
     if (args.includeProfileContext) {
       if (args.profileConsented !== true) {
         throw new Error("OPAL_PROFILE_CONSENT_REQUIRED");
@@ -129,10 +154,8 @@ export const ask = action({
           ? await ctx.runQuery(anyApi.personalization.opalContext, {
               ...args.profile,
               today: new Date().toISOString().slice(0, 10),
-              nutrition:
-                /\b(?:foods?|meals?|eating|eat|diets?|dietary|nutrition|feeding|feed|milk|breastfeeding|allergies|allergy|allergens?)\b|ምግብ|ምገባ|አመጋገብ|ጡት|ወተት|አለርጂ/i.test(
-                  cleanQuestion,
-                ),
+              nutrition: topic === "nutrition" || topic === "feeding",
+              feeding: topic === "feeding",
             })
           : await ctx.runQuery(
               internal.onboarding.getOpalProfileContext,
@@ -143,6 +166,21 @@ export const ask = action({
       }
     }
 
+    if (
+      profileContext?.feeding === "review" ||
+      profileContext?.health === "care" ||
+      profileContext?.allergies?.includes("other")
+    ) {
+      return {
+        answer:
+          language === "am"
+            ? "ለግል የአመጋገብ ምክር የጤና ባለሙያ ያነጋግሩ።"
+            : "Your saved answers indicate that individual feeding or dietary guidance needs professional review. Please contact a qualified practitioner.",
+        safety: true,
+        redFlag: "clinical" as const,
+        sources: [],
+      };
+    }
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("OPAL_NOT_CONFIGURED");
 
@@ -152,12 +190,12 @@ export const ask = action({
     );
     const relevantSources = selectRelevantOpalSources(
       lessons,
-      cleanQuestion,
+      prompt,
       language,
     );
     const result = await generateOpalAnswer(
       apiKey,
-      cleanQuestion,
+      prompt,
       language,
       relevantSources,
       profileContext,
@@ -173,6 +211,7 @@ export const ask = action({
 
     return {
       answer: result.answer,
+      documents: result.documents,
       structured: result.structured,
       safety: false,
       redFlag: "none" as const,

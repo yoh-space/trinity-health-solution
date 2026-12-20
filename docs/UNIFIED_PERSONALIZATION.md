@@ -225,3 +225,13 @@ Clients can choose an optional preconception, pregnancy, breastfeeding or counse
 Clinical requests exclude counselling answers. Child profiles exclude adult reproductive questions. Previously saved guidance is dated and requires review before sharing. No clinical expiry interval has been assumed. A profile revision change invalidates the previous approval. Incomplete guides cannot be attached. Clients may clear individual guides or withdraw storage permission to remove all guided answers. Already submitted snapshots remain unchanged.
 
 Deploy the additive Convex changes before updating either client. Test Google and email sign-in, narrow screens, cross-device resume, and the clinician-approved recheck schedule in staging. The public v2 requirements endpoint predates this update and cannot confirm deployment of the new guided functions.
+
+## Phase 10 — Opal follow-ups and source review
+
+Clients can choose a topic in English or Amharic, or use automatic topic detection. A separate one-use control includes the preceding client question in the next request. The server rechecks both questions for safety and privacy. The current message takes priority for urgent care. No full transcript is sent. Automatic detection is rule-based and can miss ambiguous questions. Choose General to exclude saved nutrition details.
+
+The server checks profile ownership, current revision and permissions for each personalized request. Child feeding can use a completed-month age band without transmitting an exact birth date. A selected feeding topic on an adult profile excludes adult dietary details. Saved complex dietary needs, uncertain allergies or feeding concerns route relevant requests to professional review. Private consultation answers remain outside AI context. Clients can explicitly update nutrition and allergies from chat. Saving a new profile revision starts a fresh session. No inferred facts are written back automatically.
+
+File search must return titled evidence with text. The interface lists retrieved document titles. These identify retrieved material and do not verify individual claims. When unavailable, Opal attempts Trinity's curated lessons and filters lesson references against the selected published set.
+
+Stage the Convex functions before updating web and mobile. Check provider grounding, the curated fallback, topic changes, consent withdrawal, emergency responses and device layouts using synthetic cases. Clinical review and live provider testing remain outstanding.

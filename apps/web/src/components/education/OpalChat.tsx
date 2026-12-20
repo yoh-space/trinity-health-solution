@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  topics,
+  type Topic,
+} from "../../../../../packages/backend/lib/opal/focus";
 import { useOpalPerson } from "../../../../../packages/backend/lib/useService";
 import { PersonPicker, Intake } from "../services/ServiceControls";
 import { ProfileService } from "../nutrition/ProfileService";
@@ -88,12 +92,21 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
     Array<{
       role: "user" | "opal";
       text: string;
+      documents?: string[];
       sources?: OpalSource[];
       redFlag?: "none" | "clinical" | "urgent";
       structured?: OpalStructuredAnswer;
     }>
   >([]);
 
+  const [topic, pickTopic] = useState<Topic>("auto");
+  const [follow, include] = useState(false);
+  const last = messages[messages.length - 1];
+  const prior = messages[messages.length - 2];
+  const previousQuestion =
+    last?.role === "opal" && last.redFlag === "none" && prior?.role === "user"
+      ? prior.text
+      : undefined;
   const thread = useRef<HTMLDivElement>(null);
   const [previous, setPrevious] = useState<Array<typeof messages>>([]);
   useEffect(() => {
@@ -104,6 +117,8 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
     const next = index === undefined ? [] : previous[index];
     const others = previous.filter((_, i) => i !== index);
     setPrevious((messages.length ? [messages, ...others] : others).slice(0, 5));
+    include(false);
+    pickTopic("auto");
     setMessages(next);
     setError("");
     setDraft("");
@@ -150,6 +165,7 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
     setError("");
     setIsSending(true);
     family.checkRepeat(messages, text);
+    include(false);
     setMessages((curr) => [...curr, { role: "user", text }]);
     setDraft("");
 
@@ -158,6 +174,8 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
         consented: true,
         language,
         question: text,
+        topic,
+        previousQuestion: follow ? previousQuestion : undefined,
         ...(context.includeProfileContext
           ? {
               includeProfileContext: true,
@@ -173,6 +191,7 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
           role: "opal",
           text: response.answer,
           sources: response.sources,
+          documents: response.documents,
           redFlag: response.redFlag,
           structured: response.structured,
         },
@@ -191,6 +210,30 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
       <section className="rail">
         <div className="mb-4 flex flex-wrap items-end gap-4">
           <PersonPicker family={family} />
+          <label className="text-sm font-bold">
+            {t("Question topic", "የጥያቄ ርዕስ")}
+            <select
+              className="mt-1 block min-h-11 rounded-xl border border-marketing-line bg-marketing-canvas px-3"
+              value={topic}
+              onChange={(e) => pickTopic(e.target.value as Topic)}
+            >
+              {Object.entries(topics).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label[am ? 1 : 0]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {profileContext.includeProfileContext && (
+            <button
+              className="underline"
+              onClick={() =>
+                setProfileContext({ includeProfileContext: false })
+              }
+            >
+              {t("Stop using profile", "መገለጫ መጠቀም አቁም")}
+            </button>
+          )}
           {family.active && <Intake person={family.active} />}
           {!family.scope && (
             <a
@@ -411,17 +454,55 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
                     {message.role === "user" ? (
                       <p className="whitespace-pre-line">{message.text}</p>
                     ) : (
-                      <OpalMessageRenderer
-                        text={message.text}
-                        structured={message.structured}
-                        language={language}
-                        sources={message.sources}
-                        redFlag={message.redFlag}
-                      />
+                      <>
+                        <OpalMessageRenderer
+                          text={message.text}
+                          structured={message.structured}
+                          language={language}
+                          sources={message.sources}
+                          redFlag={message.redFlag}
+                        />
+                        {message.documents?.length ? (
+                          <details className="mt-3 text-xs">
+                            <summary className="cursor-pointer font-bold">
+                              {t("Documents retrieved", "የተገኙ ሰነዶች")}
+                            </summary>
+                            <ul>
+                              {message.documents.map((d) => (
+                                <li key={d}>{d}</li>
+                              ))}
+                            </ul>
+                          </details>
+                        ) : null}
+                        {message.redFlag === "clinical" && (
+                          <a
+                            className="underline"
+                            href={
+                              "/portal/consultations/new?person=" +
+                              (family.active?.id ?? "")
+                            }
+                          >
+                            {t("Request a consultation", "ምክክር ይጠይቁ")}
+                          </a>
+                        )}
+                      </>
                     )}
                   </div>
                 ))}
 
+                {previousQuestion && (
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={follow}
+                      onChange={(e) => include(e.target.checked)}
+                    />
+                    {t(
+                      "Send my previous question to Gemini with my next message only",
+                      "የቀድሞውን ጥያቄ ከቀጣዩ መልዕክት ጋር ብቻ ለ Gemini ላክ",
+                    )}
+                  </label>
+                )}
                 {isSending && (
                   <div className="flex items-center gap-2 text-xs font-semibold text-marketing-muted p-2">
                     <div className="size-2 rounded-full bg-marketing-primary motion-safe:animate-pulse" />

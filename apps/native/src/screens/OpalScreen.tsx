@@ -1,4 +1,8 @@
-import { Picker } from "../components/ServiceControls";
+import { Picker, Intake } from "../components/ServiceControls";
+import {
+  topics,
+  type Topic,
+} from "../../../../packages/backend/lib/opal/focus";
 import { useOpalPerson } from "../../../../packages/backend/lib/useService";
 import { GuestChoiceChip } from "../components/public/GuestChoiceChip";
 import { Ionicons } from "@expo/vector-icons";
@@ -42,6 +46,7 @@ type Message = {
   id: number;
   role: "user" | "opal";
   text: string;
+  documents?: string[];
   sources?: OpalSource[];
   safety?: boolean;
   redFlag?: "none" | "clinical" | "urgent";
@@ -53,6 +58,7 @@ type AskOpalResult = {
   answer: string;
   safety: boolean;
   redFlag: "none" | "clinical" | "urgent";
+  documents?: string[];
   sources: OpalSource[];
   structured?: OpalStructuredAnswer;
 };
@@ -105,6 +111,14 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
   const [consentModalOpen, setConsentModalOpen] = useState(false);
   const [pendingQuestion, setPendingQuestion] = useState<string | null>(null);
 
+  const [topic, pickTopic] = useState<Topic>("auto");
+  const [follow, include] = useState(false);
+  const last = messages[messages.length - 1];
+  const prior = messages[messages.length - 2];
+  const previousQuestion =
+    last?.role === "opal" && last.redFlag === "none" && prior?.role === "user"
+      ? prior.text
+      : undefined;
   const nextMessageId = useRef(0);
   const scrollRef = useRef<ScrollView>(null);
   const am = language === "am";
@@ -121,6 +135,7 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
       return;
     }
     family.checkRepeat(messages, text);
+    include(false);
     const userMsgId = nextMessageId.current++;
     const opalMsgId = nextMessageId.current++;
 
@@ -142,6 +157,8 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
           : {}),
         language,
         question: text,
+        topic,
+        previousQuestion: follow ? previousQuestion : undefined,
       })) as AskOpalResult;
 
       setMessages((prev) => [
@@ -153,6 +170,7 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
           safety: result.safety,
           redFlag: result.redFlag,
           sources: result.sources,
+          documents: result.documents,
           structured: result.structured,
         },
       ]);
@@ -205,7 +223,10 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
       return;
     }
 
-    if (containsLikelyPersonalDetails(text)) {
+    if (
+      classifyOpalQuestion(text) !== "urgent" &&
+      containsLikelyPersonalDetails(text)
+    ) {
       setMessages((prev) => [
         ...prev,
         {
@@ -307,7 +328,7 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
             label={
               am
                 ? "የዕድሜ ክልልና የአመጋገብ መረጃ ለ Gemini አጋራ"
-                : "Share age group and relevant nutrition details (conditions, feeding, goals, diet and allergies) with Gemini"
+                : "Share age group and relevant nutrition details (conditions, feeding stage and method, goals, diet and allergies) with Gemini"
             }
           />
         )}
@@ -395,8 +416,8 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
                       </Text>
                       <Text style={styles.welcomeText}>
                         {am
-                          ? "ከታች ያለውን ይምረጡ ወይም አጠቃላይ ጥያቄ ይጻፉ። የመገለጫ መረጃዎ አይላክም።"
-                          : "Pick a question below or ask your own. Your profile is never sent."}
+                          ? "ጥያቄ ይምረጡ ወይም ይጻፉ።"
+                          : "Pick a question below or ask your own."}
                       </Text>
                     </View>
                   </View>
@@ -454,14 +475,38 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
                           ]}
                         >
                           {isOpal && !message.error ? (
-                            <OpalMessageRenderer
-                              text={message.text}
-                              structured={message.structured}
-                              language={language}
-                              sources={message.sources}
-                              redFlag={message.redFlag}
-                              onSourcePress={handleSourcePress}
-                            />
+                            <>
+                              <OpalMessageRenderer
+                                text={message.text}
+                                structured={message.structured}
+                                language={language}
+                                sources={message.sources}
+                                redFlag={message.redFlag}
+                                onSourcePress={handleSourcePress}
+                              />
+                              {message.documents?.length ? (
+                                <Text style={styles.messageText}>
+                                  {am ? "የተገኙ ሰነዶች" : "Documents retrieved"} ·{" "}
+                                  {message.documents.join(" · ")}
+                                </Text>
+                              ) : null}
+                              {message.redFlag === "clinical" && (
+                                <Pressable
+                                  onPress={() =>
+                                    router.push({
+                                      pathname: "/(app)/(tabs)/care",
+                                      params: { person: family.active?.id },
+                                    })
+                                  }
+                                >
+                                  <Text style={styles.resetText}>
+                                    {am
+                                      ? "ምክክር ይጠይቁ"
+                                      : "Request a consultation"}
+                                  </Text>
+                                </Pressable>
+                              )}
+                            </>
                           ) : (
                             <Text
                               style={[
@@ -492,7 +537,14 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
 
                   <Pressable
                     disabled={isSending}
-                    onPress={() => setMessages([])}
+                    onPress={() => {
+                      include(false);
+                      pickTopic("auto");
+                      enable(false);
+                      setAiConsent(false);
+                      setMessages([]);
+                      setDraft("");
+                    }}
                     style={styles.resetButton}
                   >
                     <Ionicons
@@ -505,6 +557,31 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
                     </Text>
                   </Pressable>
                 </View>
+              )}
+              {family.active && <Intake person={family.active} />}
+              <View>
+                <ScrollView horizontal contentContainerStyle={{ gap: 6 }}>
+                  {Object.entries(topics).map(([key, label]) => (
+                    <GuestChoiceChip
+                      key={key}
+                      role="radio"
+                      label={label[am ? 1 : 0]}
+                      selected={topic === key}
+                      onPress={() => pickTopic(key as Topic)}
+                    />
+                  ))}
+                </ScrollView>
+              </View>
+              {previousQuestion && (
+                <GuestChoiceChip
+                  label={
+                    am
+                      ? "የቀድሞውን ጥያቄ ከቀጣዩ መልዕክት ጋር ብቻ ለ Gemini ላክ"
+                      : "Send my previous question to Gemini with my next message only"
+                  }
+                  selected={follow}
+                  onPress={() => include(!follow)}
+                />
               )}
             </ScrollView>
 
@@ -541,8 +618,8 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
               </View>
               <Text style={styles.disclaimer}>
                 {am
-                  ? "አጠቃላይ ትምህርት ብቻ። የመገለጫ መረጃ አይላክም፤ የግል ዝርዝሮችን አያስገቡ።"
-                  : "General education only. Your profile isn't sent; don't include personal details."}
+                  ? "ለትምህርት ብቻ። የግል መረጃ አይጻፉ።"
+                  : "General education only. Leave out identifying details."}
               </Text>
             </View>
           </>

@@ -41,6 +41,9 @@ const personalClinicalPatterns = [
 export function classifyOpalQuestion(question: string): OpalSafetyIntent {
   const normalized = question.trim();
 
+  // Asking "what should I do" does not make an active emergency educational.
+  if (activeUrgentCrisisPatterns.some(pattern=>pattern.test(normalized)) &&
+      /\b(?:my|i|now|he is|she is|baby is)\b|መተንፈስ አልቻልኩም|ከባድ ደም መፍሰስ|ራሴን ልጎዳ/i.test(normalized))return "urgent";
   // If question is educational/guideline-seeking, do not flag as urgent crisis
   const isEducational = educationalIntentPatterns.some((pattern) => pattern.test(normalized));
 

@@ -1,3 +1,4 @@
+import { getInfantAgeBand, parseDateOnly } from "@trinity/nutrition";
 import { guides, availableGuides } from "../lib/guides";
 import { v, type Infer } from "convex/values";
 import {
@@ -119,8 +120,13 @@ export const savePantry = mutation({
   },
 });
 export const opalContext = internalQuery({
-  args: { ...scope.fields, today: v.string(), nutrition: v.boolean() },
-  handler: async (ctx, { profileId, revision, today, nutrition }) => {
+  args: {
+    ...scope.fields,
+    today: v.string(),
+    nutrition: v.boolean(),
+    feeding: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { profileId, revision, today, nutrition, feeding }) => {
     const p = await person(ctx, profileId);
     if (
       (p.revision ?? 0) !== revision ||
@@ -152,9 +158,20 @@ export const opalContext = internalQuery({
         )
       : [];
     // Only enumerated values can enter the model. Never include free text or exact dates.
-    const n = nutrition ? p.nutrition : undefined;
+    const child = p.relationship === "child";
+    const n = nutrition && (!feeding || child) ? p.nutrition : undefined;
+    const feedingStage =
+      feeding &&
+      child &&
+      p.birthDate &&
+      age !== undefined &&
+      age >= 0 &&
+      age < 5
+        ? getInfantAgeBand(p.birthDate, parseDateOnly(today))
+        : undefined;
     return {
       audience,
+      feedingStage,
       ageBand,
       goals,
       ...(n

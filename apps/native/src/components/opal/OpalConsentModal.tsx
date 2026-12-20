@@ -92,8 +92,8 @@ export function OpalConsentModal({ isOpen, language, onClose, onConfirm }: Props
               </View>
               <Text style={styles.bodyText}>
                 {am
-                  ? "• ጥያቄዎ\n• ተዛማጅ የታተሙ የጤና ትምህርቶች"
-                  : "• Your question\n• Relevant published health lesson text"}
+                  ? "• ጥያቄዎ\n• ርዕስና ትምህርቶች\n• ከፈቀዱ የቀድሞ ጥያቄ ወይም ተዛማጅ የመገለጫ መረጃ"
+                  : "• Your question\n• Topic and relevant lessons\n• Only if selected, your previous question or relevant profile details"}
               </Text>
             </View>
 
@@ -107,8 +107,8 @@ export function OpalConsentModal({ isOpen, language, onClose, onConfirm }: Props
               </View>
               <Text style={styles.bodyText}>
                 {am
-                  ? "• የሂሳብ ማንነት ወይም ስም\n• የውይይት ታሪክ\n• የቅድሚያ ምዝገባ ፕሮፋይልዎ"
-                  : "• Your account identity or name\n• Your earlier chat messages\n• Your onboarding profile"}
+                  ? "• የሂሳብ ማንነት ወይም ስም\n• የምክክር ማስታወሻ ወይም የልደት ቀን"
+                  : "• Your account identity or name\n• Private consultation notes or exact birth date"}
               </Text>
             </View>
 

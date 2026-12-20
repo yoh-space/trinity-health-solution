@@ -694,3 +694,75 @@ test("guided intake resumes per service and shares only a completed, current app
     (await t.run((ctx) => ctx.db.query("careSnapshots").first()))?.fields,
   ).toEqual(snapshot.fields);
 });
+
+test("Opal limits feeding context to the selected child's stage and checks follow-up privacy", async () => {
+  const t = convexTest(schema, modules),
+    me = t.withIdentity(user);
+  const profileId = await me.mutation(anyApi.onboarding.createDependent, {
+    displayName: "Child A",
+    relationship: "child",
+    authorizationConfirmed: true,
+    birthDate: "2025-01-01",
+  });
+  const d = anyApi.dashboard,
+    p = anyApi.personalization;
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 0,
+    purpose: "storage",
+    granted: true,
+  });
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 1,
+    purpose: "opal",
+    granted: true,
+  });
+  await me.mutation(p.saveIntake, {
+    profileId,
+    revision: 2,
+    version: 0,
+    answers: { feeding: "review", allergens: ["egg"] },
+    finish: true,
+  });
+  const profile = { profileId, revision: 3 };
+  const context = await me.query(p.opalContext, {
+    ...profile,
+    today: "2025-10-01",
+    nutrition: true,
+    feeding: true,
+  });
+  expect(context).toEqual({
+    audience: "child",
+    ageBand: "under5",
+    feedingStage: "9to11m",
+    feeding: "review",
+    allergies: ["egg"],
+    goals: [],
+  });
+  const args = {
+    consented: true,
+    language: "en",
+    question: "When to start solids?",
+    topic: "feeding",
+    includeProfileContext: true,
+    profileConsented: true,
+    profile,
+  };
+  expect(await me.action(anyApi.opal.ask, args)).toMatchObject({
+    redFlag: "clinical",
+    safety: true,
+  });
+  await expect(
+    me.action(anyApi.opal.ask, {
+      ...args,
+      previousQuestion: "Email me at one@example.org",
+    }),
+  ).rejects.toThrow(/INVALID_CONTEXT/);
+  expect(
+    await me.action(anyApi.opal.ask, {
+      ...args,
+      question: "My baby is choking, what should I do?",
+    }),
+  ).toMatchObject({ redFlag: "urgent" });
+});

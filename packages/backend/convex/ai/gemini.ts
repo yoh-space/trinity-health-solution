@@ -1,5 +1,6 @@
 "use node";
 
+import {documentNames} from "../../lib/mealPlan";
 import { GoogleGenAI } from "@google/genai";
 import type { OpalLanguage, OpalSource } from "./opalContext";
 import {
@@ -106,21 +107,6 @@ export function formatStructuredAnswerToMarkdown(
   }
 
   return parts.join("\n\n");
-}
-
-function extractInteractionText(interaction: unknown): string {
-  if (!interaction || typeof interaction !== "object") return "";
-  const outputs = (interaction as { outputs?: unknown }).outputs;
-  if (!Array.isArray(outputs)) return "";
-
-  return outputs
-    .filter((output): output is { type?: unknown; text?: unknown } => {
-      return Boolean(output && typeof output === "object");
-    })
-    .filter((output) => output.type === "text" && typeof output.text === "string")
-    .map((output) => output.text as string)
-    .join("")
-    .trim();
 }
 
 export function parseOpalStructuredOutput(
@@ -253,7 +239,7 @@ async function generateFileSearchOpalAnswer(
   question: string,
   language: OpalLanguage,
   profileContext?: OpalProfileContext,
-): Promise<{ answer: string; structured: OpalStructuredAnswer; sourceIds: string[] }> {
+): Promise<{ answer: string; structured: OpalStructuredAnswer; sourceIds: string[]; documents?:string[] }> {
   const ai = new GoogleGenAI({ apiKey });
   const responseLanguage = language === "am" ? "Amharic (አማርኛ)" : "English";
 
@@ -326,7 +312,8 @@ Use the approved File Search documents as your authoritative source. Provide cle
       if (text && text.trim()) {
         const result = parseOpalStructuredOutput(text, language);
         if (result.answer) {
-          return result;
+          const documents=documentNames(response.candidates?.[0]?.groundingMetadata?.groundingChunks);
+          if(documents.length)return {...result,documents,sourceIds:[]};
         }
       }
     } catch (err) {
@@ -334,33 +321,7 @@ Use the approved File Search documents as your authoritative source. Provide cle
     }
   }
 
-  // Fallback to ai.interactions.create if available
-  for (const model of modelsToTry) {
-    try {
-      const interaction = await ai.interactions.create({
-        model,
-        input: prompt,
-        system_instruction: systemInstruction,
-        tools: [
-          {
-            type: "file_search",
-            file_search_store_names: [storeName],
-          },
-        ],
-      });
-
-      const outputText = extractInteractionText(interaction);
-      if (outputText) {
-        const result = parseOpalStructuredOutput(outputText, language);
-        if (result.answer) {
-          return result;
-        }
-      }
-    } catch (err) {
-      lastError = err;
-    }
-  }
-
+  // Use curated lessons when file search cannot substantiate its answer.
   throw lastError || new Error("OPAL_PROVIDER_UNAVAILABLE");
 }
 
@@ -383,7 +344,7 @@ export async function generateOpalAnswer(
   language: OpalLanguage,
   sources: OpalSource[],
   profileContext?: OpalProfileContext,
-): Promise<{ answer: string; structured: OpalStructuredAnswer; sourceIds: string[] }> {
+): Promise<{ answer: string; structured: OpalStructuredAnswer; sourceIds: string[]; documents?:string[] }> {
   const fileSearchStoreName =
     process.env.GEMINI_FILE_SEARCH_STORE_NAME?.trim() ||
     DEFAULT_FILE_SEARCH_STORE_NAME;

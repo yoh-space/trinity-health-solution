@@ -72,7 +72,7 @@ export function OpalConsentModal({
             <p>
               {am
                 ? "ጥያቄዎን ለመመለስ ከትሪኒቲ የታተሙ የጤና ትምህርቶች ጋር ተዛምዶ በGoogle Gemini ይዘጋጃል። የግል ስም፣ ስልክ፣ ወይም ሌላ የግል ሚስጥር አያካትቱ።"
-                : "Your health question and relevant Trinity curriculum passages are processed by Google Gemini to formulate evidence-based educational guidance. Never include real names, phone numbers, or private credentials."}
+                : "Your question, topic and relevant Trinity curriculum passages are processed by Google Gemini to formulate evidence-based educational guidance. Never include real names, phone numbers, or private credentials."}
             </p>
           </div>
 
@@ -101,7 +101,7 @@ export function OpalConsentModal({
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#68826f]">
                   {am
                     ? "ለጄሚኒ የዕድሜ ክልልና ቡድን፣ ለምግብ ጥያቄ ደግሞ የጤና ሁኔታ፣ አመጋገብ፣ አለርጂና ግቦች ይጋራሉ።"
-                    : "Share age group and audience with Gemini. For food questions this also includes recorded conditions, feeding, diet, allergies and supported goals. Names and contact details stay private."}
+                    : "Share age group and audience with Gemini. For food questions this also includes recorded conditions, feeding stage and method, diet, allergies and supported goals. Names and contact details stay private."}
                 </p>
               </div>
             </label>
