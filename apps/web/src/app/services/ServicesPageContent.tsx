@@ -299,7 +299,19 @@ function ServicesInner() {
                 <small>{t(s.guidelineEn, s.guidelineAm)}</small>
                 <Link
                   className="more justify-self-start"
-                  href={s.primaryCta.href}
+                  href={
+                    s.primaryCta.href === "/portal/consultations/new"
+                      ? [
+                          serviceAnchors.maternal,
+                          serviceAnchors.breastfeeding,
+                          "postnatal-maternal-wellness",
+                        ].includes(s.id)
+                        ? s.primaryCta.href + "?topic=maternal"
+                        : s.id === serviceAnchors.child
+                          ? s.primaryCta.href + "?topic=wash"
+                          : s.primaryCta.href
+                      : s.primaryCta.href
+                  }
                 >
                   {t(s.primaryCta.labelEn, s.primaryCta.labelAm)}{" "}
                   <ArrowRight size={17} />

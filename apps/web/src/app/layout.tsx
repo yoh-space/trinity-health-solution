@@ -1,3 +1,4 @@
+import { LessonSession } from "@/components/education/LessonSession";
 import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Inter, Montserrat, Lato } from "next/font/google";
@@ -10,7 +11,8 @@ const montserrat = Montserrat({ subsets: ["latin"] });
 const lato = Lato({ weight: "400", subsets: ["latin"] });
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_APP_URL || "https://trinity-health-solution.vercel.app";
+  process.env.NEXT_PUBLIC_APP_URL ||
+  "https://trinity-health-solution.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -117,10 +119,7 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: [
-      { url: "/favicon.ico" },
-      { url: "/favicon.png", type: "image/png" },
-    ],
+    icon: [{ url: "/favicon.ico" }, { url: "/favicon.png", type: "image/png" }],
     apple: [{ url: "/apple-icon.png" }],
   },
   other: {
@@ -196,7 +195,9 @@ export default function RootLayout({
         className={cn(inter.className, montserrat.className, lato.className)}
       >
         <ClerkProvider>
-          <ConvexClientProvider>{children}</ConvexClientProvider>
+          <ConvexClientProvider>
+            <LessonSession>{children}</LessonSession>
+          </ConvexClientProvider>
         </ClerkProvider>
       </body>
     </html>

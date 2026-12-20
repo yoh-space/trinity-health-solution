@@ -1,4 +1,5 @@
 "use client";
+import { CatalogStatus } from "./CatalogStatus";
 import { allergenConflict } from "../../../../../packages/backend/lib/mealPlan";
 import { useInputs } from "./ProfileService";
 import Link from "next/link";
@@ -89,30 +90,36 @@ export function MealPlanBuilder() {
   );
 }
 
+function useDraft() {
+  const { draft, update } = useContext(NutritionContext);
+  const scope = useInputs().scope ?? "manual";
+  const values = draft.scope === scope ? draft.values : {};
+  return {
+    values,
+    change: (patch: typeof draft.values) => update({ scope, values: patch }),
+  };
+}
 function Planner() {
   const saved = useInputs();
   const { t } = useNutritionLabels();
-  const [profile, setProfile] = useState<Profile>();
+
   const [id, setId] = useState(saved.menu ?? "");
-  const [health, setHealth] = useState(saved.nutrition?.health ?? "");
+  const { values, change } = useDraft();
+  const { setEstimate } = useContext(NutritionContext);
+  const health = saved.nutrition?.health ?? values.health ?? "";
   const [history, setHistory] = useState(false);
-  const [age, setAge] = useState(String(saved.age ?? ""));
-  const [weight, setWeight] = useState(String(saved.weightKg ?? ""));
+  const age = String(saved.age ?? values.age ?? "");
+  const weight = String(saved.weightKg ?? values.weight ?? "");
   const refer =
     health === "care" ||
     saved.nutrition?.allergens.includes("other") ||
     (age !== "" && (+age < 18 || +age > 100)) ||
     (weight !== "" && (+weight < 30 || +weight > 300));
-  if (id)
-    return (
-      <Result
-        id={id}
-        back={() => {
-          setId("");
-          setProfile(undefined);
-        }}
-      />
-    );
+  const profile =
+    values.ready && !refer && age && weight && health
+      ? { age: +age, weightKg: +weight, health }
+      : undefined;
+  if (id) return <Result id={id} back={() => setId("")} />;
   return (
     <>
       {!profile ? (
@@ -120,7 +127,11 @@ function Planner() {
           className="panel stack max-w-3xl"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!refer) setProfile({ age: +age, weightKg: +weight, health });
+            if (!refer)
+              change({
+                ready: true,
+                start: values.start ?? new Date().toLocaleDateString("sv-SE"),
+              });
           }}
         >
           <h2>{t("1. About you", "1. ስለ እርስዎ")}</h2>
@@ -132,7 +143,10 @@ function Planner() {
                 required
                 readOnly={saved.age !== undefined}
                 value={age}
-                onChange={(e) => setAge(e.target.value)}
+                onChange={(e) => {
+                  setEstimate(null);
+                  change({ age: e.target.value });
+                }}
               />
             </label>
             <label className="field">
@@ -142,7 +156,10 @@ function Planner() {
                 step="0.1"
                 required
                 value={weight}
-                onChange={(e) => setWeight(e.target.value)}
+                onChange={(e) => {
+                  setEstimate(null);
+                  change({ weight: e.target.value });
+                }}
               />
             </label>
           </div>
@@ -152,7 +169,10 @@ function Planner() {
               required
               disabled={!!saved.nutrition?.health}
               value={health}
-              onChange={(e) => setHealth(e.target.value)}
+              onChange={(e) => {
+                setEstimate(null);
+                change({ health: e.target.value });
+              }}
             >
               <option value="">
                 {t("Select your situation", "ሁኔታዎን ይምረጡ")}
@@ -193,7 +213,7 @@ function Planner() {
       ) : (
         <Pantry
           profile={profile}
-          edit={() => setProfile(undefined)}
+          edit={() => change({ ready: false })}
           show={setId}
         />
       )}
@@ -238,7 +258,7 @@ function Pantry({
   show: (id: string) => void;
 }) {
   const { t, slots, goals, name } = useNutritionLabels();
-  const { goal, setGoal } = useContext(NutritionContext);
+  const { goal: preference, setGoal } = useContext(NutritionContext);
   const { dishes, saved: recipePage } = useCookbook();
   const page = usePaginatedQuery(
     anyApi.cookbook.foods,
@@ -251,17 +271,19 @@ function Pantry({
   const generate = useAction(anyApi.mealPlanner.generate);
   const saved = useInputs();
   const savePantry = useMutation(anyApi.personalization.savePantry);
-  const [foods, setFoods] = useState<string[]>(saved.pantry ?? []);
-  const [recipes, setRecipes] = useState<string[]>([]);
+  const { values, change } = useDraft();
+  const scope = saved.scope ?? "manual";
+  const goal =
+    !preference.scope || preference.scope === scope
+      ? preference.value
+      : "balanced";
+  const foods = values.foods ?? saved.pantry ?? [];
+  const recipes = values.recipes ?? [];
   const [search, setSearch] = useState("");
   const locked = saved.nutrition?.allergens.filter((a) => a !== "none") ?? [];
-  const [excluded, setExcluded] = useState<string[]>(locked);
+  const excluded = Array.from(new Set([...locked, ...(values.excluded ?? [])]));
   const [allergyReview, confirmAllergies] = useState(false);
-  const [selected, setSelected] = useState<string[]>([
-    "breakfast",
-    "lunch",
-    "dinner",
-  ]);
+  const selected = values.selected ?? ["breakfast", "lunch", "dinner"];
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const rows = page.results as Food[];
@@ -306,7 +328,9 @@ function Pantry({
   );
   const active = Object.keys(slots).filter((s) => selected.includes(s));
   const conflict = (list: string[]) => allergenConflict(list, excluded);
+  const missingRecipe = recipes.some((id) => !options.some((o) => o.id === id));
   const invalid =
+    missingRecipe ||
     rows.some((f) => foods.includes(f._id) && conflict(f.allergens)) ||
     options.some(
       (o) =>
@@ -315,6 +339,14 @@ function Pantry({
     );
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (
+      busy ||
+      invalid ||
+      unseen ||
+      !active.length ||
+      (!foods.length && !recipes.length)
+    )
+      return;
     const form = new FormData(e.currentTarget);
     setBusy(true);
     setMessage("");
@@ -334,15 +366,25 @@ function Pantry({
       show(id);
     } catch (err) {
       setMessage(
-        err instanceof ConvexError && err.data === "SELECTION"
+        !(err instanceof ConvexError)
           ? t(
-              "Check your exclusions and ingredient approvals. Your goal may require missing nutrient data.",
-              "የተከለከሉ ግብዓቶችንና የምግብ መረጃ ይፈትሹ።",
+              "Could not confirm the save. Check Saved plans before trying again.",
+              "መቀመጡን ማረጋገጥ አልተቻለም። የተቀመጡ ዕቅዶችን ይፈትሹ።",
             )
-          : t(
-              "Opal couldn’t verify a plan against Trinity’s documents and your foods. Try different foods or ask the team.",
-              "ኦፓል በትሪኒቲ ሰነዶችና በግብዓቶችዎ ዕቅድ ማረጋገጥ አልቻለም። ሌሎች ግብዓቶችን ይሞክሩ ወይም ቡድኑን ይጠይቁ።",
-            ),
+          : err.data === "PROFILE"
+            ? t(
+                "Review your health profile, dates and meal times.",
+                "የጤና መረጃዎን፣ ቀኑንና የምግብ ሰዓቱን ያረጋግጡ።",
+              )
+            : err.data === "SELECTION"
+              ? t(
+                  "Check your exclusions and ingredient approvals. Your goal may require missing nutrient data.",
+                  "የተከለከሉ ግብዓቶችንና የምግብ መረጃ ይፈትሹ።",
+                )
+              : t(
+                  "Opal couldn’t verify a plan against Trinity’s documents and your foods. Try later or ask the team.",
+                  "ኦፓል በትሪኒቲ ሰነዶችና በግብዓቶችዎ ዕቅድ ማረጋገጥ አልቻለም። ቆይተው ይሞክሩ ወይም ቡድኑን ይጠይቁ።",
+                ),
       );
     } finally {
       setBusy(false);
@@ -352,6 +394,7 @@ function Pantry({
     <form onSubmit={submit}>
       <fieldset
         disabled={busy}
+        aria-busy={busy}
         className="grid min-w-0 gap-8 lg:grid-cols-[1.35fr_1fr]"
       >
         <div className="stack">
@@ -367,7 +410,7 @@ function Pantry({
                 "Load more to review all saved ingredients or clear the selection.",
                 "ሁሉንም ግብዓቶች ይመልከቱ ወይም ምርጫውን ያጽዱ።",
               )}{" "}
-              <button type="button" onClick={() => setFoods([])}>
+              <button type="button" onClick={() => change({ foods: [] })}>
                 {t("Clear", "አጽዳ")}
               </button>
             </p>
@@ -391,7 +434,7 @@ function Pantry({
               <button
                 type="button"
                 className="more"
-                onClick={() => setFoods([])}
+                onClick={() => change({ foods: [] })}
               >
                 {t("Clear selection", "ምርጫውን አጽዳ")}
               </button>
@@ -418,21 +461,20 @@ function Pantry({
                   !foods.includes(f._id) &&
                   (foods.length >= 30 || conflict(f.allergens))
                 }
-                onClick={() => setFoods(toggle(foods, f._id))}
+                onClick={() => change({ foods: toggle(foods, f._id) })}
               >
                 {name(f)}
               </button>
             ))}
           </div>
           {!matched.length && (
-            <p role="status">
-              {page.status === "LoadingFirstPage"
-                ? t("Loading…", "በመጫን ላይ…")
-                : t(
-                    "No matching approved foods loaded.",
-                    "የተፈቀዱ ተዛማጅ ምግቦች የሉም።",
-                  )}
-            </p>
+            <CatalogStatus
+              status={page.status}
+              empty={!rows.length}
+              reset={() => {
+                setSearch("");
+              }}
+            />
           )}
           {page.status === "CanLoadMore" && (
             <button
@@ -458,7 +500,7 @@ function Pantry({
                     conflict(o.allergens) ||
                     o.items.includes("…"))
                 }
-                onChange={() => setRecipes(toggle(recipes, o.id))}
+                onChange={() => change({ recipes: toggle(recipes, o.id) })}
               />
               <span>
                 {o.label} · {slots[o.slot]}
@@ -490,7 +532,7 @@ function Pantry({
                 key={a}
                 disabled={locked.includes(a)}
                 aria-pressed={excluded.includes(a)}
-                onClick={() => setExcluded(toggle(excluded, a))}
+                onClick={() => change({ excluded: toggle(excluded, a) })}
               >
                 {a}
               </button>
@@ -523,7 +565,8 @@ function Pantry({
               required
               type="date"
               name="start"
-              defaultValue={new Date().toLocaleDateString("sv-SE")}
+              value={values.start ?? new Date().toLocaleDateString("sv-SE")}
+              onChange={(e) => change({ start: e.target.value })}
             />
           </label>
           <label className="field">
@@ -534,7 +577,8 @@ function Pantry({
               name="days"
               min={1}
               max={31}
-              defaultValue={1}
+              value={values.days ?? "1"}
+              onChange={(e) => change({ days: e.target.value })}
             />
           </label>
           <div className="row">
@@ -544,7 +588,7 @@ function Pantry({
                 className="chip"
                 key={key}
                 aria-pressed={selected.includes(key)}
-                onClick={() => setSelected(toggle(selected, key))}
+                onClick={() => change({ selected: toggle(selected, key) })}
               >
                 {label}
               </button>
@@ -552,7 +596,10 @@ function Pantry({
           </div>
           <label className="field">
             {t("Preference", "ምርጫ")}
-            <select value={goal} onChange={(e) => setGoal(e.target.value)}>
+            <select
+              value={goal}
+              onChange={(e) => setGoal(e.target.value, scope)}
+            >
               {Object.entries(goals).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
@@ -561,13 +608,55 @@ function Pantry({
             </select>
           </label>
           <label>
-            <input type="checkbox" required name="consent" />{" "}
+            <input
+              key={JSON.stringify([
+                foods,
+                recipes,
+                excluded,
+                selected,
+                goal,
+                values.start,
+                values.days,
+              ])}
+              type="checkbox"
+              required
+              name="consent"
+            />{" "}
             {t(
               "I agree to share my age, weight, health status, goal, diet, budget preference and selected food details with Google Gemini for this plan. Save the meals and source titles to my account.",
               "ዕድሜዬን፣ ክብደቴን፣ የጤና ሁኔታዬን፣ በጀቴንና የምግብ ምርጫዬን፣ ግቤንና የምግብ ምርጫዬን ለዚህ ዕቅድ ለGoogle Gemini ለማጋራት እስማማለሁ። ምግቦችና የምንጭ ስሞች በመለያዬ ይቀመጡ።",
             )}
           </label>
-          {invalid && (
+          {!foods.length && !recipes.length && (
+            <p>
+              {t(
+                "Choose at least one food or recipe.",
+                "ቢያንስ አንድ ምግብ ወይም አሰራር ይምረጡ።",
+              )}
+            </p>
+          )}
+          {!active.length && (
+            <p role="alert">{t("Choose a meal time.", "የምግብ ሰዓት ይምረጡ።")}</p>
+          )}
+          {missingRecipe && (
+            <button
+              type="button"
+              className="more"
+              onClick={() =>
+                change({
+                  recipes: recipes.filter((id) =>
+                    options.some((o) => o.id === id),
+                  ),
+                })
+              }
+            >
+              {t(
+                "Load more recipes above or remove unavailable selections",
+                "ተጨማሪ አሰራሮችን ይጫኑ ወይም የማይገኙትን ያስወግዱ",
+              )}
+            </button>
+          )}
+          {invalid && !missingRecipe && (
             <p role="alert">
               {t(
                 "Remove excluded items or enable the selected recipe’s meal time.",
@@ -577,6 +666,7 @@ function Pantry({
           )}
           <button
             className="action"
+            aria-live="polite"
             disabled={
               busy ||
               invalid ||
@@ -589,6 +679,7 @@ function Pantry({
               ? t("Checking Trinity resources…", "የትሪኒቲ ሰነዶችን በማረጋገጥ ላይ…")
               : t("Create my plan with Opal", "ከኦፓል ጋር ዕቅዴን አዘጋጅ")}
           </button>
+
           {message && (
             <div role="alert" className="notice">
               {message}
@@ -610,7 +701,9 @@ function Result({ id, back }: { id: string; back: () => void }) {
     | null
     | undefined;
   const { slots, t, name } = useNutritionLabels();
-  const { estimate } = useContext(NutritionContext);
+  const { estimate: previous } = useContext(NutritionContext);
+  const scope = useInputs().scope ?? "manual";
+  const estimate = previous?.scope === scope ? previous.value : null;
   const shopping = new Map<string, number>();
   for (const meal of plan?.meals ?? [])
     for (const { food, grams } of meal.ingredients)

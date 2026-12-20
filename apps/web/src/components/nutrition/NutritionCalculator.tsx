@@ -80,7 +80,7 @@ export function NutritionCalculator({
               return;
             }
             setResult(estimate);
-            setEstimate(estimate);
+            setEstimate({scope:saved.scope??"manual",value:estimate});
           }}
         >
           <label className="flex items-start gap-3 text-sm">

@@ -51,7 +51,7 @@ export function InfantFeeding() {
   const { t, language } = useMarketingLanguage();
   const { birthDate } = useInputs();
   const [initial] = useState(() => {
-    if (!birthDate) return "under6m" as const;
+    if (!birthDate) return undefined;
     try {
       const today = new Date(),
         cutoff = new Date(today);
@@ -62,18 +62,21 @@ export function InfantFeeding() {
       return null;
     }
   });
-  const [band, setBand] = useState<InfantPlan["ageBand"]>(initial ?? "under6m");
+  const [band, setBand] = useState<InfantPlan["ageBand"] | undefined>(
+    initial ?? undefined,
+  );
   const [date, setDate] = useState(birthDate ?? "");
   const [invalid, setInvalid] = useState(initial === null);
-  const plans = useQuery(anyApi.nutrition.listApprovedInfantPlans, {
-    ageBand: band,
-  }) as InfantPlan[] | undefined;
+  const plans = useQuery(
+    anyApi.nutrition.listApprovedInfantPlans,
+    band && !invalid ? { ageBand: band } : "skip",
+  ) as InfantPlan[] | undefined;
   const plan = plans?.find((p) => p.ageBand === band);
   const am = language === "am";
   function choose(value: string) {
     setDate(value);
     setInvalid(false);
-    if (!value) return;
+    if (!value) return setBand(undefined);
     try {
       const today = new Date();
       const cutoff = new Date(today);
@@ -163,6 +166,13 @@ export function InfantFeeding() {
               {t(
                 "Choose a date from birth to under five years.",
                 "ከልደት እስከ አምስት ዓመት በታች የሆነ ቀን ይምረጡ።",
+              )}
+            </p>
+          ) : !band ? (
+            <p>
+              {t(
+                "Choose an age group to see guidance.",
+                "መመሪያውን ለማየት የዕድሜ ክልል ይምረጡ።",
               )}
             </p>
           ) : !plans ? (

@@ -319,7 +319,7 @@ export default function TrinityHomeScreen() {
                     } else if (url.includes("learn")) {
                       router.push(isSignedIn ? "/(app)/(tabs)/learn" : "/public/learn" as Href);
                     } else {
-                      router.push(isSignedIn ? "/(app)/(tabs)/care" : "/public/home" as Href);
+                      router.push(isSignedIn ? "/(app)/(tabs)/care" : "/public/care" as Href);
                     }
                   }
                 }}

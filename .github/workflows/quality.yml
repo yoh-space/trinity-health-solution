@@ -57,6 +57,9 @@ jobs:
       - name: Web typecheck
         run: pnpm --filter web-app typecheck
 
+      - name: Web client regression tests
+        run: node --experimental-strip-types --test apps/web/tests/*.test.mjs
+
       - name: Backend typecheck
         run: pnpm --filter @packages/backend typecheck
 

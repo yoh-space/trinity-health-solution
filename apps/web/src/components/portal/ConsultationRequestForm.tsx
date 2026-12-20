@@ -1,4 +1,5 @@
 "use client";
+import { requestSummary } from "./requestSummary";
 import { ShareReview } from "../services/ServiceControls";
 import { useReview } from "../../../../../packages/backend/lib/useService";
 
@@ -7,36 +8,65 @@ import { FormEvent, useState } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
 import { useMutation } from "convex/react";
 import { anyApi } from "convex/server";
-import { ArrowLeft, CheckCircle2, AlertCircle, PlusCircle, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  AlertCircle,
+  PlusCircle,
+  ShieldCheck,
+} from "lucide-react";
 
-export function ConsultationRequestForm({ mealPlanning = false,person }: { person?:string;mealPlanning?: boolean }) {
+export function ConsultationRequestForm({
+  topic,
+  person,
+}: {
+  person?: string;
+  topic?: string;
+}) {
   const { user, isSignedIn } = useUser();
   const { openSignIn } = useClerk();
   const createCareRequest = useMutation(anyApi.careRequests.create);
 
-    const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const mealPlanning = topic === "meal-planning";
   const [type, setType] = useState<"counselling" | "clinical">(
     mealPlanning ? "clinical" : "counselling",
   );
   const review = useReview(type, person);
-  const [category, setCategory] = useState(mealPlanning ? "Personalized meal planning" : "General family nutrition");
-  const [contactMethod, setContactMethod] = useState<"phone" | "email">(user?.primaryPhoneNumber?"phone":"email");
+  const [category, setCategory] = useState(
+    mealPlanning
+      ? "Personalized meal planning"
+      : topic === "maternal"
+        ? "Pregnancy and breastfeeding nutrition"
+        : topic === "wash"
+          ? "Safe drinking water and home sanitation"
+          : "General family nutrition",
+  );
+  const [contactMethod, setContactMethod] = useState<"phone" | "email">(
+    user?.primaryPhoneNumber ? "phone" : "email",
+  );
   const [contactDetails, setContactDetails] = useState(
-    user?.primaryPhoneNumber?.phoneNumber || user?.primaryEmailAddress?.emailAddress || ""
+    user?.primaryPhoneNumber?.phoneNumber ||
+      user?.primaryEmailAddress?.emailAddress ||
+      "",
   );
   const [note, setNote] = useState("");
+  const { text: summary, tooLong } = requestSummary(category, note);
   const [consent, setConsent] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!isSignedIn) {
-      openSignIn({ fallbackRedirectUrl: window.location.href, signUpFallbackRedirectUrl: window.location.href });
+      openSignIn({
+        fallbackRedirectUrl: window.location.href,
+        signUpFallbackRedirectUrl: window.location.href,
+      });
       return;
     }
-    if (!consent) return;
+    if (!consent || submitting || tooLong) return;
     if (!contactDetails.trim()) {
       setError("Please provide a valid contact phone number or email address.");
       return;
@@ -46,18 +76,20 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
     setError(null);
 
     try {
-      const summary = `[${category}] ${note.trim()}`.trim();
       await createCareRequest({
         snapshot: review.snapshot,
         consent: true,
         requestType: type,
         contactMethod,
         contactDetails: contactDetails.trim(),
-        ...(summary ? { requestSummary: summary.slice(0, 500) } : {}),
+        ...(summary ? { requestSummary: summary } : {}),
       });
       setSubmitted(true);
     } catch (err: any) {
-      setError(err?.message || "Failed to submit request. Please check your information.");
+      setError(
+        err?.message ||
+          "Failed to submit request. Please check your information.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -74,7 +106,8 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
           A little support is on its way.
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-[#496551] max-w-md mx-auto">
-          Your question has been sent to the Trinity care team. Someone will review it and contact you.
+          Your request was sent to Trinity for review. An appointment is only
+          scheduled once the team confirms it.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link
@@ -234,13 +267,16 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            maxLength={500}
+            aria-invalid={tooLong}
             rows={3}
             placeholder="Briefly describe the support you need..."
             className="w-full rounded-xl border border-[#cbd8cb] bg-white p-3 text-xs text-[#163826] outline-none focus:border-[#1c573e] placeholder:text-[#889d8d]"
           />
           <p className="mt-1 text-right text-[10px] text-[#718776]">
-            {note.length}/500 characters
+            {summary.length}/500 including topic{" "}
+            {tooLong && (
+              <strong role="alert">Shorten your note before sending.</strong>
+            )}
           </p>
         </div>
 
@@ -268,7 +304,7 @@ export function ConsultationRequestForm({ mealPlanning = false,person }: { perso
 
         <button
           type="submit"
-          disabled={submitting || !consent}
+          disabled={submitting || !consent || tooLong}
           className="mt-6 w-full rounded-2xl bg-[#1c573e] py-3.5 text-xs font-bold text-white shadow-xs hover:bg-[#154631] transition disabled:opacity-60 flex items-center justify-center gap-2"
         >
           <PlusCircle size={15} />

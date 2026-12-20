@@ -1,4 +1,5 @@
 "use client";
+import { CatalogStatus } from "./CatalogStatus";
 import { useState } from "react";
 import { useMutation, usePaginatedQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -186,16 +187,15 @@ export function FoodLibrary({ recipes = false }: { recipes?: boolean }) {
           </table>
         </div>
       ) : (
-        <p className="notice" role="status">
-          {page.status === "LoadingFirstPage"
-            ? t("Loading…", "በመጫን ላይ…")
-            : foods.length
-              ? t("No matches in the loaded foods.", "ከተጫኑት ምግቦች ውስጥ አልተገኘም።")
-              : t(
-                  "No approved foods loaded. Calculations require an approved composition table.",
-                  "የተረጋገጠ የምግብ ይዘት ሰንጠረዥ ያስፈልጋል።",
-                )}
-        </p>
+        <CatalogStatus
+          status={page.status}
+          empty={!foods.length}
+          reset={() => {
+            setSearch("");
+            setGroup("");
+            setCompare(false);
+          }}
+        />
       )}
       {page.status === "CanLoadMore" && (
         <button className="more" onClick={() => page.loadMore(80)}>

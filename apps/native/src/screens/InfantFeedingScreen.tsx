@@ -1,4 +1,5 @@
 import { getInfantAgeBand } from "../../../../packages/nutrition/src/index";
+import { useState } from "react";
 import { Button } from "react-native";
 import { useQuery, useConvexAuth } from "convex/react";
 import { anyApi } from "convex/server";
@@ -57,8 +58,11 @@ export default function InfantFeedingScreen() {
       stage = undefined;
     }
   }
+  const [choice, choose] = useState<typeof stage>();
   const needsReview =
-    saved?.nutrition?.feeding === "review" || (!!saved?.birthDate && !stage);
+    (!!person && (!target || !saved?.birthDate)) ||
+    saved?.nutrition?.feeding === "review" ||
+    (!!saved?.birthDate && !stage);
   const loadingProfile =
     !!person &&
     isAuthenticated &&
@@ -81,7 +85,7 @@ export default function InfantFeedingScreen() {
             ? "የተፈቀዱ መመሪያዎችን በልጅዎ ዕድሜ ይመልከቱ።"
             : "Browse reviewed feeding guidance by age. This is education, not a diagnosis or personal treatment plan."}
         </Text>
-        {needsReview ? (
+        {needsReview && !loadingProfile ? (
           <Button
             title={
               am
@@ -100,10 +104,20 @@ export default function InfantFeedingScreen() {
             {am ? "በመጫን ላይ…" : "Loading reviewed guidance…"}
           </Text>
         ) : null}
+        {!person &&
+          ageBands.map((b) => (
+            <Button
+              key={b.id}
+              title={am ? b.am : b.en}
+              onPress={() => choose(b.id)}
+            />
+          ))}
         {ageBands
           .filter(
             (b) =>
-              !needsReview && !loadingProfile && (!stage || stage === b.id),
+              !needsReview &&
+              !loadingProfile &&
+              (person ? stage : choice) === b.id,
           )
           .map((band) => {
             const plan = plans?.find((item) => item.ageBand === band.id);

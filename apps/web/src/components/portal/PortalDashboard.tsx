@@ -1,8 +1,11 @@
 "use client";
+import {requestSummary} from "./requestSummary";
+import {useLessons} from "@/components/education/LessonSession";
 import { ShareReview } from "../services/ServiceControls";
 import { useReview } from "../../../../../packages/backend/lib/useService";
 
-import { useState, useMemo } from "react";
+import { fallbackEducation } from "@/lib/education";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useUser, useClerk } from "@clerk/nextjs";
@@ -80,7 +83,14 @@ export function PortalDashboard() {
     anyApi.careRequests.listMine,
     isSignedIn ? {} : "skip"
   ) as CareRequestItem[] | undefined;
-  const [now] = useState(() => Date.now());
+  const [saved, setSaved] = useLessons();
+  const [now,setNow] = useState(() => Date.now());
+  useEffect(()=>{
+    const refresh=()=>setNow(Date.now());
+    const timer=setInterval(refresh,30000);
+    window.addEventListener("focus",refresh);
+    return ()=>{clearInterval(timer);window.removeEventListener("focus",refresh)};
+  },[]);
   const clientAppointments = useQuery(
     anyApi.appointments.listMyClientAppointments,
     isSignedIn ? { now } : "skip"
@@ -101,6 +111,7 @@ export function PortalDashboard() {
     user?.primaryPhoneNumber?.phoneNumber || user?.primaryEmailAddress?.emailAddress || ""
   );
   const [formSummary, setFormSummary] = useState("");
+  const { text: fullSummary, tooLong } = requestSummary(formCategory, formSummary);
   const [formConsent, setFormConsent] = useState(false);
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
@@ -128,17 +139,17 @@ export function PortalDashboard() {
       setFormError("Please provide your phone number or email.");
       return;
     }
+    if (tooLong || !formConsent || formSubmitting) return;
     setFormSubmitting(true);
     setFormError(null);
     try {
-      const fullSummary = `[${formCategory}] ${formSummary.trim()}`.trim();
       await createCareRequest({
         snapshot: review.snapshot,
         consent: true,
         requestType: formType,
         contactMethod: formContactMethod,
         contactDetails: formContactDetails.trim(),
-        ...(fullSummary ? { requestSummary: fullSummary.slice(0, 500) } : {}),
+        ...(fullSummary ? { requestSummary: fullSummary } : {}),
       });
       review.approve(false);
       setFormSuccess("submitted");
@@ -251,7 +262,7 @@ export function PortalDashboard() {
                 clientAppointments === undefined
                   ? "Loading appointments"
                   : nextAppointment
-                    ? `${new Date(nextAppointment.scheduledAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} · ${nextAppointment.staffName}`
+                    ? `${new Date(nextAppointment.scheduledAt).toLocaleTimeString(undefined, { hour: "numeric", timeZoneName: "short", minute: "2-digit" })} · ${nextAppointment.staffName}`
                     : "No upcoming appointments"
               }
               icon={Calendar}
@@ -652,13 +663,13 @@ export function PortalDashboard() {
                   <textarea
                     value={formSummary}
                     onChange={(e) => setFormSummary(e.target.value)}
-                    maxLength={500}
+                    aria-invalid={tooLong}
                     rows={3}
                     placeholder="Briefly describe the support you need..."
                     className="w-full rounded-xl border border-[#cbd8cb] bg-white p-3 text-xs text-[#163826] outline-none focus:border-[#1c573e] placeholder:text-[#889d8d]"
                   />
                   <p className="mt-1 text-right text-[10px] text-[#718776]">
-                    {formSummary.length}/500 characters
+                    {fullSummary.length}/500 including topic {tooLong && <strong role="alert">Shorten your note before sending.</strong>}
                   </p>
                 </div>
 
@@ -685,7 +696,7 @@ export function PortalDashboard() {
                 {/* Submit Action */}
                 <button
                   type="submit"
-                  disabled={formSubmitting || !formConsent}
+                  disabled={formSubmitting || !formConsent || tooLong}
                   className="w-full rounded-2xl bg-[#1c573e] py-3.5 text-xs font-bold text-white shadow-xs hover:bg-[#154631] transition disabled:opacity-60 flex items-center justify-center gap-2"
                 >
                   <PlusCircle size={15} />
@@ -743,7 +754,7 @@ export function PortalDashboard() {
                                 day: "numeric",
                               })} at {date.toLocaleTimeString(undefined, {
                                 hour: "numeric",
-                                minute: "2-digit",
+                                timeZoneName: "short", minute: "2-digit",
                               })} · {appointment.staffName}
                             </p>
                           </div>
@@ -771,15 +782,21 @@ export function PortalDashboard() {
           <div className="rounded-3xl border border-[#dce8de] bg-white p-6 sm:p-8 shadow-xs">
             <div className="border-b border-[#e2eae1] pb-4 flex justify-between items-center">
               <div>
-                <h3 className="text-xl font-bold text-[#163826]">Saved Curriculum Notes</h3>
-                <p className="text-xs text-[#627768] mt-0.5">Quick access to bookmarked health & nutrition guides.</p>
+                <h3 className="text-xl font-bold text-[#163826]">Saved lessons</h3>
+                <p className="text-xs text-[#627768] mt-0.5">{t("Bookmarks last until refresh or sign-out.","ዕልባቶች ገጹን እስኪያድሱ ወይም እስኪወጡ ድረስ ይቆያሉ።")}</p>
               </div>
               <Link href="/learn" className="text-xs font-bold text-[#1c573e] hover:underline">
                 Explore More Notes
               </Link>
             </div>
 
-            <div className="mt-6 rounded-2xl border border-dashed border-[#ccd9cc] p-8 text-center">
+            {saved.length ? saved.map(id=>{
+              const lesson=(publishedEducation?.length?publishedEducation:fallbackEducation).find(item=>item._id===id);
+              return <div key={id} className="flex justify-between gap-4 py-4">
+                {publishedEducation===undefined?"Loading…":lesson?<Link className="underline" href={"/learn/"+id}>{language==="am"?lesson.titleAm||lesson.title:lesson.title}</Link>:"Lesson unavailable"}
+                <button onClick={()=>setSaved(ids=>ids.filter(i=>i!==id))}>{t("Remove","አስወግድ")}</button>
+              </div>
+            }):<div className="mt-6 text-center">
               <Bookmark size={28} className="mx-auto text-[#799080]" />
               <p className="mt-3 text-sm text-[#657a6b]">
                 No saved learning notes are available.
@@ -787,7 +804,7 @@ export function PortalDashboard() {
               <Link href="/learn" className="mt-3 inline-block text-xs font-bold text-[#1c573e] hover:underline">
                 Browse the learning library
               </Link>
-            </div>
+            </div>}
           </div>
         </div>
       )}

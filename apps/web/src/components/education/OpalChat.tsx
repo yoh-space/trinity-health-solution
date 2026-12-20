@@ -570,8 +570,12 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
 
       {/* Just-In-Time Data Sharing Consent Modal */}
       <OpalConsentModal
+        key={String(consentModalOpen)}
         isOpen={consentModalOpen}
-        onClose={() => setConsentModalOpen(false)}
+        onClose={() => {
+          setConsentModalOpen(false);
+          setPendingQuestion(null);
+        }}
         onConfirm={handleConsentConfirmed}
         language={language}
         hasSavedProfile={hasSavedProfile === true}

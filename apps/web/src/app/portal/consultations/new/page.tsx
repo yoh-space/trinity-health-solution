@@ -10,7 +10,7 @@ export default async function NewConsultationPage({
   return (
     <ConsultationRequestForm
       person={(await searchParams).person}
-      mealPlanning={(await searchParams).topic === "meal-planning"}
+      topic={(await searchParams).topic}
     />
   );
 }

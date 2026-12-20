@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useLayoutEffect, useState } from "react";
 import { ShieldCheck, X, ArrowRight, Lock } from "lucide-react";
 
 interface OpalConsentModalProps {
@@ -21,16 +21,25 @@ export function OpalConsentModal({
   const am = language === "am";
 
   const [shareProfile, setShareProfile] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    if (!isOpen || !el) return;
+    el.showModal();
+    return () => el.close();
+  }, [isOpen]);
   if (!isOpen) return null;
   const handleAccept = () =>
     onConfirm({ includeProfileContext: hasSavedProfile && shareProfile });
 
   return (
-    <div
+    <dialog
+      ref={dialog}
+      onCancel={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="consent-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="m-auto max-h-[95dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-marketing-ivory p-0"
     >
       <div className="relative w-full max-w-lg overflow-hidden rounded-3xl border border-[#d6dfd2] bg-white p-6 sm:p-8 shadow-2xl text-[#183b2d]">
         {/* Close Button */}
@@ -127,6 +136,6 @@ export function OpalConsentModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

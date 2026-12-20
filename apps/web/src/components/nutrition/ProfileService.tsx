@@ -8,6 +8,7 @@ import { useMarketingLanguage } from "../marketing/MarketingLanguageContext";
 import { useFamily } from "../../../../../packages/backend/lib/useCareDashboard";
 
 type Inputs = {
+  scope?: string;
   age?: number;
   heightCm?: number;
   weightKg?: number;
@@ -123,6 +124,12 @@ export function ProfileService({
         )}
       </Link>
     );
+  values.scope = JSON.stringify([
+    found?.id ?? person ?? "self",
+    data?.revision,
+    age,
+    !!useSaved,
+  ]);
   if (plan && menu === plan.id) values.menu = plan.id;
   return (
     <>
@@ -147,7 +154,7 @@ export function ProfileService({
       </div>
       <Selected.Provider
         key={JSON.stringify([
-          found?.id,
+          values.scope,
           values.menu,
           !!useSaved,
           date,

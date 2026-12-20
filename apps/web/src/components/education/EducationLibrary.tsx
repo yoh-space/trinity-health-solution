@@ -1,4 +1,5 @@
 "use client";
+import {useLessons} from "@/components/education/LessonSession";
 import {useClerk, useAuth} from "@clerk/nextjs";
 
 import { useQuery } from "convex/react";
@@ -61,7 +62,7 @@ export function EducationLibrary() {
   const { language, setLanguage } = useMarketingLanguage();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All topics");
-  const [saved, setSaved] = useState<string[]>([]);
+  const [saved, setSaved] = useLessons();
 
   const items = remote?.length ? remote : fallbackEducation;
   const categories = [
@@ -96,6 +97,7 @@ export function EducationLibrary() {
 
   return (
     <div className="py-8 sm:py-12">
+      <p className="text-sm" role="status">{language==="am"?"ዕልባቶች እስኪወጡ ወይም ገጹን እስኪያድሱ ድረስ ይቆያሉ።":"Bookmarks last in this tab until refresh or sign-out."}</p>
       {/* Editorial Header Section */}
       <section className="border-b border-[#e2eae1] pb-10">
         <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-12">

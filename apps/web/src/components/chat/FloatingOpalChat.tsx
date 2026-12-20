@@ -29,6 +29,8 @@ interface ChatMessage {
   text: string;
   sources?: OpalSource[];
   structured?: OpalStructuredAnswer;
+  documents?:string[];
+  redFlag?:"none"|"clinical"|"urgent";
   timestamp: string;
 }
 
@@ -67,6 +69,7 @@ export function FloatingOpalChat() {
   const {userId}=useAuth();
   const {openSignIn}=useClerk();
   const pathname = usePathname();
+  const launcher=useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -88,16 +91,17 @@ export function FloatingOpalChat() {
 
   useEffect(() => {
     if (isOpen) {
-      scrollToBottom();
       inputRef.current?.focus();
     }
-  }, [isOpen, messages]);
+  }, [isOpen]);
+
+  useEffect(()=>{ if(isOpen) scrollToBottom(); },[isOpen,messages]);
 
   // Handle escape key to close modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
-        setIsOpen(false);
+        setIsOpen(false);launcher.current?.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -138,6 +142,7 @@ export function FloatingOpalChat() {
           text: response.answer,
           sources: response.sources,
           structured: response.structured,
+          documents: response.documents, redFlag:response.redFlag,
           timestamp: new Date().toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",
@@ -145,6 +150,8 @@ export function FloatingOpalChat() {
         },
       ]);
     } catch (requestError) {
+      setInput(query);
+      setMessages(prev=>prev.filter(m=>m.id!==userMsg.id));
       setError(getOpalErrorMessage(requestError, language));
     } finally {
       setIsSending(false);
@@ -152,6 +159,8 @@ export function FloatingOpalChat() {
   };
 
   const handleClear = () => {
+    if(isSending)return;
+    setInput("");setConsented(false);
     setMessages([]);
     setError("");
   };
@@ -163,6 +172,7 @@ export function FloatingOpalChat() {
         <button
           type="button"
           onClick={() => userId ? setIsOpen((prev) => !prev) : openSignIn({forceRedirectUrl:"/ask-opal"})}
+          ref={launcher} aria-expanded={isOpen}
           aria-label={isOpen ? "Close Opal Chat" : "Ask Opal Health Assistant"}
           className={`group flex items-center gap-2.5 rounded-full border border-[#164933]/50 bg-[#1c573e] px-4 py-3 text-white shadow-2xl transition-all duration-300 hover:bg-[#14442f] hover:shadow-[0_12px_28px_rgba(20,68,47,0.35)] active:scale-95 ${
             isOpen ? "ring-2 ring-[#f4e6c3] ring-offset-2 ring-offset-white" : ""
@@ -198,7 +208,7 @@ export function FloatingOpalChat() {
       {isOpen && (
         <div
           role="dialog"
-          aria-modal="true"
+          aria-modal="false"
           aria-label="Ask Opal Health Guidance Chat"
           className="fixed bottom-22 right-4 sm:right-6 z-50 flex h-[580px] max-h-[calc(100vh-7rem)] w-[calc(100vw-2rem)] sm:w-[410px] flex-col overflow-hidden rounded-3xl border border-[#d6dfd2] bg-white shadow-2xl shadow-[#163a2a]/20 animate-in fade-in slide-in-from-bottom-5 duration-200"
         >
@@ -244,7 +254,7 @@ export function FloatingOpalChat() {
               {/* Close Button */}
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={() => {setIsOpen(false);launcher.current?.focus()}}
                 className="rounded-lg p-1.5 text-[#c7ded0] transition hover:bg-white/10 hover:text-white"
                 title={t("Close chat", "ዝጋ")}
               >
@@ -330,8 +340,12 @@ export function FloatingOpalChat() {
                         <OpalMessageRenderer
                           text={msg.text}
                           structured={msg.structured}
+                          redFlag={msg.redFlag}
+                          sources={msg.sources}
                           language={language}
                         />
+                        {msg.documents?.length ? <details><summary>{t("Documents retrieved","የተገኙ ሰነዶች")}</summary><ul>{msg.documents.map(d=><li key={d}>{d}</li>)}</ul></details> : null}
+                        {msg.redFlag==="clinical" && <Link className="underline" href="/portal/consultations/new">{t("Request a consultation","ምክክር ይጠይቁ")}</Link>}
                         <span className="block mt-2 text-[9px] text-[#71937e]">
                           {msg.timestamp}
                         </span>
