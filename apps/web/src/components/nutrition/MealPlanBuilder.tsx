@@ -1,4 +1,5 @@
 "use client";
+import { useInputs } from "./ProfileService";
 import Link from "next/link";
 import { useContext, useState } from "react";
 import {
@@ -87,13 +88,14 @@ export function MealPlanBuilder() {
 }
 
 function Planner() {
+  const saved = useInputs();
   const { t } = useNutritionLabels();
   const [profile, setProfile] = useState<Profile>();
-  const [id, setId] = useState("");
+  const [id, setId] = useState(saved.menu ?? "");
   const [health, setHealth] = useState("");
   const [history, setHistory] = useState(false);
-  const [age, setAge] = useState("");
-  const [weight, setWeight] = useState("");
+  const [age, setAge] = useState(String(saved.age ?? ""));
+  const [weight, setWeight] = useState(String(saved.weightKg ?? ""));
   const refer =
     health === "care" ||
     (age !== "" && (+age < 18 || +age > 100)) ||

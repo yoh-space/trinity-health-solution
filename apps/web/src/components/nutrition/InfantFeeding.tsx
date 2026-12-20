@@ -1,4 +1,5 @@
 "use client";
+import { useInputs } from "./ProfileService";
 
 import { useQuery } from "convex/react";
 import { anyApi } from "convex/server";
@@ -48,9 +49,22 @@ import { Booking, Intro } from "../marketing/Guide";
 
 export function InfantFeeding() {
   const { t, language } = useMarketingLanguage();
-  const [band, setBand] = useState<InfantPlan["ageBand"]>("under6m");
-  const [date, setDate] = useState("");
-  const [invalid, setInvalid] = useState(false);
+  const { birthDate } = useInputs();
+  const [initial] = useState(() => {
+    if (!birthDate) return "under6m" as const;
+    try {
+      const today = new Date(),
+        cutoff = new Date(today);
+      cutoff.setUTCFullYear(today.getUTCFullYear() - 6);
+      if (birthDate <= cutoff.toISOString().slice(0, 10)) return null;
+      return getInfantAgeBand(birthDate, today);
+    } catch {
+      return null;
+    }
+  });
+  const [band, setBand] = useState<InfantPlan["ageBand"]>(initial ?? "under6m");
+  const [date, setDate] = useState(birthDate ?? "");
+  const [invalid, setInvalid] = useState(initial === null);
   const plans = useQuery(anyApi.nutrition.listApprovedInfantPlans, {
     ageBand: band,
   }) as InfantPlan[] | undefined;

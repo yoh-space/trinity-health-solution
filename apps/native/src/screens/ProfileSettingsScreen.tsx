@@ -372,6 +372,7 @@ export default function ProfileSettingsScreen() {
               <View style={styles.cardBody}>
                 <Text style={styles.cardTitle}>{text.profileCardTitle}</Text>
                 <Text style={styles.cardSummary}>{text.healthProfileHint}</Text>
+                <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={()=>router.push("/(app)/health-profile" as Href)}><Text style={styles.secondaryButtonText}>{am?"የጤና መገለጫዬ":"My health profile"}</Text></Pressable>
               </View>
             </View>
             <View style={styles.profileStatus}>
@@ -657,6 +658,7 @@ function ActionRow({
     </Pressable>
   );
 }
+
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: "#F7FBF7", position: "relative" },
@@ -1143,3 +1145,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
 });
+export { styles as profileStyles };

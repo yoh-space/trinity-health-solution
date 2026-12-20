@@ -5,6 +5,9 @@ export default defineSchema({
   healthProfiles: defineTable({
     owner: v.string(),
     kind: v.union(v.literal("self"), v.literal("dependent")),
+    language: v.optional(v.union(v.literal("am"), v.literal("en"))),
+    revision: v.optional(v.number()),
+    preferencesEdited: v.optional(v.boolean()),
     createdAt: v.number(),
     updatedAt: v.number(),
     displayName: v.optional(v.string()),
@@ -39,7 +42,7 @@ export default defineSchema({
     recordedAt: v.number(),
     heightCm: v.number(),
     weightKg: v.number(),
-    source: v.literal("onboarding"),
+    source: v.union(v.literal("onboarding"), v.literal("client")),
   }).index("by_profileId_and_recordedAt", ["profileId", "recordedAt"]),
   consentRecords: defineTable({
     profileId: v.id("healthProfiles"),

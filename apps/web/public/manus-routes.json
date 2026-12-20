@@ -6,6 +6,7 @@
     { "path": "/learn/:slug", "title": "Learning note" },
     { "path": "/ask-opal", "title": "Ask Opal" },
     { "path": "/portal", "title": "Client portal" },
+    { "path": "/portal/profile", "title": "My health profile" },
     { "path": "/portal/consultations/new", "title": "Request support" },
     { "path": "/portal/appointments", "title": "Client appointments" },
     { "path": "/portal/saved", "title": "Saved learning" },

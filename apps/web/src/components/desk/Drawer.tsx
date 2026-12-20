@@ -7,12 +7,14 @@ export function Drawer({
   children,
   title,
   close,
+  closeLabel="Close drawer",
   nav = false,
   wide = false,
 }: {
   children: ReactNode;
   title: string;
   close: () => void;
+  closeLabel?:string;
   nav?: boolean;
   wide?: boolean;
 }) {
@@ -41,7 +43,7 @@ export function Drawer({
           <button
             type="button"
             className="desk-icon"
-            aria-label="Close drawer"
+            aria-label={closeLabel}
             onClick={close}
           >
             <X size={19} />

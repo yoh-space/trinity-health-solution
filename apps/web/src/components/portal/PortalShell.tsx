@@ -17,6 +17,7 @@ function PortalHeader({ onOpenMobile }: { onOpenMobile: () => void }) {
   const tab = searchParams.get("tab") || "overview";
 
   const getTitle = () => {
+    if(pathname==="/portal/profile")return "Health profile";
     if (pathname.includes("/appointments") || tab === "appointments")
       return "Appointments & Visits";
     if (pathname.includes("/consultations/new") || tab === "new-request")
@@ -54,7 +55,7 @@ function PortalHeader({ onOpenMobile }: { onOpenMobile: () => void }) {
         </Link>
 
         {/* Breadcrumb Navigation */}
-        <div className="flex items-center gap-2 text-xs">
+        <div className="hidden items-center gap-2 text-xs md:flex">
           <Link
             href="/portal"
             className="font-bold text-[#1c573e] hover:underline"

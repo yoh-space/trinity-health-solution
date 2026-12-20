@@ -62,7 +62,7 @@ export const generateMealIdea = action({
   },
   returns: mealIdeaValidator,
   handler: async (ctx, args) => {
-    const identity = await requireClient(ctx);
+    await requireClient(ctx);
     const ingredients = args.ingredients
       .map((ingredient) => ingredient.trim())
       .filter(Boolean);
@@ -84,7 +84,7 @@ export const generateMealIdea = action({
     if (args.includeProfilePreferences) {
       const profile = await ctx.runQuery(
         internal.onboarding.getMealIdeaPreferences,
-        { userId: identity.subject },
+        {},
       );
       if (!profile.hasProfile) throw new Error("PANTRY_PROFILE_NOT_FOUND");
       preferences = profile.preferences.map(

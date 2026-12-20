@@ -65,7 +65,7 @@ export const ask = action({
     sources: v.array(sourceValidator),
   }),
   handler: async (ctx, args) => {
-    const identity = await requireClient(ctx);
+    await requireClient(ctx);
     const { consented, language, question } = args;
     if (!consented) throw new Error("OPAL_CONSENT_REQUIRED");
 
@@ -107,7 +107,12 @@ export const ask = action({
     let profileContext:
       | {
           audience?: "myself" | "child" | "family" | "caregiver";
-          ageBand?: "under5" | "age5to17" | "age18to39" | "age40to59" | "age60plus";
+          ageBand?:
+            | "under5"
+            | "age5to17"
+            | "age18to39"
+            | "age40to59"
+            | "age60plus";
           goals: Array<"healthyEating" | "familyMeals">;
         }
       | undefined;
@@ -116,9 +121,9 @@ export const ask = action({
         throw new Error("OPAL_PROFILE_CONSENT_REQUIRED");
       }
 
-      profileContext = (await ctx.runQuery(internal.onboarding.getOpalProfileContext, {
-        userId: identity.subject,
-      })) ?? undefined;
+      profileContext =
+        (await ctx.runQuery(internal.onboarding.getOpalProfileContext, {})) ??
+        undefined;
       if (!profileContext) {
         throw new Error("OPAL_PROFILE_CONTEXT_REQUIRED");
       }
@@ -127,7 +132,10 @@ export const ask = action({
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) throw new Error("OPAL_NOT_CONFIGURED");
 
-    const lessons = await ctx.runQuery(internal.education.listPublishedForOpal, {});
+    const lessons = await ctx.runQuery(
+      internal.education.listPublishedForOpal,
+      {},
+    );
     const relevantSources = selectRelevantOpalSources(
       lessons,
       cleanQuestion,
@@ -141,7 +149,9 @@ export const ask = action({
       profileContext,
     );
 
-    const allowedSources = new Map(relevantSources.map((source) => [source.id, source]));
+    const allowedSources = new Map(
+      relevantSources.map((source) => [source.id, source]),
+    );
     const sources = result.sourceIds
       .map((id) => allowedSources.get(id))
       .filter((source): source is NonNullable<typeof source> => Boolean(source))

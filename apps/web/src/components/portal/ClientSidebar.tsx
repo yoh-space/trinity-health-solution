@@ -33,7 +33,7 @@ export function ClientSidebar({
 }: ClientSidebarProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const currentTab = searchParams.get("tab") || activeTab || "overview";
+  const currentTab = pathname==="/portal/profile"?"health":searchParams.get("tab") || activeTab || "overview";
   const isAdmin = useStaffAccess().role === "admin";
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
@@ -57,6 +57,7 @@ export function ClientSidebar({
     {
       group: "Account",
       items: [
+        { id: "health", label: "My health profile", icon: ShieldCheck, href: "/portal/profile", isTab: false },
         { id: "profile", label: "My details", icon: User, href: "/portal?tab=profile", isTab: true },
       ],
     },
@@ -106,7 +107,7 @@ export function ClientSidebar({
               <div className="mt-2 space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
-                  const active = item.isTab && currentTab === item.id;
+                  const active = currentTab === item.id;
                   return (
                     <Link
                       key={item.id}

@@ -1,3 +1,4 @@
+import { profiles, decisions, permitted, validateBirth } from "./dashboard";
 import { internalQuery, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import { clientIdentity, requireClient } from "./auth";
@@ -11,7 +12,8 @@ const serviceRequirementCatalog = [
     title: "Ask Opal",
     fields: ["selectedPerson", "language", "opalConsent"],
     optionalFields: ["goals"],
-    declineBehavior: "You can still browse learning content and request professional care.",
+    declineBehavior:
+      "You can still browse learning content and request professional care.",
   },
   {
     service: "adultNutrition",
@@ -19,7 +21,8 @@ const serviceRequirementCatalog = [
     title: "Nutrition calculator",
     fields: ["selectedPerson", "heightCm", "weightKg", "ageYears", "activity"],
     optionalFields: ["formulaSex", "goals"],
-    declineBehavior: "Without enough information, Trinity will not show a personalized estimate.",
+    declineBehavior:
+      "Without enough information, Trinity will not show a personalized estimate.",
   },
   {
     service: "mealPlanning",
@@ -27,7 +30,8 @@ const serviceRequirementCatalog = [
     title: "Meal planning",
     fields: ["selectedPerson", "goals", "allergies", "availableIngredients"],
     optionalFields: ["budget", "recipes", "mealSlots"],
-    declineBehavior: "You can use general recipes or request a plan from Trinity.",
+    declineBehavior:
+      "You can use general recipes or request a plan from Trinity.",
   },
   {
     service: "infantFeeding",
@@ -35,7 +39,8 @@ const serviceRequirementCatalog = [
     title: "Infant feeding",
     fields: ["selectedPerson", "birthDate", "feedingMethod"],
     optionalFields: ["feedingDifficulties", "allergies"],
-    declineBehavior: "Unsafe or complex cases are directed to a qualified professional.",
+    declineBehavior:
+      "Unsafe or complex cases are directed to a qualified professional.",
   },
   {
     service: "counselling",
@@ -43,7 +48,8 @@ const serviceRequirementCatalog = [
     title: "Counselling",
     fields: ["selectedPerson", "supportNeeded", "contactPreference"],
     optionalFields: ["wellbeingContext"],
-    declineBehavior: "You can request direct support without sharing unrelated health details.",
+    declineBehavior:
+      "You can request direct support without sharing unrelated health details.",
   },
 ] as const;
 
@@ -127,6 +133,7 @@ async function syncSelf(
     ageBand ===
       (ageYears < 40 ? "age18to39" : ageYears < 60 ? "age40to59" : "age60plus");
   await ctx.db.patch("healthProfiles", profileId, {
+    revision: (existing?.revision ?? 0) + 1,
     legacySource: legacy._id,
     sourceUpdatedAt: updatedAt,
     updatedAt: now,
@@ -135,8 +142,11 @@ async function syncSelf(
     ageBand,
     formulaSex: adult ? formulaSex : undefined,
     activity: legacy.activity,
-    goals: legacy.goals,
-    eatingPatterns: legacy.eatingPatterns,
+    // Once edited in the dashboard, older clients cannot restore stale preferences.
+    goals: existing?.preferencesEdited ? existing.goals : legacy.goals,
+    eatingPatterns: existing?.preferencesEdited
+      ? existing.eatingPatterns
+      : legacy.eatingPatterns,
   });
   if (
     adult &&
@@ -154,7 +164,10 @@ async function syncSelf(
       )
       .order("desc")
       .first();
-    if (last?.heightCm !== heightCm || last.weightKg !== weightKg) {
+    if (
+      last?.source !== "client" &&
+      (last?.heightCm !== heightCm || last.weightKg !== weightKg)
+    ) {
       await ctx.db.insert("healthMeasurements", {
         profileId,
         recordedAt: updatedAt,
@@ -211,10 +224,6 @@ const dependentRelationshipValidator = v.union(
   v.literal("caregiver"),
 );
 
-function validBirthDate(value: string) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
-}
-
 export const myCareProfiles = query({
   args: {},
   returns: v.array(
@@ -228,24 +237,7 @@ export const myCareProfiles = query({
       updatedAt: v.number(),
     }),
   ),
-  handler: async (ctx) => {
-    const user = await requireClient(ctx);
-    const profiles = await ctx.db
-      .query("healthProfiles")
-      .withIndex("by_owner_and_kind", (q) => q.eq("owner", user.tokenIdentifier))
-      .collect();
-    return profiles.map((profile) => ({
-      id: profile._id,
-      kind: profile.kind,
-      ...(profile.displayName ? { displayName: profile.displayName } : {}),
-      ...(profile.relationship ? { relationship: profile.relationship } : {}),
-      ...(profile.birthDate ? { birthDate: profile.birthDate } : {}),
-      ...(profile.authorizationStatus
-        ? { authorizationStatus: profile.authorizationStatus }
-        : {}),
-      updatedAt: profile.updatedAt,
-    }));
-  },
+  handler: profiles,
 });
 
 export const createDependent = mutation({
@@ -265,10 +257,14 @@ export const createDependent = mutation({
     if (args.relationship === "child" && !args.birthDate) {
       throw new Error("A child's birth date is required.");
     }
-    if (args.birthDate && !validBirthDate(args.birthDate)) {
-      throw new Error("Use a valid birth date in YYYY-MM-DD format.");
-    }
-
+    if (args.birthDate) validateBirth(args.birthDate, args.relationship);
+    const dependents = await ctx.db
+      .query("healthProfiles")
+      .withIndex("by_owner_and_kind", (q) =>
+        q.eq("owner", user.tokenIdentifier).eq("kind", "dependent"),
+      )
+      .take(100);
+    if (dependents.length >= 100) throw Error("Family limit reached");
     const now = Date.now();
     return ctx.db.insert("healthProfiles", {
       owner: user.tokenIdentifier,
@@ -347,10 +343,40 @@ export const getProfile = query({
     const identity = await clientIdentity(ctx);
     if (!identity?.subject) return null;
 
-    return await ctx.db
-      .query("onboardingProfiles")
-      .withIndex("by_userId", (q) => q.eq("userId", identity.subject))
-      .unique();
+    const current = await selfProfile(ctx, identity.tokenIdentifier);
+    if (
+      current &&
+      (await decisions(ctx, current._id, "storage").first())?.granted === false
+    )
+      return null;
+    const legacy = await legacyProfile(ctx, identity.subject);
+    if (!current || legacy?.audience !== "myself") return legacy;
+    const latest = await ctx.db
+      .query("healthMeasurements")
+      .withIndex("by_profileId_and_recordedAt", (q) =>
+        q.eq("profileId", current._id),
+      )
+      .order("desc")
+      .first();
+    const corrected =
+      latest?.source === "client" &&
+      !legacy.support.includes("pregnancy") &&
+      ["age18to39", "age40to59", "age60plus"].includes(legacy.age);
+    return {
+      ...legacy,
+      goals: current.goals ?? legacy.goals,
+      eatingPatterns: current.eatingPatterns ?? legacy.eatingPatterns,
+      ...(corrected
+        ? {
+            heightCm: latest.heightCm,
+            weightKg: latest.weightKg,
+            bmi:
+              Math.round(
+                (latest.weightKg / (latest.heightCm / 100) ** 2) * 10,
+              ) / 10,
+          }
+        : {}),
+    };
   },
 });
 
@@ -361,30 +387,30 @@ export const hasProfile = query({
     const identity = await clientIdentity(ctx);
     if (!identity?.subject) return false;
 
-    const profile = await ctx.db
-      .query("onboardingProfiles")
-      .withIndex("by_userId", (q) => q.eq("userId", identity.subject))
-      .unique();
-    return profile !== null;
+    return Boolean(await aiProfile(ctx));
   },
 });
 
+async function aiProfile(ctx: QueryCtx) {
+  const user = await requireClient(ctx);
+  const p = await selfProfile(ctx, user.tokenIdentifier);
+  if (!p || !(await permitted(ctx, p._id, "opal"))) return null;
+  return p;
+}
+
 export const getMealIdeaPreferences = internalQuery({
-  args: { userId: v.string() },
+  args: {},
   returns: v.object({
     hasProfile: v.boolean(),
     preferences: v.array(mealIdeaPreferenceValidator),
   }),
-  handler: async (ctx, { userId }) => {
-    const profile = await ctx.db
-      .query("onboardingProfiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .unique();
+  handler: async (ctx) => {
+    const profile = await aiProfile(ctx);
     if (!profile) return { hasProfile: false, preferences: [] };
 
     const allowedPreferences = new Set([
-      ...profile.eatingPatterns,
-      ...profile.goals,
+      ...(profile.eatingPatterns ?? []),
+      ...(profile.goals ?? []),
     ]);
     const preferences = mealIdeaPreferenceIds.filter((preference) =>
       allowedPreferences.has(preference),
@@ -395,7 +421,7 @@ export const getMealIdeaPreferences = internalQuery({
 });
 
 export const getOpalProfileContext = internalQuery({
-  args: { userId: v.string() },
+  args: {},
   returns: v.union(
     v.null(),
     v.object({
@@ -404,15 +430,12 @@ export const getOpalProfileContext = internalQuery({
       goals: v.array(opalGoalValidator),
     }),
   ),
-  handler: async (ctx, { userId }) => {
-    const profile = await ctx.db
-      .query("onboardingProfiles")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .unique();
+  handler: async (ctx) => {
+    const profile = await aiProfile(ctx);
     if (!profile) return null;
 
-    const audience = getOpalAudience(profile.audience);
-    const ageBand = getOpalAgeBand(profile.age);
+    const audience = getOpalAudience("myself");
+    const ageBand = getOpalAgeBand(profile.ageBand ?? "");
     const selectedGoals = new Set(profile.goals);
     const goals = (["healthyEating", "familyMeals"] as const).filter((goal) =>
       selectedGoals.has(goal),
@@ -448,6 +471,12 @@ export const saveProfile = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireClient(ctx);
+    const current = await selfProfile(ctx, user.tokenIdentifier);
+    if (
+      current &&
+      (await decisions(ctx, current._id, "storage").first())?.granted === false
+    )
+      throw Error("Storage permission withdrawn");
     const userId = user.subject;
     const updatedAt = Date.now();
     const isAdult = ["age18to39", "age40to59", "age60plus"].includes(args.age);

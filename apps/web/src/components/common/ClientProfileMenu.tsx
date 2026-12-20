@@ -201,7 +201,7 @@ export function ClientProfileMenu() {
 
             {/* 3. My Profile */}
             <Link
-              href="/portal?tab=profile"
+              href="/portal/profile"
               onClick={() => setMenuOpen(false)}
               className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-marketing-forest transition hover:bg-marketing-sage hover:text-marketing-forest"
             >

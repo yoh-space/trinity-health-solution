@@ -179,16 +179,19 @@ test("a fresh account starts empty and can save a clinical request", async () =>
 test("phase 2 exposes versioned requirements and keeps dependents private", async () => {
   const t = convexTest(schema, modules);
   const me = t.withIdentity(user);
-  const other = t.withIdentity({ ...user, subject: "two", email: "two@example.org" });
+  const other = t.withIdentity({
+    ...user,
+    subject: "two",
+    email: "two@example.org",
+  });
 
-  const requirements = await me.query(anyApi.onboarding.serviceRequirements, {});
-  expect(requirements.map((item: { service: string }) => item.service)).toEqual([
-    "opal",
-    "adultNutrition",
-    "mealPlanning",
-    "infantFeeding",
-    "counselling",
-  ]);
+  const requirements = await me.query(
+    anyApi.onboarding.serviceRequirements,
+    {},
+  );
+  expect(requirements.map((item: { service: string }) => item.service)).toEqual(
+    ["opal", "adultNutrition", "mealPlanning", "infantFeeding", "counselling"],
+  );
   expect(requirements[3]).toMatchObject({
     version: "phase-2-v1",
     fields: expect.arrayContaining(["selectedPerson", "birthDate"]),
@@ -221,4 +224,180 @@ test("phase 2 exposes versioned requirements and keeps dependents private", asyn
       authorizationConfirmed: true,
     }),
   ).rejects.toThrow(/birth date/);
+});
+
+test("dashboard authorization, append-only corrections and withdrawal", async () => {
+  const t = convexTest(schema, modules);
+  const me = t.withIdentity(user);
+  const other = t.withIdentity({ ...user, subject: "another" });
+  const d = anyApi.dashboard;
+  const profileId = await me.mutation(api.onboarding.ensureHealthProfile, {});
+  const target = { profileId };
+  for (const fn of [
+    d.getOverview,
+    d.listMeasurements,
+    d.listConsents,
+    d.serviceInputs,
+  ]) {
+    await expect(other.query(fn, target)).rejects.toThrow(/unavailable/);
+  }
+  const edit = {
+    ...target,
+    displayName: "A",
+    birthDate: "1993-01-01",
+    goals: ["healthyEating"],
+    eatingPatterns: [],
+    language: "am",
+  };
+  await expect(
+    me.mutation(d.updateProfileBasics, { ...edit, revision: 0 }),
+  ).rejects.toThrow(/Storage/);
+  await me.mutation(d.setConsent, {
+    ...target,
+    purpose: "storage",
+    granted: true,
+    revision: 0,
+  });
+  await me.mutation(d.updateProfileBasics, { ...edit, revision: 1 });
+  const m = { ...target, heightCm: 170, weightKg: 65, revision: 2 };
+  await expect(other.mutation(d.recordMeasurement, m)).rejects.toThrow(
+    /unavailable/,
+  );
+  await expect(
+    me.mutation(d.recordMeasurement, { ...m, weightKg: 0 }),
+  ).rejects.toThrow(/Adult/);
+  await me.mutation(d.recordMeasurement, m);
+  await expect(me.mutation(d.recordMeasurement, m)).rejects.toThrow(/changed/);
+  await me.mutation(d.recordMeasurement, { ...m, weightKg: 66, revision: 3 });
+  expect(await me.query(d.listMeasurements, target)).toMatchObject([
+    { weightKg: 66 },
+    { weightKg: 65 },
+  ]);
+  expect(await me.query(d.serviceInputs, target)).toMatchObject({
+    weightKg: 66,
+  });
+  let revision = 4;
+  for (const purpose of ["opal", "consultation"]) {
+    for (const granted of [true, false]) {
+      await me.mutation(d.setConsent, {
+        ...target,
+        purpose,
+        granted,
+        revision: revision++,
+      });
+      expect(await me.query(d.sharingAllowed, { ...target, purpose })).toBe(
+        granted,
+      );
+      if (purpose === "opal")
+        expect(await me.query(api.onboarding.hasProfile, {})).toBe(granted);
+    }
+  }
+  await me.mutation(d.setConsent, {
+    ...target,
+    purpose: "storage",
+    granted: false,
+    revision,
+  });
+  expect(await me.query(d.serviceInputs, target)).toBeNull();
+  await expect(
+    me.mutation(api.onboarding.saveProfile, { ...legacy, consent: true }),
+  ).rejects.toThrow(/withdrawn/);
+});
+test("dependent authorization and stale identifiers fail closed", async () => {
+  const t = convexTest(schema, modules),
+    me = t.withIdentity(user);
+  const args = {
+    displayName: "Baby",
+    relationship: "child",
+    authorizationConfirmed: true,
+  } as const;
+  await expect(
+    me.mutation(api.onboarding.createDependent, {
+      ...args,
+      birthDate: "2025-02-30",
+    }),
+  ).rejects.toThrow(/birth date/);
+  const profileId = await me.mutation(api.onboarding.createDependent, {
+    ...args,
+    birthDate: "2025-02-23",
+  });
+  const d = anyApi.dashboard;
+  await me.mutation(d.setConsent, {
+    profileId,
+    purpose: "storage",
+    granted: true,
+    revision: 0,
+  });
+  await expect(
+    me.mutation(d.recordMeasurement, {
+      profileId,
+      revision: 1,
+      weightKg: 60,
+      heightCm: 160,
+    }),
+  ).rejects.toThrow(/Adult/);
+  await t.run((ctx) =>
+    ctx.db.patch("healthProfiles", profileId, {
+      authorizationStatus: undefined,
+    }),
+  );
+  expect(await me.query(d.listProfiles, {})).toEqual([]);
+  await expect(me.query(d.getOverview, { profileId })).rejects.toThrow(
+    /unavailable/,
+  );
+  await t.run((ctx) => ctx.db.delete("healthProfiles", profileId));
+  await expect(me.query(d.getOverview, { profileId })).rejects.toThrow(
+    /unavailable/,
+  );
+});
+
+test("older clients cannot replace corrected values or restore Opal access", async () => {
+  const t = convexTest(schema, modules),
+    me = t.withIdentity(user);
+  const d = anyApi.dashboard;
+  await me.mutation(api.onboarding.saveProfile, { ...legacy, consent: true });
+  const profileId = await me.mutation(api.onboarding.ensureHealthProfile, {});
+  await me.mutation(d.updateProfileBasics, {
+    profileId,
+    revision: 1,
+    displayName: "Test",
+    birthDate: "1992-03-01",
+    language: "en",
+    goals: ["familyMeals"],
+    eatingPatterns: [],
+  });
+  await me.mutation(d.recordMeasurement, {
+    profileId,
+    revision: 2,
+    heightCm: 166,
+    weightKg: 67,
+  });
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 3,
+    purpose: "opal",
+    granted: true,
+  });
+  expect(
+    await me.query(anyApi.onboarding.getOpalProfileContext, {}),
+  ).toMatchObject({ goals: ["familyMeals"] });
+  await me.mutation(d.setConsent, {
+    profileId,
+    revision: 4,
+    purpose: "opal",
+    granted: false,
+  });
+  await me.mutation(api.onboarding.saveProfile, { ...legacy, consent: true });
+  expect(await me.query(api.onboarding.getProfile, {})).toMatchObject({
+    heightCm: 166,
+    weightKg: 67,
+    goals: ["familyMeals"],
+  });
+  expect(
+    await me.query(anyApi.onboarding.getOpalProfileContext, {}),
+  ).toBeNull();
+  expect(await me.query(anyApi.onboarding.getMealIdeaPreferences, {})).toEqual({
+    hasProfile: false,
+    preferences: [],
+  });
 });

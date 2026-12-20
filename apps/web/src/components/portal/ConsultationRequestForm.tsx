@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useUser, useClerk } from "@clerk/nextjs";
-import { useMutation } from "convex/react";
+import { useMutation,useQuery } from "convex/react";
 import { anyApi } from "convex/server";
 import { ArrowLeft, CheckCircle2, AlertCircle, PlusCircle, ShieldCheck } from "lucide-react";
 
-export function ConsultationRequestForm({ mealPlanning = false }: { mealPlanning?: boolean }) {
+export function ConsultationRequestForm({ mealPlanning = false,person }: { person?:string;mealPlanning?: boolean }) {
   const { user, isSignedIn } = useUser();
   const { openSignIn } = useClerk();
+  const profiles=useQuery(anyApi.dashboard.listProfiles,person?{}:"skip") as {id:string;displayName?:string}[]|undefined;
+  const selected=profiles?.find(p=>p.id===person);
   const createCareRequest = useMutation(anyApi.careRequests.create);
 
     const [submitted, setSubmitted] = useState(false);
@@ -18,12 +20,12 @@ export function ConsultationRequestForm({ mealPlanning = false }: { mealPlanning
 
   const [type, setType] = useState<"counselling" | "clinical">("counselling");
   const [category, setCategory] = useState(mealPlanning ? "Personalized meal planning" : "General family nutrition");
-  const [contactMethod, setContactMethod] = useState<"phone" | "email">("phone");
+  const [contactMethod, setContactMethod] = useState<"phone" | "email">(user?.primaryPhoneNumber?"phone":"email");
   const [contactDetails, setContactDetails] = useState(
     user?.primaryPhoneNumber?.phoneNumber || user?.primaryEmailAddress?.emailAddress || ""
   );
   const [note, setNote] = useState("");
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -31,6 +33,7 @@ export function ConsultationRequestForm({ mealPlanning = false }: { mealPlanning
       openSignIn({ fallbackRedirectUrl: window.location.href, signUpFallbackRedirectUrl: window.location.href });
       return;
     }
+    if (!consent) return;
     if (!contactDetails.trim()) {
       setError("Please provide a valid contact phone number or email address.");
       return;
@@ -217,6 +220,7 @@ export function ConsultationRequestForm({ mealPlanning = false }: { mealPlanning
           </p>
         </div>
 
+        {selected&&<p className="rounded-xl bg-marketing-sage p-4 text-marketing-muted">Planning for {selected.displayName||"myself"}. Only the details you enter here will be sent. <Link href={"/portal/profile?person="+selected.id} className="underline">Return to profile</Link></p>}
         {/* Notice & Consent */}
         <div className="mt-5 rounded-2xl border border-[#e1ece1] bg-[#f8faf8] p-4 text-xs text-[#4b6352] space-y-2">
           <label className="flex items-start gap-2.5 cursor-pointer">

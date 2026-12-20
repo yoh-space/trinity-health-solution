@@ -1,9 +1,9 @@
 # Trinity Health Solution | Unified personalization
 
 **Implementation plan and delivery status**
-**Baseline** — [origin/main at 62a6672](https://github.com/yoh-space/trinity-health-solution/tree/62a6672d877ad2a814e871e140c75b53750ad879) · Native version 1.0.21
+**Baseline** — [origin/main at 2030227](https://github.com/yoh-space/trinity-health-solution/tree/2030227b7be3029d448e49ec977f13396c38e566) · Native version 1.0.21
 
-**Phase 1 is implemented on main.** Production configuration, deployment and live migration remain unverified. The next development milestone is Phase 2, progressive onboarding for individuals and dependents.
+**The foundation and Phase 2 requirement catalog are on main.** This branch adds the client dashboard. Production deployment, native device testing and clinical approval remain outstanding.
 
 ## Product outcome
 
@@ -13,11 +13,11 @@ Clients sign in once, choose who needs care and share relevant information once.
 
 ## Roadmap at a glance
 
-| Phase | Scope | Status on main | Completion milestone |
+| Phase | Scope | Implementation status | Completion milestone |
 |---|---|---|---|
 | 1 | Authentication, profile storage and migration | Implemented, rollout unverified | Verified accounts can create and retrieve isolated profiles |
-| 2 | Progressive onboarding | Planned | Each service asks only for missing information about the selected person |
-| 3 | Client dashboard | Planning | Clients can review, correct and manage their profiles and permissions |
+| 2 | Progressive onboarding | Requirements and profile selector implemented, guided intake pending | Each service asks only for missing information about the selected person |
+| 3 | Client dashboard | Implemented for staging review | Clients can review, correct and manage their profiles and permissions |
 | 4 | Opal personalization | Planned | Opal uses relevant, authorized facts and approved resources |
 | 5 | Nutrition and meal planning | Planned | Nutrition tools reuse validated inputs and enforce clinical constraints |
 | 6 | Professional consultation | Planned | Assigned practitioners see approved, dated summaries |
@@ -102,6 +102,15 @@ See the [backend rollout guide](../packages/backend/PROFILE_ROLLOUT.md) and [int
 Build **My Health Profile**, **My Family**, measurements, goals, privacy and consent controls. Show the active person, last update date and the next relevant care action. Use Trinity's existing design tokens, clear typography, restrained motion and accessible detail drawers. Keep the overview focused on appointments, today's plan and actions that need attention.
 
 **Done when** a client can correct a measurement, review its history, switch profiles and revoke future sharing. Changes appear in the next relevant service without repeating onboarding.
+
+### Phase 3 implementation record
+
+- Web clients use `/portal/profile`. Mobile clients open **My health profile** in profile settings. A shared client module supplies English and Amharic labels, form state and save actions.
+- The dashboard verifies the account and relationship on each profile operation. The family form uses Phase 2 authorization confirmation. Trinity still needs to approve how evidence is collected. Relationship changes require a separate review process.
+- Adult corrections append dated, self-reported measurements. Clients see the latest 50 measurements and 20 decisions per purpose. The backend retains previous records. Concurrent edits require reopening the form.
+- Storage withdrawal prevents further saved input reuse and switches both sharing settings off. Opal and pantry preference retrieval check current consent. The practitioner setting controls eligibility for future sharing. Phase 6 will implement approved snapshots. Current consultation requests only send what the client submits.
+- The web calculator and infant guidance can reuse eligible profile values. Meal plan prefill also requires Opal permission. Existing appointments and menus belong to the account and only appear on the self dashboard. The menu card checks the latest 20 menus.
+- Mobile detail and measurement drafts use device secure storage when backgrounded. Restoration requires the same profile, revision and active storage permission within 24 hours. Validate this behavior on physical devices before rollout.
 
 ### Phase 3 implementation plan
 

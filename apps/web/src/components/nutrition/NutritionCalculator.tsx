@@ -1,4 +1,5 @@
 "use client";
+import { useInputs } from "./ProfileService";
 import Link from "next/link";
 import { useContext, useState } from "react";
 import {
@@ -15,6 +16,7 @@ export function NutritionCalculator({
 }: {
   compact?: boolean;
 }) {
+  const saved = useInputs();
   const { t } = useMarketingLanguage();
   const { setEstimate } = useContext(NutritionContext);
   const [result, setResult] = useState<EnergyEstimate | null>(null);
@@ -105,11 +107,22 @@ export function NutritionCalculator({
               <div className="grid grid-cols-2 gap-3">
                 <label className="field">
                   {t("Age", "ዕድሜ")}
-                  <input type="number" name="age" required min="18" max="100" />
+                  <input
+                    type="number"
+                    name="age"
+                    defaultValue={saved.age}
+                    required
+                    min="18"
+                    max="100"
+                  />
                 </label>
                 <label className="field">
                   {t("Formula sex", "ጾታ")}
-                  <select required name="sex" defaultValue="">
+                  <select
+                    required
+                    name="sex"
+                    defaultValue={saved.formulaSex ?? ""}
+                  >
                     <option value="">—</option>
                     <option value="female">{t("Female", "ሴት")}</option>
                     <option value="male">{t("Male", "ወንድ")}</option>
@@ -121,6 +134,7 @@ export function NutritionCalculator({
                     key={String(imperial)}
                     type="number"
                     name="height"
+                    defaultValue={imperial ? undefined : saved.heightCm}
                     required
                     min="1"
                     step="any"
@@ -132,6 +146,7 @@ export function NutritionCalculator({
                     key={String(imperial)}
                     type="number"
                     name="weight"
+                    defaultValue={imperial ? undefined : saved.weightKg}
                     required
                     min="1"
                     step="any"
@@ -148,7 +163,15 @@ export function NutritionCalculator({
               </label>
               <label className="field">
                 {t("Activity level", "የእንቅስቃሴ ደረጃ")}
-                <select name="activity" required defaultValue="">
+                <select
+                  name="activity"
+                  required
+                  defaultValue={
+                    saved.activity && Object.hasOwn(levels, saved.activity)
+                      ? saved.activity
+                      : ""
+                  }
+                >
                   <option value="">—</option>
                   {Object.entries(levels).map(([key, label]) => (
                     <option key={key} value={key}>
