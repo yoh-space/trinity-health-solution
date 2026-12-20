@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, type ReactNode } from "react";
-import { useQuery } from "convex/react";
+import { SignInButton } from "@clerk/nextjs";
+import { useQuery, useConvexAuth } from "convex/react";
 import { anyApi } from "convex/server";
 import Link from "next/link";
 import { useMarketingLanguage } from "../marketing/MarketingLanguageContext";
@@ -14,6 +15,9 @@ type Inputs = {
   activity?: string;
   formulaSex?: string;
   menu?: string;
+  profile?: { profileId: string; revision: number };
+  nutrition?: import("../../../../../packages/backend/lib/useService").Answers;
+  pantry?: string[];
 };
 const Selected = createContext<Inputs>({});
 export const useInputs = () => useContext(Selected);
@@ -28,6 +32,7 @@ export function ProfileService({
   service: "calculator" | "meal-plans" | "infant-feeding";
   menu?: string;
 }) {
+  const { isAuthenticated, isLoading } = useConvexAuth();
   const { people } = useFamily();
   const { t } = useMarketingLanguage();
   const found = people?.find((p) =>
@@ -49,6 +54,19 @@ export function ProfileService({
     isMeal && menu && found ? { profileId: found.id, date: today } : "skip",
   );
   if (!person && service === "infant-feeding") return children;
+  if (!isLoading && !isAuthenticated)
+    return (
+      <div className="wrap stack">
+        <SignInButton mode="modal">
+          <button className="more">
+            {t(
+              "Sign in with Google or email to continue",
+              "ለመቀጠል በGoogle ወይም በኢሜይል ይግቡ",
+            )}
+          </button>
+        </SignInButton>
+      </div>
+    );
   if (!people || (found && data === undefined))
     return <p role="status">{t("Loading profile…", "መገለጫ በመክፈት ላይ…")}</p>;
   const date = data?.birthDate;
@@ -64,7 +82,47 @@ export function ProfileService({
       ? data.child
       : !data.child && age !== undefined && age >= 18 && age <= 100);
   const useSaved = eligible && (!isMeal || data.opal);
-  const values: Inputs = useSaved ? { ...data, age } : {};
+  const values: Inputs = useSaved
+    ? {
+        ...data,
+        age,
+        profile: { profileId: found.id, revision: data.revision },
+      }
+    : {};
+  if (
+    service !== "infant-feeding" &&
+    (found?.relationship === "child" ||
+      (age !== undefined && (age < 18 || age > 100)))
+  )
+    return (
+      <Link
+        className="more"
+        href={"/portal/consultations/new?person=" + found?.id}
+      >
+        {t(
+          "Adult estimates are for ages 18–100. Request individual guidance.",
+          "የአዋቂዎች ስሌት ለ18–100 ዓመት ብቻ ነው። የግል ምክር ይጠይቁ።",
+        )}
+      </Link>
+    );
+  if (isMeal && found?.kind === "dependent")
+    return (
+      <Link href="/portal/profile">
+        {t(
+          "Meal plans are currently available on your own adult profile.",
+          "የምግብ ዕቅድ ለራስዎ የአዋቂ መገለጫ ብቻ ይገኛል።",
+        )}
+      </Link>
+    );
+  if (service === "infant-feeding" && data?.nutrition?.feeding === "review")
+    return (
+      <Link className="more" href="/portal/consultations/new">
+        {t(
+          "Prematurity or feeding difficulties need individual review. Contact Trinity.",
+          "ለቅድመ ወሊድ ወይም አመጋገብ ችግር ትሪኒቲን ያነጋግሩ።",
+        )}
+      </Link>
+    );
   if (plan && menu === plan.id) values.menu = plan.id;
   return (
     <>
@@ -88,7 +146,17 @@ export function ProfileService({
         </Link>
       </div>
       <Selected.Provider
-        key={found?.id + "-" + data?.revision + "-" + values.menu}
+        key={JSON.stringify([
+          found?.id,
+          values.menu,
+          !!useSaved,
+          date,
+          data?.weightKg,
+          data?.heightCm,
+          data?.activity,
+          data?.formulaSex,
+          data?.nutrition,
+        ])}
         value={values}
       >
         {children}

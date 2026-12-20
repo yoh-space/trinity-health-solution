@@ -8,7 +8,7 @@ import type { Doc } from "./_generated/dataModel";
 const serviceRequirementCatalog = [
   {
     service: "opal",
-    version: "phase-2-v1",
+    version: "personalization-v2",
     title: "Ask Opal",
     fields: ["selectedPerson", "language", "opalConsent"],
     optionalFields: ["goals"],
@@ -17,25 +17,40 @@ const serviceRequirementCatalog = [
   },
   {
     service: "adultNutrition",
-    version: "phase-2-v1",
+    version: "personalization-v2",
     title: "Nutrition calculator",
-    fields: ["selectedPerson", "heightCm", "weightKg", "ageYears", "activity"],
-    optionalFields: ["formulaSex", "goals"],
+    fields: [
+      "selectedPerson",
+      "heightCm",
+      "weightKg",
+      "ageYears",
+      "activity",
+      "formulaSex",
+    ],
+    optionalFields: ["goals"],
     declineBehavior:
       "Without enough information, Trinity will not show a personalized estimate.",
   },
   {
     service: "mealPlanning",
-    version: "phase-2-v1",
+    version: "personalization-v2",
     title: "Meal planning",
-    fields: ["selectedPerson", "goals", "allergies", "availableIngredients"],
+    fields: [
+      "selectedPerson",
+      "ageYears",
+      "weightKg",
+      "health",
+      "goals",
+      "allergies",
+      "availableIngredients",
+    ],
     optionalFields: ["budget", "recipes", "mealSlots"],
     declineBehavior:
       "You can use general recipes or request a plan from Trinity.",
   },
   {
     service: "infantFeeding",
-    version: "phase-2-v1",
+    version: "personalization-v2",
     title: "Infant feeding",
     fields: ["selectedPerson", "birthDate", "feedingMethod"],
     optionalFields: ["feedingDifficulties", "allergies"],
@@ -44,7 +59,7 @@ const serviceRequirementCatalog = [
   },
   {
     service: "counselling",
-    version: "phase-2-v1",
+    version: "personalization-v2",
     title: "Counselling",
     fields: ["selectedPerson", "supportNeeded", "contactPreference"],
     optionalFields: ["wellbeingContext"],
@@ -324,7 +339,7 @@ function getOpalAudience(value: string) {
   }
 }
 
-function getOpalAgeBand(value: string) {
+export function getOpalAgeBand(value: string) {
   switch (value) {
     case "under5":
     case "age5to17":
@@ -412,6 +427,19 @@ export const getMealIdeaPreferences = internalQuery({
       ...(profile.eatingPatterns ?? []),
       ...(profile.goals ?? []),
     ]);
+    if (profile.nutrition?.diet) {
+      allowedPreferences.delete("plantBased");
+      if (
+        profile.nutrition.diet === "plantBased" ||
+        profile.nutrition.diet === "fasting"
+      )
+        allowedPreferences.add("plantBased");
+    }
+    if (profile.nutrition?.budget) {
+      allowedPreferences.delete("budget");
+      if (profile.nutrition.budget === "economy")
+        allowedPreferences.add("budget");
+    }
     const preferences = mealIdeaPreferenceIds.filter((preference) =>
       allowedPreferences.has(preference),
     );

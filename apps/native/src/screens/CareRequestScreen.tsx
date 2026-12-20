@@ -1,3 +1,6 @@
+import {Review} from "../components/ServiceControls";
+import {useReview} from "../../../../packages/backend/lib/useService";
+import {useLocalSearchParams} from "expo-router";
 import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery } from "convex/react";
@@ -152,6 +155,10 @@ export default function CareRequestScreen() {
   const requests = useQuery(api.careRequests.listMine);
   const createRequest = useMutation(api.careRequests.create);
   const [requestType, setRequestType] = useState<RequestType>("clinical");
+  const review = useReview(
+    requestType,
+    useLocalSearchParams<{ person?: string }>().person,
+  );
   const [contactMethod, setContactMethod] = useState<ContactMethod>("email");
   const [contactDetails, setContactDetails] = useState("");
   const [requestSummary, setRequestSummary] = useState("");
@@ -178,6 +185,7 @@ export default function CareRequestScreen() {
     try {
       const id = await createRequest({
         consent: true,
+        snapshot: review.snapshot,
         requestType,
         contactMethod,
         contactDetails: contactDetails.trim(),
@@ -185,9 +193,8 @@ export default function CareRequestScreen() {
           ? { requestSummary: requestSummary.trim() }
           : {}),
       });
-      setSubmittedId(String(id));
-    } catch (error) {
-      console.error("Care request submission failed.", error);
+      review.approve(false);setSubmittedId(String(id));
+    } catch {
       Alert.alert(t.failedTitle, t.failedBody);
     } finally {
       setIsSubmitting(false);
@@ -282,7 +289,10 @@ export default function CareRequestScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={resetForm}
-                style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  pressed && styles.pressed,
+                ]}
               >
                 <Text style={styles.secondaryButtonText}>{t.newRequest}</Text>
               </Pressable>
@@ -296,14 +306,20 @@ export default function CareRequestScreen() {
                   icon="medkit-outline"
                   title={t.clinical}
                   hint={t.clinicalHint}
-                  onPress={() => setRequestType("clinical")}
+                  onPress={() => {
+                    review.approve(false);
+                    setRequestType("clinical");
+                  }}
                 />
                 <ChoiceCard
                   selected={requestType === "counselling"}
                   icon="chatbubbles-outline"
                   title={t.counselling}
                   hint={t.counsellingHint}
-                  onPress={() => setRequestType("counselling")}
+                  onPress={() => {
+                    review.approve(false);
+                    setRequestType("counselling");
+                  }}
                 />
               </View>
 
@@ -322,14 +338,24 @@ export default function CareRequestScreen() {
                           setContactMethod(method);
                         }
                       }}
-                      style={[styles.methodButton, active && styles.methodActive]}
+                      style={[
+                        styles.methodButton,
+                        active && styles.methodActive,
+                      ]}
                     >
                       <Ionicons
-                        name={method === "email" ? "mail-outline" : "call-outline"}
+                        name={
+                          method === "email" ? "mail-outline" : "call-outline"
+                        }
                         size={17}
                         color={active ? "#087A3D" : "#6F7F73"}
                       />
-                      <Text style={[styles.methodText, active && styles.methodTextActive]}>
+                      <Text
+                        style={[
+                          styles.methodText,
+                          active && styles.methodTextActive,
+                        ]}
+                      >
                         {method === "email" ? t.email : t.phone}
                       </Text>
                     </Pressable>
@@ -340,16 +366,26 @@ export default function CareRequestScreen() {
                 {contactMethod === "email" ? t.contactEmail : t.contactPhone}
               </Text>
               <TextInput
-                accessibilityLabel={contactMethod === "email" ? t.contactEmail : t.contactPhone}
+                accessibilityLabel={
+                  contactMethod === "email" ? t.contactEmail : t.contactPhone
+                }
                 autoCapitalize="none"
                 autoComplete={contactMethod === "email" ? "email" : "tel"}
-                keyboardType={contactMethod === "email" ? "email-address" : "phone-pad"}
+                keyboardType={
+                  contactMethod === "email" ? "email-address" : "phone-pad"
+                }
                 maxLength={254}
                 onChangeText={setContactDetails}
-                placeholder={contactMethod === "email" ? t.emailPlaceholder : t.phonePlaceholder}
+                placeholder={
+                  contactMethod === "email"
+                    ? t.emailPlaceholder
+                    : t.phonePlaceholder
+                }
                 placeholderTextColor="#8B9A8E"
                 style={styles.input}
-                textContentType={contactMethod === "email" ? "emailAddress" : "telephoneNumber"}
+                textContentType={
+                  contactMethod === "email" ? "emailAddress" : "telephoneNumber"
+                }
                 value={contactDetails}
               />
 
@@ -365,7 +401,10 @@ export default function CareRequestScreen() {
                 textAlignVertical="top"
                 value={requestSummary}
               />
-              <Text style={styles.characterCount}>{requestSummary.length}/500</Text>
+              <Text style={styles.characterCount}>
+                {requestSummary.length}/500
+              </Text>
+              <Review review={review} />
 
               <Pressable
                 accessibilityRole="checkbox"
@@ -373,20 +412,30 @@ export default function CareRequestScreen() {
                 onPress={() => setConsented((current) => !current)}
                 style={styles.consentRow}
               >
-                <View style={[styles.checkbox, consented && styles.checkboxSelected]}>
-                  {consented && <Ionicons name="checkmark" size={13} color="#FFFFFF" />}
+                <View
+                  style={[
+                    styles.checkbox,
+                    consented && styles.checkboxSelected,
+                  ]}
+                >
+                  {consented && (
+                    <Ionicons name="checkmark" size={13} color="#FFFFFF" />
+                  )}
                 </View>
                 <Text style={styles.consentText}>{t.consent}</Text>
               </Pressable>
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ disabled: !consented || !contactValid || isSubmitting }}
+                accessibilityState={{
+                  disabled: !consented || !contactValid || isSubmitting,
+                }}
                 disabled={!consented || !contactValid || isSubmitting}
                 onPress={() => void submitRequest()}
                 style={({ pressed }) => [
                   styles.submitButton,
-                  (!consented || !contactValid || isSubmitting) && styles.submitDisabled,
+                  (!consented || !contactValid || isSubmitting) &&
+                    styles.submitDisabled,
                   pressed && styles.pressed,
                 ]}
               >
@@ -407,7 +456,9 @@ export default function CareRequestScreen() {
                 <View key={request._id} style={styles.requestCard}>
                   <View style={styles.requestTopRow}>
                     <Text style={styles.requestType}>
-                      {request.requestType === "clinical" ? t.clinical : t.counselling}
+                      {request.requestType === "clinical"
+                        ? t.clinical
+                        : t.counselling}
                     </Text>
                     <Text style={styles.requestStatus}>
                       {t[request.status as RequestStatus]}
@@ -417,7 +468,10 @@ export default function CareRequestScreen() {
                     {t.reference}: {request._id}
                   </Text>
                   <Text style={styles.requestDate}>
-                    {t.date}: {new Date(request.createdAt).toLocaleDateString(language === "am" ? "am-ET" : "en-US")}
+                    {t.date}:{" "}
+                    {new Date(request.createdAt).toLocaleDateString(
+                      language === "am" ? "am-ET" : "en-US",
+                    )}
                   </Text>
                 </View>
               ))

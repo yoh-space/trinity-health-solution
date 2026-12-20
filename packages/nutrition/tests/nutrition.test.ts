@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   calculatePerServingNutrients,
+  calculateEnergyEstimate,
   calculateRecipeNutrients,
   getInfantAgeBand,
   selectRecipesForMealPlan,
@@ -100,7 +101,11 @@ test("selects safe recipes and prefers matching goals", () => {
   );
 
   assert.deepEqual(selections, [
-    { date: "2026-12-18", mealType: "breakfast", recipeId: "breakfast-high-fiber" },
+    {
+      date: "2026-12-18",
+      mealType: "breakfast",
+      recipeId: "breakfast-high-fiber",
+    },
     { date: "2026-12-18", mealType: "lunch", recipeId: "lunch" },
     { date: "2026-12-18", mealType: "dinner", recipeId: "dinner" },
   ]);
@@ -133,4 +138,41 @@ test("rejects a plan when a meal slot has no safe recipe", () => {
       ),
     /NUTRITION_NO_SAFE_RECIPE_MATCH/,
   );
+});
+
+test("adult estimates share a reference case and reject out-of-range inputs", () => {
+  const input = {
+    age: 40,
+    weightKg: 80,
+    heightCm: 200,
+    sex: "male",
+    activity: "sedentary",
+  } as const;
+  const result = calculateEnergyEstimate(input);
+  assert.equal(result?.bmi, 20);
+  assert.equal(result?.tdee, 2783);
+  assert.equal(result?.proteinGrams, 64);
+  for (const age of [17, 101, 40.5])
+    assert.equal(calculateEnergyEstimate({ ...input, age }), null);
+  assert.equal(calculateEnergyEstimate({ ...input, weightKg: NaN }), null);
+});
+test("feeding stages change at completed months and stop at five years", () => {
+  for (const [month, band] of [
+    [0, "under6m"],
+    [5, "under6m"],
+    [6, "6to8m"],
+    [8, "6to8m"],
+    [9, "9to11m"],
+    [11, "9to11m"],
+    [12, "12to23m"],
+    [23, "12to23m"],
+    [24, "2to5y"],
+    [59, "2to5y"],
+  ] as const) {
+    assert.equal(
+      getInfantAgeBand("2020-01-15", new Date(Date.UTC(2020, month, 15))),
+      band,
+    );
+  }
+  assert.throws(() => getInfantAgeBand("2020-01-15", new Date("2025-01-15")));
 });

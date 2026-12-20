@@ -1,5 +1,6 @@
 "use client";
 
+import { Snapshot } from "@/components/services/ServiceControls";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -46,13 +47,19 @@ export default function StaffClientPage() {
             </span>
           </div>
           <h1 className="mt-3">{request.requestSummary || "Care request"}</h1>
+          {request.assignedToMe && request.status !== "closed" && (
+            <Snapshot key={request._id} id={request._id} />
+          )}
           <div className="mt-6 grid gap-5 md:grid-cols-2">
             <section className="desk-panel p-6">
               <h2 className="text-lg font-semibold">Care contact</h2>
               <dl className="desk-facts">
                 <div>
                   <dt className="capitalize">{request.contactMethod}</dt>
-                  <dd>{request.contactDetails}</dd>
+                  <dd>
+                    {request.contactDetails ||
+                      "Visible to the assigned practitioner"}
+                  </dd>
                 </div>
                 <div>
                   <dt>Assigned practitioner</dt>

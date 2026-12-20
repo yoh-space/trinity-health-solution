@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "convex/react";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import {
   anyApi,
   type ApiFromModules,
@@ -81,9 +81,11 @@ export const explain = (t: Translate) => ({
 });
 export type Panel = "details" | "family" | "measurements" | "privacy";
 export function useFamily(initial?: string) {
-  const people = useQuery(anyApi.dashboard.listProfiles, {}) as
-    | Person[]
-    | undefined;
+  const { isAuthenticated } = useConvexAuth();
+  const people = useQuery(
+    anyApi.dashboard.listProfiles,
+    isAuthenticated ? {} : "skip",
+  ) as Person[] | undefined;
   const [pick, select] = useState<string | undefined>(initial);
   const active =
     people?.find((p) => p.id === pick) ??

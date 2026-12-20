@@ -64,4 +64,11 @@ jobs:
         run: pnpm --filter native-app typecheck
 
       - name: Backend tests
-        run: pnpm --filter @packages/backend run test --if-present
+        run: pnpm --filter @packages/backend run test
+
+      - name: Nutrition reference tests
+        run: pnpm --filter @trinity/nutrition run test
+
+      - name: Native navigation tests
+        working-directory: apps/native
+        run: node --experimental-strip-types --test 'tests/*.test.mjs'

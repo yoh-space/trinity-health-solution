@@ -1,8 +1,35 @@
+import { intake, sharedFields } from "./profileFields";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  serviceCounts: defineTable({
+    day: v.string(),
+    event: v.string(),
+    total: v.number(),
+  }).index("by_day_and_event", ["day", "event"]),
+  intakeDrafts: defineTable({
+    profileId: v.id("healthProfiles"),
+    revision: v.number(),
+    version: v.number(),
+    answers: intake,
+    updatedAt: v.number(),
+  }).index("by_profileId", ["profileId"]),
+  careSnapshots: defineTable({
+    requestId: v.id("careRequests"),
+    profileId: v.id("healthProfiles"),
+    revision: v.number(),
+    fields: sharedFields,
+    approvedAt: v.number(),
+  }).index("by_requestId", ["requestId"]),
+  snapshotAccess: defineTable({
+    requestId: v.id("careRequests"),
+    staff: v.string(),
+    openedAt: v.number(),
+  }).index("by_requestId_and_openedAt", ["requestId", "openedAt"]),
   healthProfiles: defineTable({
+    nutrition: v.optional(intake),
+    pantry: v.optional(v.array(v.id("foodCompositionEntries"))),
     owner: v.string(),
     kind: v.union(v.literal("self"), v.literal("dependent")),
     language: v.optional(v.union(v.literal("am"), v.literal("en"))),
@@ -361,6 +388,7 @@ export default defineSchema({
     ),
   }).index("by_owner", ["owner"]),
   personalMenus: defineTable({
+    profileId: v.optional(v.id("healthProfiles")),
     // Older menus reference saved recipes. AI plans keep versioned food portions only.
     documents: v.optional(v.array(v.string())),
     schedule: v.optional(

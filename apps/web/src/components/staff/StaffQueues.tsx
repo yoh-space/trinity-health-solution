@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Snapshot } from "../services/ServiceControls";
 import { Drawer } from "../desk/Drawer";
 
 import { usePaginatedQuery, useQuery } from "convex/react";
@@ -317,6 +318,9 @@ function AssignedDetails({ id }: { id: string }) {
     );
   return (
     <>
+      {request.assignedToMe && request.status !== "closed" && (
+        <Snapshot key={id} id={id} />
+      )}
       <dl className="desk-facts">
         <div>
           <dt>Assigned practitioner</dt>
@@ -324,7 +328,9 @@ function AssignedDetails({ id }: { id: string }) {
         </div>
         <div>
           <dt className="capitalize">{request.contactMethod}</dt>
-          <dd>{request.contactDetails}</dd>
+          <dd>
+            {request.contactDetails || "Visible to the assigned practitioner"}
+          </dd>
         </div>
         <div>
           <dt>Last update</dt>

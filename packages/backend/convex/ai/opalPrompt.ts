@@ -1,6 +1,10 @@
 import type { OpalLanguage, OpalSource } from "./opalContext";
 
 export type OpalProfileContext = {
+  health?: string;
+  diet?: string;
+  feeding?: string;
+  allergies?: string[];
   audience?: "myself" | "child" | "family" | "caregiver";
   ageBand?: "under5" | "age5to17" | "age18to39" | "age40to59" | "age60plus";
   goals: Array<"healthyEating" | "familyMeals">;
@@ -8,6 +12,7 @@ export type OpalProfileContext = {
 
 export const opalHealthGuidelines = `Scope: general health learning, food safety, clean water, nutrition, hydration, healthy habits, pregnancy, breastfeeding education, and feeding young children in standard and emergency/displaced settings. This is educational information only. Do not diagnose, interpret symptoms, recommend a medicine or dose, prescribe treatment, or make an individualized medical plan. Do not calculate individualized calorie targets or macronutrient prescriptions.
 
+Never infer missing ages, diagnoses, feeding methods or allergies. Empty allergy lists mean unknown. If essential details are absent ask only for those details. For prematurity, feeding difficulties or complex diets recommend qualified professional support. Never recommend excluded foods.
 Ground your answers in approved public health principles (such as Ethiopian National Antenatal Care and Infant Feeding in Emergencies guidelines). Provide thorough, structured, and actionable guidance.`;
 
 export function buildOpalSystemInstruction(language: OpalLanguage): string {

@@ -47,14 +47,14 @@ export function validateBirth(date: string, relationship?: string) {
   )
     throw Error("Check relationship and birth date");
 }
-function ageAt(date: string, today: string) {
+export function ageAt(date: string, today: string) {
   return (
     Number(today.slice(0, 4)) -
     Number(date.slice(0, 4)) -
     Number(today.slice(5) < date.slice(5))
   );
 }
-async function person(ctx: QueryCtx, id: Id<"healthProfiles">) {
+export async function person(ctx: QueryCtx, id: Id<"healthProfiles">) {
   const user = await requireClient(ctx);
   const p = await ctx.db.get("healthProfiles", id);
   if (!p || p.owner !== user.tokenIdentifier || !authorized(p))
@@ -73,7 +73,7 @@ export function decisions(
     )
     .order("desc");
 }
-function measurements(ctx: QueryCtx, id: Person["_id"]) {
+export function measurements(ctx: QueryCtx, id: Person["_id"]) {
   return ctx.db
     .query("healthMeasurements")
     .withIndex("by_profileId_and_recordedAt", (q) => q.eq("profileId", id))
@@ -170,7 +170,11 @@ export const getOverview = query({
     };
   },
 });
-async function writable(ctx: QueryCtx, id: Person["_id"], revision: number) {
+export async function writable(
+  ctx: QueryCtx,
+  id: Person["_id"],
+  revision: number,
+) {
   const p = await person(ctx, id);
   if ((p.revision ?? 0) !== revision)
     throw Error("Profile changed. Reload before saving.");
@@ -271,6 +275,13 @@ export const setConsent = mutation({
     )
       throw Error("Storage permission required");
     const now = Date.now();
+    if (purpose === "storage" && !granted) {
+      const draft = await ctx.db
+        .query("intakeDrafts")
+        .withIndex("by_profileId", (q) => q.eq("profileId", profileId))
+        .unique();
+      if (draft) await ctx.db.delete("intakeDrafts", draft._id);
+    }
     for (const kind of purpose === "storage" && !granted
       ? purposes
       : [purpose]) {
@@ -318,14 +329,16 @@ export const serviceInputs = query({
       return null;
     const latest = await measurements(ctx, profileId).first();
     return {
+      nutrition: p.nutrition,
+      pantry: p.pantry,
       opal: await permitted(ctx, p._id, "opal"),
       revision: p.revision ?? 0,
       birthDate: p.birthDate,
       child: p.relationship === "child",
       heightCm: latest?.heightCm,
       weightKg: latest?.weightKg,
-      activity: p.activity,
-      formulaSex: p.formulaSex,
+      activity: p.nutrition?.activity ?? p.activity,
+      formulaSex: p.nutrition?.sex ?? p.formulaSex,
     };
   },
 });

@@ -20,7 +20,10 @@ export function NutritionCalculator({
   const { t } = useMarketingLanguage();
   const { setEstimate } = useContext(NutritionContext);
   const [result, setResult] = useState<EnergyEstimate | null>(null);
-  const [blocked, setBlocked] = useState(false);
+  const requiresReview =
+    saved.nutrition?.health === "care" ||
+    saved.nutrition?.health === "diabetes";
+  const [blocked, setBlocked] = useState(requiresReview);
   const [imperial, setImperial] = useState(false);
   const [error, setError] = useState(false);
   function reset() {
@@ -84,6 +87,7 @@ export function NutritionCalculator({
             <input
               className="mt-1 size-4 shrink-0"
               type="checkbox"
+              disabled={requiresReview}
               checked={blocked}
               onChange={(e) => setBlocked(e.target.checked)}
             />

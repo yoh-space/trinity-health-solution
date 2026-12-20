@@ -1,3 +1,5 @@
+import { count as countService } from "./serviceMetrics";
+import { approval, preview } from "./personalization";
 import { clientIdentity, requireClient } from "./auth";
 import {
   type Auth,
@@ -140,35 +142,28 @@ type StaffUpdateStatus = "inReview" | "contacted" | "closed";
 type RequestStatus = "submitted" | "inReview" | "contacted" | "closed";
 
 const adminRequestTypes = ["clinical", "counselling"] as const;
-const adminRequestStatuses = ["submitted", "inReview", "contacted", "closed"] as const;
+const adminRequestStatuses = [
+  "submitted",
+  "inReview",
+  "contacted",
+  "closed",
+] as const;
 
-async function getClinicalStaffId(ctx: {
-  auth: Auth;
-  db: QueryCtx["db"];
-}) {
+async function getClinicalStaffId(ctx: { auth: Auth; db: QueryCtx["db"] }) {
   const identity = await getActiveStaffIdentity(ctx, "clinician");
   return identity?.subject ?? null;
 }
 
-async function getCounselorStaffId(ctx: {
-  auth: Auth;
-  db: QueryCtx["db"];
-}) {
+async function getCounselorStaffId(ctx: { auth: Auth; db: QueryCtx["db"] }) {
   const identity = await getActiveStaffIdentity(ctx, "counselor");
   return identity?.subject ?? null;
 }
 
-async function requireClinicalStaff(ctx: {
-  auth: Auth;
-  db: QueryCtx["db"];
-}) {
+async function requireClinicalStaff(ctx: { auth: Auth; db: QueryCtx["db"] }) {
   return (await requireActiveStaff(ctx, "clinician")).subject;
 }
 
-async function requireCounselorStaff(ctx: {
-  auth: Auth;
-  db: QueryCtx["db"];
-}) {
+async function requireCounselorStaff(ctx: { auth: Auth; db: QueryCtx["db"] }) {
   return (await requireActiveStaff(ctx, "counselor")).subject;
 }
 
@@ -181,9 +176,7 @@ export const listMine = query({
 
     const requests = await ctx.db
       .query("careRequests")
-      .withIndex("by_userId_createdAt", (q) =>
-        q.eq("userId", identity.subject),
-      )
+      .withIndex("by_userId_createdAt", (q) => q.eq("userId", identity.subject))
       .order("desc")
       .take(10);
 
@@ -217,6 +210,7 @@ export const listMine = query({
 
 export const create = mutation({
   args: {
+    snapshot: v.optional(approval),
     consent: v.literal(true),
     requestType: v.union(v.literal("clinical"), v.literal("counselling")),
     contactMethod: v.union(v.literal("email"), v.literal("phone")),
@@ -258,6 +252,30 @@ export const create = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await countService(ctx, "requestSubmitted");
+    if (args.snapshot) {
+      const approved = await preview(
+        ctx,
+        args.snapshot.profileId,
+        args.requestType,
+      );
+      if (
+        !approved ||
+        approved.revision !== args.snapshot.revision ||
+        approved.fields.length !== args.snapshot.fields.length ||
+        approved.fields.some(
+          (f, i) =>
+            f.label !== args.snapshot!.fields[i].label ||
+            f.value !== args.snapshot!.fields[i].value,
+        )
+      )
+        throw Error("Review the current profile before sharing");
+      await ctx.db.insert("careSnapshots", {
+        ...approved,
+        requestId,
+        approvedAt: now,
+      });
+    }
     await ctx.db.insert("careRequestEvents", {
       requestId,
       actorUserId: userId,
@@ -309,15 +327,16 @@ export const listClinicalQueue = query({
     );
     return {
       authorized: true,
-      requests: requests.map(
-        ({ userId, assignedTo, ...request }) => ({
-          ...request,
-          requestType: "clinical" as const,
-          status: request.status as RequestStatus,
-          assignedToMe: assignedTo === staffId,
-          assignedElsewhere: Boolean(assignedTo && assignedTo !== staffId),
-        }),
-      ),
+      requests: requests.map(({ userId, assignedTo, ...request }) => ({
+        ...request,
+        ...(assignedTo === staffId
+          ? {}
+          : { contactDetails: "", requestSummary: undefined }),
+        requestType: "clinical" as const,
+        status: request.status as RequestStatus,
+        assignedToMe: assignedTo === staffId,
+        assignedElsewhere: Boolean(assignedTo && assignedTo !== staffId),
+      })),
     };
   },
 });
@@ -380,6 +399,9 @@ export const listClinicalQueuePage = query({
       ...page,
       page: page.page.map(({ userId, assignedTo, ...request }) => ({
         ...request,
+        ...(assignedTo === staffId
+          ? {}
+          : { contactDetails: "", requestSummary: undefined }),
         requestType: "clinical" as const,
         status,
         assignedToMe: assignedTo === staffId,
@@ -469,6 +491,9 @@ export const listCounselorQueue = query({
       ...page,
       page: page.page.map(({ userId, assignedTo, ...request }) => ({
         ...request,
+        ...(assignedTo === staffId
+          ? {}
+          : { contactDetails: "", requestSummary: undefined }),
         requestType: "counselling" as const,
         status,
         assignedToMe: assignedTo === staffId,
@@ -606,9 +631,7 @@ export const listAdminQueuePage = query({
       if (status) {
         return await ctx.db
           .query("careRequests")
-          .withIndex("by_status_createdAt", (q) =>
-            q.eq("status", status),
-          )
+          .withIndex("by_status_createdAt", (q) => q.eq("status", status))
           .order("desc")
           .paginate(args.paginationOpts);
       }
@@ -637,10 +660,7 @@ export const listAdminQueuePage = query({
             _creationTime: request._creationTime,
             requestType: request.requestType,
             contactMethod: request.contactMethod,
-            contactDetails: request.contactDetails,
-            ...(request.requestSummary
-              ? { requestSummary: request.requestSummary }
-              : {}),
+            contactDetails: "",
             status: request.status,
             createdAt: request.createdAt,
             updatedAt: request.updatedAt,
@@ -690,13 +710,17 @@ export const getStaffRequestDetails = query({
       _id: request._id,
       requestType: request.requestType,
       contactMethod: request.contactMethod,
-      contactDetails: request.contactDetails,
-      ...(request.requestSummary ? { requestSummary: request.requestSummary } : {}),
+      contactDetails: role === "admin" ? "" : request.contactDetails,
+      ...(role !== "admin" && request.requestSummary
+        ? { requestSummary: request.requestSummary }
+        : {}),
       status: request.status,
       createdAt: request.createdAt,
       updatedAt: request.updatedAt,
       assignedToMe: request.assignedTo === identity.subject,
-      ...(assignedProfile ? { assignedToName: assignedProfile.displayName } : {}),
+      ...(assignedProfile
+        ? { assignedToName: assignedProfile.displayName }
+        : {}),
     };
   },
 });
@@ -863,7 +887,9 @@ async function updateStaffRequestStatus(
 
   const claimingUnassigned =
     (request.status === "submitted" && status === "inReview") ||
-    (request.status === "inReview" && status === "inReview" && !request.assignedTo);
+    (request.status === "inReview" &&
+      status === "inReview" &&
+      !request.assignedTo);
   if (!claimingUnassigned) {
     if (request.assignedTo !== staffId) {
       throw new Error("Claim this request before updating its status.");
