@@ -288,7 +288,7 @@ export default function StaffPortalScreen() {
     try {
       const result = await startSSOFlow({
         strategy: "oauth_google",
-        redirectUrl: AuthSession.makeRedirectUri({ path: "sso-callback" }),
+        redirectUrl: AuthSession.makeRedirectUri({ scheme: "trinityhealth", path: "sso-callback" }),
       });
 
       if (result.createdSessionId && result.setActive) {
