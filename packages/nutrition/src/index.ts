@@ -247,6 +247,42 @@ export const FOOD_NCD_TAGS = [
   "lowerAddedSugar",
 ] as const;
 
+export type FoodMicronutrients = {
+  waterG?: number;
+  ashG?: number;
+  calciumMg?: number;
+  ironMg?: number;
+  magnesiumMg?: number;
+  phosphorusMg?: number;
+  potassiumMg?: number;
+  zincMg?: number;
+  copperMg?: number;
+  manganeseMg?: number;
+  seleniumMcg?: number;
+  thiaminMg?: number;
+  riboflavinMg?: number;
+  niacinEquivMg?: number;
+  niacinMg?: number;
+  vitaminB6Mg?: number;
+  folateMcg?: number;
+  vitaminB12Mcg?: number;
+  vitaminCMg?: number;
+  betaCaroteneEquivMcg?: number;
+  retinolMcg?: number;
+  vitaminAReMcg?: number;
+  vitaminARaeMcg?: number;
+  vitaminDMcg?: number;
+  vitaminEMg?: number;
+  alphaTocopherolMg?: number;
+  phytateMg?: number;
+  cholesterolMg?: number;
+  saturatedFatG?: number;
+  monounsaturatedFatG?: number;
+  polyunsaturatedFatG?: number;
+  linoleicAcidG?: number;
+  alphaLinolenicAcidG?: number;
+};
+
 export type FoodImportRow = {
   canonicalName: string;
   nameAm: string;
@@ -264,6 +300,13 @@ export type FoodImportRow = {
   addedSugarG?: number;
   allergens?: string[];
   ncdTags?: string[];
+  /** Source table code, e.g. EFCT 010001. */
+  sourceCode?: string;
+  /** Edible portion fraction (1 = 100%). */
+  ediblePortion?: number;
+  /** Source quality flag: values include non-African data. */
+  includesNonAfricanData?: boolean;
+  micronutrients?: FoodMicronutrients;
 };
 
 export type NormalizedFoodEntry = Required<
@@ -409,6 +452,24 @@ export function validateFoodImportRow(
     }
   }
 
+  const micronutrients: FoodMicronutrients = {};
+  for (const [key, value] of Object.entries(row.micronutrients ?? {})) {
+    if (value === undefined) continue;
+    if (!Number.isFinite(value) || value < 0) {
+      errors.push(`micronutrients.${key} must be a number >= 0`);
+    } else {
+      micronutrients[key as keyof FoodMicronutrients] = value;
+    }
+  }
+  if (
+    row.ediblePortion !== undefined &&
+    (!Number.isFinite(row.ediblePortion) ||
+      row.ediblePortion <= 0 ||
+      row.ediblePortion > 1)
+  ) {
+    errors.push("ediblePortion must be a fraction in (0, 1]");
+  }
+
   const allergens = checkVocabulary(
     "allergen",
     row.allergens ?? [],
@@ -447,6 +508,11 @@ export function validateFoodImportRow(
           addedSugarG: row.addedSugarG,
           allergens,
           ncdTags,
+          sourceCode: row.sourceCode?.trim() || undefined,
+          ediblePortion: row.ediblePortion,
+          includesNonAfricanData: row.includesNonAfricanData,
+          micronutrients:
+            Object.keys(micronutrients).length > 0 ? micronutrients : undefined,
         }
       : undefined,
   };
@@ -496,9 +562,24 @@ export function foodEntriesEqual(
     "fiberG",
     "sodiumMg",
     "addedSugarG",
+    "sourceCode",
+    "ediblePortion",
+    "includesNonAfricanData",
   ] as const;
   for (const key of scalarKeys) {
     if (a[key] !== b[key]) return false;
+  }
+  const microKeys = new Set([
+    ...Object.keys(a.micronutrients ?? {}),
+    ...Object.keys(b.micronutrients ?? {}),
+  ]);
+  for (const key of microKeys) {
+    if (
+      a.micronutrients?.[key as keyof FoodMicronutrients] !==
+      b.micronutrients?.[key as keyof FoodMicronutrients]
+    ) {
+      return false;
+    }
   }
   for (const key of ["aliases", "allergens", "ncdTags"] as const) {
     const left = [...(a[key] ?? [])].sort();
@@ -531,6 +612,78 @@ export const FOOD_CSV_COLUMNS = [
   "addedSugarG",
   "allergens",
   "ncdTags",
+  "sourceCode",
+  "ediblePortion",
+  "includesNonAfricanData",
+  "waterG",
+  "ashG",
+  "calciumMg",
+  "ironMg",
+  "magnesiumMg",
+  "phosphorusMg",
+  "potassiumMg",
+  "zincMg",
+  "copperMg",
+  "manganeseMg",
+  "seleniumMcg",
+  "thiaminMg",
+  "riboflavinMg",
+  "niacinEquivMg",
+  "niacinMg",
+  "vitaminB6Mg",
+  "folateMcg",
+  "vitaminB12Mcg",
+  "vitaminCMg",
+  "betaCaroteneEquivMcg",
+  "retinolMcg",
+  "vitaminAReMcg",
+  "vitaminARaeMcg",
+  "vitaminDMcg",
+  "vitaminEMg",
+  "alphaTocopherolMg",
+  "phytateMg",
+  "cholesterolMg",
+  "saturatedFatG",
+  "monounsaturatedFatG",
+  "polyunsaturatedFatG",
+  "linoleicAcidG",
+  "alphaLinolenicAcidG",
+] as const;
+
+const MICRONUTRIENT_CSV_COLUMNS = [
+  "waterG",
+  "ashG",
+  "calciumMg",
+  "ironMg",
+  "magnesiumMg",
+  "phosphorusMg",
+  "potassiumMg",
+  "zincMg",
+  "copperMg",
+  "manganeseMg",
+  "seleniumMcg",
+  "thiaminMg",
+  "riboflavinMg",
+  "niacinEquivMg",
+  "niacinMg",
+  "vitaminB6Mg",
+  "folateMcg",
+  "vitaminB12Mcg",
+  "vitaminCMg",
+  "betaCaroteneEquivMcg",
+  "retinolMcg",
+  "vitaminAReMcg",
+  "vitaminARaeMcg",
+  "vitaminDMcg",
+  "vitaminEMg",
+  "alphaTocopherolMg",
+  "phytateMg",
+  "cholesterolMg",
+  "saturatedFatG",
+  "monounsaturatedFatG",
+  "polyunsaturatedFatG",
+  "linoleicAcidG",
+  "alphaLinolenicAcidG",
 ] as const;
 
 const REQUIRED_CSV_COLUMNS = [
@@ -545,6 +698,40 @@ const REQUIRED_CSV_COLUMNS = [
 ] as const;
 
 const NUMERIC_CSV_COLUMNS = new Set([
+  "ediblePortion",
+  "waterG",
+  "ashG",
+  "calciumMg",
+  "ironMg",
+  "magnesiumMg",
+  "phosphorusMg",
+  "potassiumMg",
+  "zincMg",
+  "copperMg",
+  "manganeseMg",
+  "seleniumMcg",
+  "thiaminMg",
+  "riboflavinMg",
+  "niacinEquivMg",
+  "niacinMg",
+  "vitaminB6Mg",
+  "folateMcg",
+  "vitaminB12Mcg",
+  "vitaminCMg",
+  "betaCaroteneEquivMcg",
+  "retinolMcg",
+  "vitaminAReMcg",
+  "vitaminARaeMcg",
+  "vitaminDMcg",
+  "vitaminEMg",
+  "alphaTocopherolMg",
+  "phytateMg",
+  "cholesterolMg",
+  "saturatedFatG",
+  "monounsaturatedFatG",
+  "polyunsaturatedFatG",
+  "linoleicAcidG",
+  "alphaLinolenicAcidG",
   "servingGrams",
   "energyKcal",
   "proteinG",
@@ -678,6 +865,19 @@ export function parseFoodCompositionCsv(text: string): FoodCsvParseResult {
         addedSugarG: numeric.addedSugarG,
         allergens: list(raw.allergens),
         ncdTags: list(raw.ncdTags),
+        sourceCode: raw.sourceCode || undefined,
+        ediblePortion: numeric.ediblePortion,
+        includesNonAfricanData:
+          raw.includesNonAfricanData === undefined ||
+          raw.includesNonAfricanData === ""
+            ? undefined
+            : raw.includesNonAfricanData.toLowerCase() === "true" ||
+              raw.includesNonAfricanData.toLowerCase() === "yes",
+        micronutrients: Object.fromEntries(
+          MICRONUTRIENT_CSV_COLUMNS.filter(
+            (column) => numeric[column] !== undefined,
+          ).map((column) => [column, numeric[column]]),
+        ),
       },
     });
   }
