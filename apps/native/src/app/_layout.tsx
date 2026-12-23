@@ -9,6 +9,7 @@ import { SystemBars } from "react-native-edge-to-edge";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppUpdatePrompt } from "../components/updates/AppUpdateModal";
+import { useTrinityStore } from "../store/useTrinityStore";
 import ConvexClientProvider from "./providers/ConvexClientProvider";
 
 // Keep the native splash screen visible until the custom font is ready.
@@ -20,6 +21,12 @@ export default function RootLayout() {
   const [loaded, error] = useFonts({
     Righteous_400Regular,
   });
+
+  const hydrateLanguage = useTrinityStore((state) => state.hydrateLanguage);
+
+  useEffect(() => {
+    void hydrateLanguage();
+  }, [hydrateLanguage]);
 
   useEffect(() => {
     if (loaded || error) {
