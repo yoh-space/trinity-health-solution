@@ -8,6 +8,7 @@
   --breakpoint-xl: 1440px;
 
   --color-primary: #0d87e1;
+  --color-marketing-ink: var(--color-marketing-forest);
   --color-marketing-primary: #1c573e;
   --color-marketing-canvas: #ffffff;
   --color-marketing-forest: #142f26;
@@ -103,4 +104,29 @@
     #0983df 127.55%
   );
   box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.25);
+}
+
+/* Shared client controls use the marketing palette across public and care views. */
+.client-dialog {
+  margin:auto; padding:0; width:min(32rem,94vw); max-height:92dvh; overflow:auto; overscroll-behavior:contain;
+  border-radius:1.5rem; background:var(--color-marketing-canvas); color:var(--color-marketing-forest);
+}
+.client-dialog::backdrop {background:color-mix(in srgb,var(--color-marketing-forest) 55%,transparent)}
+body:has(.client-dialog[open]) {overflow:hidden}
+.client-dialog.client-drawer {margin:0;width:min(19rem,88vw);height:100dvh;max-height:100dvh;border-radius:0 1rem 1rem 0}
+.client-action {
+  display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:2.75rem;
+  border-radius:2rem;padding:.625rem 1.25rem; font-size:.9375rem; font-weight:700; line-height:1.45;
+  background:var(--color-marketing-primary);color:var(--color-marketing-canvas);cursor:pointer;
+}
+.client-action:hover:not(:disabled){background:var(--color-marketing-forest)}
+.client-action.secondary{background:var(--color-marketing-sage);color:var(--color-marketing-primary)}
+.client-action.secondary:hover:not(:disabled){background:var(--color-marketing-line)}
+.client-action.danger{background:var(--color-marketing-alert)}
+.client-action:disabled{cursor:not-allowed;opacity:.65}
+.client-field{display:block;width:100%;padding:.75rem 1rem;border:1px solid var(--color-marketing-line);border-radius:.875rem;background:var(--color-marketing-canvas);color:var(--color-marketing-forest);font-size:1rem}
+.client-feedback{padding:1rem;border-radius:1rem;background:var(--color-marketing-sage);color:var(--color-marketing-forest);line-height:1.6}
+.client-feedback[role=alert]{color:var(--color-marketing-alert)}
+:is(.client-dialog,.client-portal,.client-notes,.guide) :is(input,textarea,select,summary,a,button):focus-visible,.client-action:focus-visible{
+ outline:3px solid var(--color-marketing-primary);outline-offset:3px;box-shadow:0 0 0 3px var(--color-marketing-canvas)
 }

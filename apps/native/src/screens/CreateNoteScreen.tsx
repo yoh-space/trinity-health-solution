@@ -95,14 +95,14 @@ export default function CreateNoteScreen() {
     }
 
     try {
-      await createNote({
+      const id=await createNote({
         title: noteTitle,
         content: noteContent,
         isSummary: isAdvancedSummarizationEnabled,
       });
-      router.replace("/(app)");
-    } catch (error) {
-      Alert.alert("Failed to create note", String(error));
+      router.replace({pathname:"/(app)/notes/[noteId]",params:{noteId:id}});
+    } catch {
+      Alert.alert("Couldn’t save note","Your draft is still here. Please try again.");
     }
   };
 

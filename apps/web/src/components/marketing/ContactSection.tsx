@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import {
@@ -156,8 +157,8 @@ export function ContactSection() {
               />
               <p className="text-sm font-bold text-marketing-primary">
                 {language === "am"
-                  ? "መልዕክቱን ለመላክ የኢሜይል መተግበሪያዎ ይከፈታል። እናመሰግናለን።"
-                  : "Your email app should open with your message. Thank you."}
+                  ? "በኢሜይል መተግበሪያዎ ረቂቁን ይመልከቱና ይላኩ።"
+                  : "Review the draft in your email app and press Send to finish."}
               </p>
               <p className="text-xs text-marketing-muted">
                 {language === "am"
@@ -174,6 +175,15 @@ export function ContactSection() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4 text-sm">
+              <p className="client-feedback">
+                {t(
+                  "For general enquiries only. Keep personal health details out of email.",
+                  "ለአጠቃላይ ጥያቄዎች ብቻ። የግል የጤና መረጃ በኢሜይል አይላኩ።",
+                )}{" "}
+                <Link className="underline" href="/portal/consultations/new">
+                  {t("Request private care", "የግል ምክክር ይጠይቁ")}
+                </Link>
+              </p>
               <div>
                 <label
                   htmlFor="message-name"
@@ -264,7 +274,7 @@ export function ContactSection() {
                 type="submit"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-marketing-primary px-4 py-3 font-semibold text-marketing-ivory hover:bg-marketing-forest"
               >
-                <span>{t("Continue to email", "ወደ ኢሜይል ይቀጥሉ")}</span>
+                <span>{t("Open email draft", "ወደ ኢሜይል ይቀጥሉ")}</span>
                 <Send size={13} />
               </button>
             </form>

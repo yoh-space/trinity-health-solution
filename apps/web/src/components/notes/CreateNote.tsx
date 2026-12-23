@@ -1,162 +1,118 @@
 "use client";
-
-import { Fragment, useRef, useState } from "react";
-import { Dialog, Transition } from "@headlessui/react";
-import Image from "next/image";
-import Checkbox from "./Checkbox";
+import { useState } from "react";
+import { useMarketingLanguage } from "../marketing/MarketingLanguageContext";
 import { anyApi } from "convex/server";
-import { useMutation, useQuery } from "convex/react";
-
+import { useQuery } from "convex/react";
+import { ClientDialog } from "../common/ClientDialog";
+import { useMutation } from "convex/react";
 export default function CreateNote() {
-  const [open, setOpen] = useState(false);
+  const { t } = useMarketingLanguage();
+  const [open, show] = useState(false);
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
-  const [isChecked, setIsChecked] = useState<boolean>(false);
-
-  const cancelButtonRef = useRef(null);
-
-  const createNote = useMutation(anyApi.notes.createNote);
-  const openaiKeySet = useQuery(anyApi.openai.openaiKeySet) ?? true;
-
-  const createUserNote = async () => {
-    await createNote({
-      title,
-      content,
-      isSummary: isChecked,
-    });
-    setOpen(false);
-  };
-
+  const [summary, choose] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, fail] = useState(false);
+  const create = useMutation(anyApi.notes.createNote);
+  const enabled = useQuery(anyApi.openai.openaiKeySet) === true;
+  const label = t("New note", "አዲስ ማስታወሻ");
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy || !title.trim() || !content.trim()) return;
+    setBusy(true);
+    fail(false);
+    try {
+      await create({
+        title: title.trim(),
+        content,
+        isSummary: enabled && summary,
+      });
+      show(false);
+      setTitle("");
+      setContent("");
+      choose(false);
+    } catch {
+      fail(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <>
-      <div className="flex justify-center items-center">
-        <button
-          onClick={() => setOpen(true)}
-          className="button text-[#EBECEF] flex gap-4 justify-center items-center text-center px-8 sm:px-16 py-2"
-        >
-          <Image
-            src={"/images/Add.png"}
-            width={40}
-            height={40}
-            alt="search"
-            className="float-right sm:w-[40px] sm:h-[40px] w-6 h-6"
-          />
-          <span className="text-[17px] sm:text-3xl not-italic font-medium leading-[79%] tracking-[-0.75px]">
-            {" "}
-            New Note
-          </span>
-        </button>
-      </div>
-
-      <Transition.Root show={open} as={Fragment}>
-        <Dialog
-          as="div"
-          className="relative z-10"
-          initialFocus={cancelButtonRef}
-          onClose={setOpen}
-        >
-          <Transition.Child
-            as={Fragment}
-            enter="ease-out duration-300"
-            enterFrom="opacity-0"
-            enterTo="opacity-100"
-            leave="ease-in duration-200"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
-          >
-            <div className="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" />
-          </Transition.Child>
-
-          <form className="fixed inset-0 z-10 w-screen overflow-y-auto">
-            <div className="flex min-h-full items-end justify-center p-2 text-center sm:items-center sm:p-0">
-              <Transition.Child
-                as={Fragment}
-                enter="ease-out duration-300"
-                enterFrom="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-                enterTo="opacity-100 translate-y-0 sm:scale-100"
-                leave="ease-in duration-200"
-                leaveFrom="opacity-100 translate-y-0 sm:scale-100"
-                leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
-              >
-                <Dialog.Panel className="relative transform overflow-hidden rounded-[10px] bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-[719px]">
-                  <div className="bg-white px-4 pb-4 pt-5 sm:p-8 sm:pb-4">
-                    <>
-                      <div className="mt-3  sm:mt-0 text-left">
-                        <Dialog.Title
-                          as="h3"
-                          className="text-black text-center text-xl sm:text-left sm:text-[35px] pb-6 sm:pb-8 not-italic font-semibold leading-[90.3%] tracking-[-0.875px]"
-                        >
-                          Create New Note
-                        </Dialog.Title>
-                        <div className="mt-2 space-y-3">
-                          <div className="pb-2">
-                            <label
-                              htmlFor="title"
-                              className=" text-black text-[17px] sm:text-2xl not-italic font-medium leading-[90.3%] tracking-[-0.6px]"
-                            >
-                              Title
-                            </label>
-                            <div className="mt-2">
-                              <input
-                                id="title"
-                                name="title"
-                                type="text"
-                                placeholder="Note Title"
-                                autoComplete="title"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                className="border shadow-[0px_1px_2px_0px_rgba(16,24,40,0.05)] rounded-lg border-solid border-[#D0D5DD] bg-white w-full py-2.5 px-[14px] text-black text-[17px] not-italic font-light leading-[90.3%] tracking-[-0.425px] sm:text-2xl"
-                              />
-                            </div>
-                          </div>
-
-                          <div className="">
-                            <label
-                              htmlFor="description"
-                              className=" text-black text-[17px] sm:text-2xl not-italic font-medium leading-[90.3%] tracking-[-0.6px]"
-                            >
-                              The Note
-                            </label>
-                            <div className="mt-2 pb-[18px]">
-                              <textarea
-                                id="description"
-                                name="description"
-                                rows={8}
-                                placeholder="Start your note "
-                                className="block w-full rounded-md border-0 py-1.5  border-[#D0D5DD] text-2xl shadow-xs ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-indigo-600  sm:leading-6 text-black text-[17px] not-italic font-light leading-[90.3%] tracking-[-0.425px] sm:text-2xl"
-                                value={content}
-                                onChange={(e) => setContent(e.target.value)}
-                              />
-                            </div>
-                            <p className="text-black text-[17px] sm:text-2xl not-italic font-medium leading-[90.3%] tracking-[-0.6px]">
-                              AI Features
-                            </p>
-                          </div>
-
-                          <Checkbox
-                            openaiKeySet={openaiKeySet}
-                            isChecked={isChecked}
-                            checkHandler={() => setIsChecked(!isChecked)}
-                          />
-                        </div>
-                      </div>
-                    </>
-                  </div>
-                  <div className=" px-4 py-3 mb-5 flex justify-center items-center">
-                    <button
-                      type="button"
-                      className="button text-white text-center text-[17px] sm:text-2xl not-italic font-semibold leading-[90.3%] tracking-[-0.6px] px-[70px] py-2"
-                      onClick={createUserNote}
-                    >
-                      Create
-                    </button>
-                  </div>
-                </Dialog.Panel>
-              </Transition.Child>
-            </div>
+      <button className="client-action" onClick={() => show(true)}>
+        {title || content ? t("Resume draft", "መጻፍ ይቀጥሉ") : label}
+      </button>
+      {open && (
+        <ClientDialog label={label} busy={busy} onClose={() => show(false)}>
+          <form onSubmit={submit}>
+            <fieldset disabled={busy} className="grid gap-5 p-6">
+              <h2 className="text-xl font-bold">{label}</h2>
+              <label>
+                {t("Title", "ርዕስ")}
+                <input
+                  required
+                  className="client-field"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                />
+              </label>
+              <label>
+                {t("Note", "ማስታወሻ")}
+                <textarea
+                  required
+                  rows={5}
+                  className="client-field"
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                />
+              </label>
+              {enabled ? (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={summary}
+                    onChange={(e) => choose(e.target.checked)}
+                  />{" "}
+                  {t(
+                    "Send this note to OpenAI for a summary",
+                    "ማጠቃለያ ለማግኘት ወደ OpenAI ይላኩ",
+                  )}
+                </label>
+              ) : (
+                <p className="text-marketing-muted">
+                  {t(
+                    "Summaries are unavailable. You can still save your note.",
+                    "ማጠቃለያ አይገኝም። ማስታወሻዎን ማስቀመጥ ይችላሉ።",
+                  )}
+                </p>
+              )}
+              {error && (
+                <p className="client-feedback" role="alert">
+                  {t(
+                    "Couldn’t save. Your draft is here. Try again.",
+                    "አልተቀመጠም። እንደገና ይሞክሩ።",
+                  )}
+                </p>
+              )}
+              <div className="flex flex-wrap justify-end gap-3">
+                <button
+                  type="button"
+                  className="client-action secondary"
+                  onClick={() => show(false)}
+                >
+                  {t("Close", "ዝጋ")}
+                </button>
+                <button
+                  className="client-action"
+                  disabled={!title.trim() || !content.trim()}
+                >
+                  {busy ? t("Saving…", "በማስቀመጥ ላይ…") : t("Save note", "አስቀምጥ")}
+                </button>
+              </div>
+            </fieldset>
           </form>
-        </Dialog>
-      </Transition.Root>
+        </ClientDialog>
+      )}
     </>
   );
 }

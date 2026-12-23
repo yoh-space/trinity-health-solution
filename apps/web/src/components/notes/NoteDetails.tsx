@@ -1,35 +1,50 @@
 "use client";
-
+import { useState } from "react";
+import { useMarketingLanguage } from "../marketing/MarketingLanguageContext";
 import { anyApi } from "convex/server";
 import { useQuery } from "convex/react";
-import ComplexToggle from "../home/ComplexToggle";
-import { useState } from "react";
-
-interface NoteDetailsProps {
-  noteId: string;
-}
-
-const NoteDetails = ({ noteId }: NoteDetailsProps) => {
-  const [isSummary, setIsSummary] = useState(false);
-  const currentNote = useQuery(anyApi.notes.getNote, { id: noteId }) as any;
-
+import Link from "next/link";
+import type { Note } from "./NoteItem";
+export default function NoteDetails({ noteId }: { noteId: string }) {
+  const { t } = useMarketingLanguage();
+  const [summary, show] = useState(false);
+  const note = useQuery(anyApi.notes.getNote, { id: noteId }) as
+    | Note
+    | null
+    | undefined;
   return (
-    <div className="container space-y-6 sm:space-y-9 py-20 px-[26px] sm:px-0">
-      <div className="flex justify-center items-center">
-        <ComplexToggle isSummary={isSummary} setIsSummary={setIsSummary} />
-      </div>
-      <h3 className="text-black text-center pb-5 text-xl sm:text-[32px] not-italic font-semibold leading-[90.3%] tracking-[-0.8px]">
-        {currentNote?.title}
-      </h3>
-      <p className="text-black text-xl sm:text-[28px] not-italic font-normal leading-[130.3%] tracking-[-0.7px]">
-        {!isSummary
-          ? currentNote?.content
-          : currentNote?.summary
-            ? currentNote?.summary
-            : "No Summary available"}
-      </p>
-    </div>
+    <>
+      <Link className="underline" href="/notes">
+        {t("All notes", "ሁሉም ማስታወሻዎች")}
+      </Link>
+      {!note ? (
+        <p role="status" className="client-feedback">
+          {note === undefined
+            ? t("Loading…", "በመጫን ላይ…")
+            : t("This note is unavailable.", "ማስታወሻው አይገኝም።")}
+        </p>
+      ) : (
+        <article className="space-y-5 break-words rounded-2xl bg-marketing-canvas p-6">
+          <h1 className="text-3xl font-bold">{note.title}</h1>
+          {note.summary ? (
+            <button
+              className="client-action secondary"
+              onClick={() => show(!summary)}
+            >
+              {summary
+                ? t("Show original", "ዋናውን አሳይ")
+                : t("Show summary", "ማጠቃለያ አሳይ")}
+            </button>
+          ) : (
+            <p className="text-marketing-muted">
+              {t("No summary available", "ማጠቃለያ አይገኝም")}
+            </p>
+          )}
+          <p className="whitespace-pre-wrap leading-relaxed">
+            {summary && note.summary ? note.summary : note.content}
+          </p>
+        </article>
+      )}
+    </>
   );
-};
-
-export default NoteDetails;
+}

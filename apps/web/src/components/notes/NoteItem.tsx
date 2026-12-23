@@ -1,29 +1,25 @@
 import Link from "next/link";
 import DeleteNote from "./DeleteNote";
-
-export interface NoteProps {
-  note: {
-    title: string;
-    _id: string;
-    _creationTime: number;
-  };
-  deleteNote: any;
-}
-
-const NoteItem = ({ note, deleteNote }: NoteProps) => {
-  return (
-    <div className="flex justify-between items-center h-[74px] bg-[#F9FAFB] py-5 px-5 sm:px-11 gap-x-5 sm:gap-x-10">
-      <Link href={`/notes/${note._id}`} className="flex-1">
-        <h1 className=" text-[#2D2D2D] text-[17px] sm:text-2xl not-italic font-normal leading-[114.3%] tracking-[-0.6px]">
-          {note.title}
-        </h1>
-      </Link>
-      <p className="hidden md:flex text-[#2D2D2D] text-center text-xl not-italic font-extralight leading-[114.3%] tracking-[-0.5px]">
-        {new Date(Number(note._creationTime)).toLocaleDateString()}
-      </p>
-      <DeleteNote deleteAction={() => deleteNote({ noteId: note._id })} />
-    </div>
-  );
+export type Note = {
+  _id: string;
+  title: string;
+  content: string;
+  summary?: string;
+  _creationTime: number;
 };
-
-export default NoteItem;
+export default function NoteItem({ note }: { note: Note }) {
+  return (
+    <li className="flex items-center gap-4 py-4">
+      <Link
+        className="min-w-0 flex-1 break-words font-bold hover:underline"
+        href={"/notes/" + note._id}
+      >
+        {note.title}
+      </Link>
+      <time className="hidden text-sm text-marketing-muted sm:block">
+        {new Date(note._creationTime).toLocaleDateString()}
+      </time>
+      <DeleteNote note={note} />
+    </li>
+  );
+}
