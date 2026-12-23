@@ -17,6 +17,8 @@ import {
   serviceRoute,
   type Service,
 } from "../constants/serviceRoutes";
+import { useState } from "react";
+import { welcomeCopy } from "../components/welcome/welcomeCopy";
 import { useTrinityStore } from "../store/useTrinityStore";
 
 export default function OnboardingScreen({
@@ -29,8 +31,13 @@ export default function OnboardingScreen({
   const { isLoaded, isSignedIn } = useAuth();
   const router = useRouter();
   const compact = useWindowDimensions().height < 680;
-  const am = useTrinityStore((s) => s.language) === "am";
+  const language = useTrinityStore((s) => s.language);
+  const am = language === "am";
   const setLanguage = useTrinityStore((s) => s.setLanguage);
+  // First run separates welcome from goal choice (UX Phase 1); guest
+  // Home (home=true) keeps the everyday service directory.
+  const [step, setStep] = useState<"welcome" | "goal">("welcome");
+  const copy = welcomeCopy[language];
   function go(path: string) {
     finish?.();
     if (home) router.push(path as Href);
@@ -52,16 +59,69 @@ export default function OnboardingScreen({
             <Text style={styles.link}>{am ? "English" : "አማርኛ"}</Text>
           </Pressable>
         </View>
-        <Text
-          accessibilityRole="header"
-          style={[
-            styles.title,
-            compact && { marginTop: 4, marginBottom: 12, fontSize: 26 },
-          ]}
-        >
-          {am ? "በምን እንርዳዎ?" : "How can we help?"}
-        </Text>
-        {!isLoaded ? (
+        {!home && step === "welcome" ? (
+          <View>
+            <Text style={styles.eyebrow}>{copy.eyebrow}</Text>
+            <Text accessibilityRole="header" style={styles.welcomeTitle}>
+              {copy.headlineFirst} {copy.headlineSecond}
+            </Text>
+            <Text style={styles.welcomeBody}>{copy.introduction}</Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setStep("goal")}
+              style={({ pressed }) => [
+                styles.primary,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={styles.primaryLabel}>{copy.begin}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              style={styles.skip}
+              onPress={() =>
+                go(isSignedIn ? "/(app)/(tabs)" : "/public/home")
+              }
+            >
+              <Text style={styles.link}>
+                {am ? "ወደ መነሻ ይሂዱ" : "Explore as guest"}
+              </Text>
+            </Pressable>
+            {!isSignedIn && (
+              <Pressable
+                accessibilityRole="button"
+                style={styles.skip}
+                onPress={() => go("/(auth)/sign-in")}
+              >
+                <Text style={styles.link}>{am ? "ይግቡ" : "Sign in"}</Text>
+              </Pressable>
+            )}
+            <Text style={styles.privacyNote}>{copy.privacyNote}</Text>
+          </View>
+        ) : (
+          <>
+            {!home && (
+              <Pressable
+                accessibilityRole="button"
+                style={styles.back}
+                onPress={() => setStep("welcome")}
+              >
+                <Ionicons name="chevron-back" size={18} color={c.primary} />
+                <Text style={styles.link}>{am ? "ተመለስ" : "Back"}</Text>
+              </Pressable>
+            )}
+            <Text
+              accessibilityRole="header"
+              style={[
+                styles.title,
+                compact && { marginTop: 4, marginBottom: 12, fontSize: 26 },
+              ]}
+            >
+              {am ? "በምን እንርዳዎ?" : "How can we help?"}
+            </Text>
+          </>
+        )}
+        {!home && step === "welcome" ? null : !isLoaded ? (
           <ActivityIndicator color={c.primary} />
         ) : (
           <>
@@ -163,5 +223,49 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: c.sage },
   link: { fontWeight: "600", fontSize: 16, color: c.primary },
-  skip: { alignItems: "center", padding: 16, marginTop: 10 },
+  skip: { alignItems: "center", padding: 16, marginTop: 10, minHeight: 48 },
+  eyebrow: {
+    color: c.primary,
+    fontSize: 13,
+    fontWeight: "700",
+    letterSpacing: 1.2,
+    marginTop: 28,
+  },
+  welcomeTitle: {
+    fontSize: 38,
+    lineHeight: 46,
+    fontWeight: "700",
+    letterSpacing: -0.8,
+    color: c.ink,
+    marginTop: 12,
+  },
+  welcomeBody: {
+    fontSize: 17,
+    lineHeight: 26,
+    color: c.muted,
+    marginTop: 16,
+    marginBottom: 28,
+  },
+  primary: {
+    backgroundColor: c.primary,
+    borderRadius: 16,
+    minHeight: 56,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  primaryLabel: { color: c.surface, fontSize: 17, fontWeight: "700" },
+  privacyNote: {
+    textAlign: "center",
+    color: c.muted,
+    fontSize: 14,
+    marginTop: 8,
+  },
+  back: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    minHeight: 48,
+    marginTop: 8,
+  },
 });
