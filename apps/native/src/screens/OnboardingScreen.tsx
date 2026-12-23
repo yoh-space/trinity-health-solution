@@ -125,6 +125,57 @@ export default function OnboardingScreen({
           <ActivityIndicator color={c.primary} />
         ) : (
           <>
+            {home && (
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => go(serviceRoute("meals", !!isSignedIn))}
+                  style={({ pressed }) => [
+                    styles.featured,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Ionicons
+                    name={services.meals[2]}
+                    color={c.primary}
+                    size={28}
+                  />
+                  <Text style={styles.featuredLabel}>
+                    {services.meals[am ? 1 : 0]}
+                  </Text>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={18}
+                    color={c.muted}
+                  />
+                </Pressable>
+                <View style={styles.shortcuts}>
+                  {(["opal", "learn", "calculator"] as Service[]).map(
+                    (key) => (
+                      <Pressable
+                        accessibilityRole="button"
+                        key={key}
+                        onPress={() => go(serviceRoute(key, !!isSignedIn))}
+                        style={({ pressed }) => [
+                          styles.shortcut,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <Ionicons
+                          name={services[key][2]}
+                          color={c.primary}
+                          size={22}
+                        />
+                        <Text style={styles.shortcutLabel}>
+                          {services[key][am ? 1 : 0]}
+                        </Text>
+                      </Pressable>
+                    ),
+                  )}
+                </View>
+                <Text style={styles.privacyNote}>{copy.privacyNote}</Text>
+              </>
+            )}
             <View style={styles.list}>
               {(Object.keys(services) as Service[])
                 .filter((key) => !home || key !== "opal")
@@ -260,6 +311,47 @@ const styles = StyleSheet.create({
     color: c.muted,
     fontSize: 14,
     marginTop: 8,
+  },
+  featured: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: c.sage,
+    borderWidth: 1,
+    borderColor: c.line,
+    borderRadius: 22,
+    paddingHorizontal: 18,
+    paddingVertical: 20,
+    minHeight: 72,
+    marginBottom: 12,
+  },
+  featuredLabel: {
+    color: c.ink,
+    fontSize: 19,
+    fontWeight: "700",
+    flex: 1,
+    lineHeight: 26,
+  },
+  shortcuts: { flexDirection: "row", gap: 12, marginBottom: 12 },
+  shortcut: {
+    flex: 1,
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: c.surface,
+    borderWidth: 1,
+    borderColor: c.line,
+    borderRadius: 18,
+    paddingHorizontal: 8,
+    paddingVertical: 16,
+    minHeight: 88,
+    justifyContent: "center",
+  },
+  shortcutLabel: {
+    color: c.ink,
+    fontSize: 14,
+    fontWeight: "600",
+    textAlign: "center",
+    lineHeight: 19,
   },
   back: {
     flexDirection: "row",
