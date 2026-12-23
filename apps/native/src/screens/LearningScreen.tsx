@@ -175,7 +175,7 @@ export default function LearningScreen({initialTopic="all",onBack}:{initialTopic
               <Ionicons name="library-outline" size={18} color="#287544" />
             </View>
             <Text style={styles.sectionTitle}>
-              {am ? "ለእርስዎ የተመረጠ" : "Picked for you"}
+              {am ? "ትምህርቶች" : "Lessons"}
             </Text>
           </View>
           <View style={styles.sectionCount}>

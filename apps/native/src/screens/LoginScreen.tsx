@@ -31,6 +31,7 @@ const LoginScreen = () => {
   );
   const { startSSOFlow } = useSSO();
   const authReturnTo = useTrinityStore((state) => state.authReturnTo);
+  const am = useTrinityStore((state) => state.language) === "am";
 
   const { setActive: activate } = useClerk();
   const { signIn, isLoaded: canSignIn } = useSignIn();
@@ -57,7 +58,9 @@ const LoginScreen = () => {
               });
         if (result.status !== "complete" || !result.createdSessionId) {
           setError(
-            "Additional verification required. Please contact Trinity for help.",
+            am
+              ? "ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።"
+              : "Additional verification required. Please contact Trinity for help.",
           );
           return;
         }
@@ -91,15 +94,18 @@ const LoginScreen = () => {
       }
     } catch {
       setError(
-        mode
-          ? "Check your code or request a new one."
-          : "Unable to send a code. Check your email or use Google.",
+        am
+          ? "ትክክለኛ ኢሜይል ወይም ስልክ ቁጥር ያስገቡ።"
+          : mode
+            ? "Check your code or request a new one."
+            : "Unable to send a code. Check your email or use Google.",
       );
     } finally {
       setBusy(false);
     }
   }
   const onPress = async ({ strategy }: { strategy: OAuthStrategy }) => {
+    setError("");
     try {
       const { createdSessionId, setActive } = await startSSOFlow({
         strategy,
@@ -130,7 +136,11 @@ const LoginScreen = () => {
         return;
       }
 
-      console.error("OAuth error", err);
+      setError(
+        am
+          ? "ኢንተርኔትዎን ያረጋግጡና እንደገና ይሞክሩ።"
+          : "Google sign-in did not finish. Try again or continue with email.",
+      );
     }
   };
 
@@ -144,8 +154,14 @@ const LoginScreen = () => {
           source={require("./assets/icon.png")} // Ensure the correct path to your logo image file
           style={styles.logo}
         /> */}
-        <Text style={styles.title}>Log in to your account</Text>
-        <Text style={styles.subtitle}>Welcome! Please login below.</Text>
+        <Text style={styles.title}>
+          {am ? "ይግቡ ወይም መለያ ይፍጠሩ" : "Log in to your account"}
+        </Text>
+        <Text style={styles.subtitle}>
+          {am
+            ? "ጥያቄዎን ለመጠበቅና በመለያዎ ለማስቀመጥ መጀመሪያ ይግቡ ወይም መለያ ይፍጠሩ።"
+            : "Welcome! Please login below."}
+        </Text>
         <TouchableOpacity
           style={styles.buttonGoogle}
           onPress={() => {
@@ -154,14 +170,14 @@ const LoginScreen = () => {
         >
           <GoogleIcon size={20} />
           <Text style={{ ...styles.buttonText, color: "#344054" }}>
-            Continue with Google
+            {am ? "በጉግል ወይም በስልክ ይግቡ" : "Continue with Google"}
           </Text>
         </TouchableOpacity>
 
         <TextInput
           style={styles.buttonGoogle}
-          accessibilityLabel="Email address"
-          placeholder="Email address"
+          accessibilityLabel={am ? "የኢሜይል አድራሻ" : "Email address"}
+          placeholder={am ? "የኢሜይል አድራሻ" : "Email address"}
           autoCapitalize="none"
           autoComplete="email"
           keyboardType="email-address"

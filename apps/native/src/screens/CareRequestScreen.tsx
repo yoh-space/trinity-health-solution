@@ -155,6 +155,7 @@ export default function CareRequestScreen() {
   const requests = useQuery(api.careRequests.listMine);
   const createRequest = useMutation(api.careRequests.create);
   const [requestType, setRequestType] = useState<RequestType>("clinical");
+  const [careTab, setCareTab] = useState<"new" | "mine">("new");
   const review = useReview(
     requestType,
     useLocalSearchParams<{ person?: string }>().person,
@@ -275,7 +276,31 @@ export default function CareRequestScreen() {
             body={t.serviceNoticeBody}
           />
 
-          {submittedId ? (
+          <View style={styles.careTabs}>
+            {(["new", "mine"] as const).map((value) => (
+              <Pressable
+                key={value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: careTab === value }}
+                onPress={() => setCareTab(value)}
+                style={[
+                  styles.careTab,
+                  careTab === value && styles.careTabSelected,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.careTabLabel,
+                    careTab === value && styles.careTabLabelSelected,
+                  ]}
+                >
+                  {value === "new" ? t.newRequest : t.myRequests}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {careTab === "mine" ? null : submittedId ? (
             <View style={styles.successCard} accessibilityRole="alert">
               <Ionicons
                 name="checkmark-circle-outline"
@@ -448,6 +473,7 @@ export default function CareRequestScreen() {
             </>
           )}
 
+          {careTab === "mine" && (
           <View style={styles.requestsSection}>
             <Text style={styles.sectionTitle}>{t.myRequests}</Text>
             {!requests?.length ? (
@@ -465,19 +491,20 @@ export default function CareRequestScreen() {
                       {t[request.status as RequestStatus]}
                     </Text>
                   </View>
-                  <Text style={styles.requestReference}>
-                    {t.reference}: {request._id}
-                  </Text>
                   <Text style={styles.requestDate}>
                     {t.date}:{" "}
                     {new Date(request.createdAt).toLocaleDateString(
                       language === "am" ? "am-ET" : "en-US",
                     )}
                   </Text>
+                  <Text selectable style={styles.requestReference}>
+                    {t.reference}: {request._id}
+                  </Text>
                 </View>
               ))
             )}
           </View>
+          )}
 
           <Pressable
             accessibilityRole="button"
@@ -562,6 +589,25 @@ function Notice({
 }
 
 const styles = StyleSheet.create({
+  careTabs: {
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: "#E8F5EC",
+    borderRadius: 16,
+    padding: 6,
+    marginVertical: 16,
+  },
+  careTab: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+  },
+  careTabSelected: { backgroundColor: "#FFFFFF" },
+  careTabLabel: { color: "#527061", fontSize: 15, fontWeight: "600", textAlign: "center" },
+  careTabLabelSelected: { color: "#14532D", fontWeight: "700" },
   safeArea: { backgroundColor: "#F7FAF7", flex: 1 },
   keyboardView: { flex: 1 },
   content: { padding: 18, paddingBottom: 34 },

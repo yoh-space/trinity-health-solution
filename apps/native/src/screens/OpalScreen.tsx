@@ -586,6 +586,13 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
               )}
             </ScrollView>
 
+            {/* Emergency guidance stays visible (UX Phase 4) */}
+            <Text accessibilityRole="alert" style={styles.emergencyNote}>
+              {am
+                ? "ለአስቸኳይ እርዳታ ወደ ጤና ተቋም ይሂዱ።"
+                : "For urgent care, contact emergency services immediately."}
+            </Text>
+
             {/* Chat composer */}
             <View style={styles.composerSection}>
               <View style={styles.composer}>
@@ -664,6 +671,14 @@ function Session({ family }: { family: ReturnType<typeof useOpalPerson> }) {
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
+  emergencyNote: {
+    color: "#7A271F",
+    fontSize: 13,
+    fontWeight: "600",
+    textAlign: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
   safeArea: { backgroundColor: "#F8FBF8", flex: 1 },
   keyboardView: { flex: 1 },
   conversationScroll: { flex: 1 },
