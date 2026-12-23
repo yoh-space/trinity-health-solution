@@ -1,3 +1,4 @@
+import { clientColors as c } from "../../constants/clientColors";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { View } from "react-native";
@@ -34,23 +35,23 @@ export default function PublicTabs() {
             : {
                 home: "Home",
                 learn: "Learn",
-                food: "Meals",
+                food: "Nutrition",
                 care: "Care",
-                profile: "You",
+                profile: "Profile",
               };
 
           return {
             headerShown: false,
-            tabBarActiveTintColor: "#087A3D",
-            tabBarInactiveTintColor: "#7B897E",
+            tabBarActiveTintColor: c.primary,
+            tabBarInactiveTintColor: c.muted,
             tabBarStyle: {
-              backgroundColor: "#FFFFFF",
-              borderTopColor: "#E3EBE4",
+              backgroundColor: c.surface,
+              borderTopColor: c.line,
               height: 66 + insets.bottom,
               paddingBottom: 8 + insets.bottom,
               paddingTop: 7,
             },
-            tabBarLabelStyle: { fontFamily: "Righteous_400Regular", fontSize: 14 },
+            tabBarLabelStyle: { fontWeight: "600", fontSize: 12 },
             tabBarIcon: ({ color, size }) => (
               <Ionicons
                 color={color}
@@ -63,12 +64,13 @@ export default function PublicTabs() {
         }}
       >
         <Tabs.Screen name="home" />
-        <Tabs.Screen name="learn" />
+        <Tabs.Screen name="learn" options={{ href: null }} />
         <Tabs.Screen name="food" />
         <Tabs.Screen name="care" />
         <Tabs.Screen name="profile" />
         <Tabs.Screen name="saved" options={{ href: null }} />
         <Tabs.Screen name="opal" options={{ href: null }} />
+        <Tabs.Screen name="community" options={{ href: null }} />
         <Tabs.Screen name="settings" options={{ href: null }} />
         <Tabs.Screen name="infant-feeding" options={{ href: null }} />
         <Tabs.Screen

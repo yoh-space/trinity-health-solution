@@ -1,3 +1,4 @@
+import {Action} from "../components/ServicePage";
 import {Pantry} from "../components/ServiceControls";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "@clerk/expo";
@@ -194,7 +195,8 @@ export default function FoodIdeasScreen() {
           <View style={styles.headerActions}><Pressable accessibilityLabel={am ? "የተቀመጡ ትምህርቶች" : "Saved lessons"} onPress={() => router.push(savedRoute as Href)} style={styles.headerIcon}><Ionicons name="bookmark-outline" size={18} color="#365B41" /></Pressable><Pressable accessibilityLabel={am ? "መገለጫ እና ቅንብሮች" : "Profile and settings"} onPress={() => router.push(profileRoute as Href)} style={styles.headerIcon}><Ionicons name="settings-outline" size={18} color="#365B41" /></Pressable></View>
         </View>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Text style={styles.eyebrow}>{am ? "በኩሽና ውስጥ እንጀምር" : "LET’S START IN THE KITCHEN"}</Text>
+          <Action label={am?"የምግብ ፍላጎቴን አስላ":"Calculate nutrition needs"} onPress={()=>router.push("/calculator" as Href)}/>
+          <Action label={am?"የሕፃን አመጋገብ":"Infant feeding"} onPress={()=>router.push("/public/infant-feeding" as Href)}/>
           <Pantry/><Text style={styles.title}>{am ? "ካለዎት ነገር ጥሩ ነገር ይስሩ።" : "One meal idea from\nwhat you have."}</Text>
           <Text style={styles.subtitle}>{am ? "የተለመዱ ግብዓቶች። ለቤተሰብ ጠረጴዛ ቀላል ሀሳቦች።" : "For a longer schedule, use the full meal planner above."}</Text>
           <View style={styles.section}><Text style={styles.sectionTitle}><Text style={styles.step}>01</Text> {am ? "በኩሽናዎ ምን አለ?" : "What’s in your kitchen?"}</Text><View style={styles.ingredientGrid}>{ingredients.map((item) => <GuestChoiceChip key={item.id} compact label={am ? item.am : item.en} selected={selectedIngredients.includes(item.id)} onPress={() => toggleIngredient(item.id)} />)}</View></View>

@@ -1,3 +1,4 @@
+import {useAuth} from "@clerk/expo";
 import { useState } from "react";
 import { Button, Linking, Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -5,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTrinityStore } from "../store/useTrinityStore";
 const channel = "https://t.me/Trinity_health_solution";
 export default function CommunityScreen() {
+  const {isSignedIn}=useAuth();
   const am = useTrinityStore((s) => s.language) === "am";
   const [failed, fail] = useState(false);
   const router = useRouter();
@@ -47,7 +49,7 @@ export default function CommunityScreen() {
       )}
       <Button
         title={am ? "ወደ መነሻ" : "Go home"}
-        onPress={() => router.replace("/(app)/(tabs)")}
+        onPress={() => router.replace(isSignedIn?"/(app)/(tabs)":"/public/home")}
       />
     </View>
   );

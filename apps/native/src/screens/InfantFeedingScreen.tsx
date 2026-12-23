@@ -37,8 +37,9 @@ export default function InfantFeedingScreen() {
   const language = useTrinityStore((state) => state.language);
   const am = language === "am";
   const router = useRouter();
-  const { person } = useLocalSearchParams<{ person?: string }>();
+  const { person:requestedPerson } = useLocalSearchParams<{ person?: string }>();
   const { isAuthenticated } = useConvexAuth();
+  const person=isAuthenticated?requestedPerson:undefined;
   const family = useQuery(
     anyApi.dashboard.listProfiles,
     person && isAuthenticated ? {} : "skip",
@@ -188,7 +189,7 @@ export default function InfantFeedingScreen() {
             ? "የመመገብ ወይም የእድገት ስጋት ካለ የጤና ባለሙያን ያነጋግሩ።"
             : "Contact a qualified health professional for feeding or growth concerns."}
         </Text>
-        <Text onPress={() => router.back()} style={styles.back}>
+        <Text onPress={() => router.canGoBack()?router.back():router.replace(isAuthenticated?"/(app)/(tabs)":"/public/home")} style={styles.back}>
           {am ? "ተመለስ" : "Back"}
         </Text>
       </ScrollView>

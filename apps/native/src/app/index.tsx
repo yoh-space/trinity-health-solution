@@ -4,7 +4,7 @@ import { Redirect, type Href } from "expo-router";
 import { useEffect, useState } from "react";
 import { AUTHENTICATED_HOME_TABS } from "../constants/authRoutes";
 import { isStaffRoleId, staffDashboardPath } from "../lib/staffRoles";
-import WelcomeScreen from "../screens/WelcomeScreen";
+import OnboardingScreen from "../screens/OnboardingScreen";
 
 const welcomeSeenKey = "trinity-welcome-seen";
 
@@ -44,7 +44,6 @@ export default function IndexScreen() {
 
       try {
         hasSeenWelcome = await readWelcomeSeen();
-
       } catch {
         // Keep the welcome screen available if local storage is unavailable.
       }
@@ -62,10 +61,14 @@ export default function IndexScreen() {
   }, []);
 
   if (showWelcome === null) return null;
-  if (showWelcome) return <WelcomeScreen finish={()=>void markWelcomeSeen().catch(()=>{})}/>;
+
   if (!isLoaded || (isSignedIn && !userLoaded)) return null;
 
   const roleClaim = user?.publicMetadata.role;
+  if (showWelcome && !isStaffRoleId(roleClaim))
+    return (
+      <OnboardingScreen finish={() => void markWelcomeSeen().catch(() => {})} />
+    );
   const destination = isSignedIn
     ? isStaffRoleId(roleClaim)
       ? staffDashboardPath(roleClaim)

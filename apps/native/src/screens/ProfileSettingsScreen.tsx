@@ -373,7 +373,7 @@ export default function ProfileSettingsScreen() {
               <View style={styles.cardBody}>
                 <Text style={styles.cardTitle}>{text.profileCardTitle}</Text>
                 <Text style={styles.cardSummary}>{text.healthProfileHint}</Text>
-                <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={()=>router.push("/(app)/health-profile" as Href)}><Text style={styles.secondaryButtonText}>{am?"የጤና መገለጫዬ":"My health profile"}</Text></Pressable>
+                {isSignedIn && <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={()=>router.push("/(app)/health-profile" as Href)}><Text style={styles.secondaryButtonText}>{am?"የጤና መገለጫዬ":"My health profile"}</Text></Pressable>}
               </View>
             </View>
             <View style={styles.profileStatus}>
@@ -388,7 +388,7 @@ export default function ProfileSettingsScreen() {
               ]}
             >
               <View style={styles.secondaryButtonContent}>
-                <Text style={styles.secondaryButtonText}>{text.profileCta}</Text>
+                <Text style={styles.secondaryButtonText}>{am?"አገልግሎት ይምረጡ":"Choose a service"}</Text>
                 <Ionicons name="arrow-forward" size={16} color="#0A5C26" />
               </View>
             </Pressable>
@@ -414,6 +414,7 @@ export default function ProfileSettingsScreen() {
         </View>
 
         <View style={styles.section}>
+          <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={()=>router.push((isSignedIn?"/(app)/(tabs)/community":"/public/community") as Href)}><Text style={styles.secondaryButtonText}>{am?"ማህበረሰብ":"Community"}</Text></Pressable>
           <SectionHeading title={text.saved} />
           <Pressable
             accessibilityRole="button"

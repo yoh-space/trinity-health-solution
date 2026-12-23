@@ -129,7 +129,7 @@ function isValidEmail(value: string) {
 
 function isValidPhone(value: string) {
   const digits = value.replace(/\D/g, "");
-  return digits.length >= 7 && digits.length <= 15;
+  return /^\+?[\d ().-]+$/.test(value.trim()) && digits.length >= 7 && digits.length <= 15;
 }
 
 export default function CareRequestScreen() {
@@ -160,7 +160,8 @@ export default function CareRequestScreen() {
     useLocalSearchParams<{ person?: string }>().person,
   );
   const [contactMethod, setContactMethod] = useState<ContactMethod>("email");
-  const [contactDetails, setContactDetails] = useState("");
+  const [contacts,setContacts]=useState({email:"",phone:""});
+  const contactDetails=contacts[contactMethod];
   const [requestSummary, setRequestSummary] = useState("");
   const [consented, setConsented] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -172,6 +173,7 @@ export default function CareRequestScreen() {
       : isValidPhone(contactDetails);
 
   const submitRequest = async () => {
+    if (isSubmitting || review.busy) return;
     if (!contactValid) {
       Alert.alert(t.invalidContact);
       return;
@@ -205,7 +207,7 @@ export default function CareRequestScreen() {
     setSubmittedId(null);
     setRequestType("clinical");
     setContactMethod("email");
-    setContactDetails("");
+    setContacts({email:"",phone:""});
     setRequestSummary("");
     setConsented(false);
   };
@@ -334,7 +336,6 @@ export default function CareRequestScreen() {
                       key={method}
                       onPress={() => {
                         if (method !== contactMethod) {
-                          setContactDetails("");
                           setContactMethod(method);
                         }
                       }}
@@ -375,7 +376,7 @@ export default function CareRequestScreen() {
                   contactMethod === "email" ? "email-address" : "phone-pad"
                 }
                 maxLength={254}
-                onChangeText={setContactDetails}
+                onChangeText={value=>setContacts(previous=>({...previous,[contactMethod]:value}))}
                 placeholder={
                   contactMethod === "email"
                     ? t.emailPlaceholder
@@ -428,13 +429,13 @@ export default function CareRequestScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{
-                  disabled: !consented || !contactValid || isSubmitting,
+                  disabled: !consented || !contactValid || review.busy || isSubmitting,
                 }}
-                disabled={!consented || !contactValid || isSubmitting}
+                disabled={!consented || !contactValid || review.busy || isSubmitting}
                 onPress={() => void submitRequest()}
                 style={({ pressed }) => [
                   styles.submitButton,
-                  (!consented || !contactValid || isSubmitting) &&
+                  (!consented || !contactValid || review.busy || isSubmitting) &&
                     styles.submitDisabled,
                   pressed && styles.pressed,
                 ]}

@@ -1,3 +1,4 @@
+import {clientColors as c} from "../../../constants/clientColors";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import { View } from "react-native";
@@ -15,15 +16,15 @@ export default function TrinityTabs() {
         learn: "ትምህርት",
         food: "ምግብ",
         care: "እንክብካቤ",
-        profile: "የእርስዎ",
+        profile: "መገለጫ",
         community: "ማህበረሰብ",
       }
     : {
         index: "Home",
         learn: "Learn",
-        food: "Meals",
+        food: "Nutrition",
         care: "Care",
-        profile: "You",
+        profile: "Profile",
         community: "Community",
       };
 
@@ -41,16 +42,16 @@ export default function TrinityTabs() {
       <Tabs
         screenOptions={({ route }) => ({
           headerShown: false,
-          tabBarActiveTintColor: "#087A3D",
-          tabBarInactiveTintColor: "#738278",
+          tabBarActiveTintColor: c.primary,
+          tabBarInactiveTintColor: c.muted,
           tabBarStyle: {
-            backgroundColor: "#FFFFFF",
-            borderTopColor: "#DCE9DE",
+            backgroundColor: c.surface,
+            borderTopColor: c.line,
             height: 66 + insets.bottom,
             paddingBottom: 8 + insets.bottom,
             paddingTop: 7,
           },
-          tabBarLabelStyle: { fontFamily: "Righteous_400Regular", fontSize: 14 },
+          tabBarLabelStyle: { fontWeight:"600", fontSize: 12 },
           tabBarIcon: ({ color, size }) => (
             <Ionicons
               color={color}
@@ -62,10 +63,10 @@ export default function TrinityTabs() {
         })}
       >
         <Tabs.Screen name="index" />
-        <Tabs.Screen name="learn" />
+        <Tabs.Screen name="learn" options={{href:null}} />
         <Tabs.Screen name="food" />
         <Tabs.Screen name="care" />
-        <Tabs.Screen name="community" />
+        <Tabs.Screen name="community" options={{href:null}} />
         <Tabs.Screen name="profile" />
         <Tabs.Screen name="saved" options={{ href: null }} />
         <Tabs.Screen name="opal" options={{ href: null }} />

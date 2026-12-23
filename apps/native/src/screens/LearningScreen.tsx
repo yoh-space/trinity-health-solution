@@ -1,3 +1,4 @@
+import {Action} from "../components/ServicePage";
 import {useBookmarks} from "../../../../packages/backend/lib/useBookmarks";
 import {useAuth} from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
@@ -31,11 +32,11 @@ const topics = [
   { key: "sexual-and-reproductive-health", en: "Sexual & reproductive health", am: "የጾታና የመራቢያ ጤና" },
 ];
 
-export default function LearningScreen() {
+export default function LearningScreen({initialTopic="all",onBack}:{initialTopic?:string;onBack?:()=>void}={}) {
   const router = useRouter();
   const {isSignedIn}=useAuth();
   const [search, setSearch] = useState("");
-  const [activeTopic, setActiveTopic] = useState("all");
+  const [activeTopic, setActiveTopic] = useState(initialTopic);
   const published = useQuery(anyApi.education.listPublished) as
     | EducationItem[]
     | undefined;
@@ -78,6 +79,7 @@ export default function LearningScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {onBack && <Action label={am?"‹ ተመለስ":"‹ Back"} onPress={onBack}/>}
         <View style={styles.header}>
           <View>
             <Text style={styles.brand}>TRINITY</Text>
