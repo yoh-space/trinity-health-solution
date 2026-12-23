@@ -4,7 +4,13 @@ import { Button } from "react-native";
 import { useQuery, useConvexAuth } from "convex/react";
 import { anyApi } from "convex/server";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTrinityStore } from "../store/useTrinityStore";
 
@@ -105,14 +111,35 @@ export default function InfantFeedingScreen() {
             {am ? "በመጫን ላይ…" : "Loading reviewed guidance…"}
           </Text>
         ) : null}
-        {!person &&
-          ageBands.map((b) => (
-            <Button
-              key={b.id}
-              title={am ? b.am : b.en}
-              onPress={() => choose(b.id)}
-            />
-          ))}
+        {!person && (
+          <View style={styles.ageGrid}>
+            {ageBands.map((b) => {
+              const selected = choice === b.id;
+              return (
+                <Pressable
+                  key={b.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => choose(b.id)}
+                  style={({ pressed }) => [
+                    styles.ageTile,
+                    selected && styles.ageTileSelected,
+                    pressed && styles.ageTilePressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.ageTileLabel,
+                      selected && styles.ageTileLabelSelected,
+                    ]}
+                  >
+                    {am ? b.am : b.en}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
         {ageBands
           .filter(
             (b) =>
@@ -168,6 +195,43 @@ export default function InfantFeedingScreen() {
                         ).join(" ")}
                       </Text>
                     </View>
+                    {(am
+                      ? plan.referralTriggersAm
+                      : plan.referralTriggers
+                    ).length > 0 && (
+                      <View style={styles.referralBox}>
+                        <Text style={styles.referralLabel}>
+                          {am ? "የጤና ባለሙያ ያነጋግሩ" : "When to seek care"}
+                        </Text>
+                        {(am
+                          ? plan.referralTriggersAm
+                          : plan.referralTriggers
+                        ).map((trigger) => (
+                          <Text key={trigger} style={styles.referralText}>
+                            • {trigger}
+                          </Text>
+                        ))}
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() =>
+                            router.push({
+                              pathname: "/(app)/(tabs)/care",
+                              params: person ? { person } : {},
+                            })
+                          }
+                          style={({ pressed }) => [
+                            styles.referralAction,
+                            pressed && styles.ageTilePressed,
+                          ]}
+                        >
+                          <Text style={styles.referralActionLabel}>
+                            {am
+                              ? "የጤና ባለሙያ ያነጋግሩ"
+                              : "Contact Trinity for individual feeding guidance"}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    )}
                     <Text style={styles.version}>
                       {am
                         ? `የመመሪያ ስሪት ${plan.version}`
@@ -269,6 +333,51 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     marginTop: 4,
+  },
+  ageGrid: { gap: 10, marginTop: 16 },
+  ageTile: {
+    minHeight: 56,
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+    borderColor: "#DCE7DD",
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  ageTileSelected: { backgroundColor: "#E8F5EC", borderColor: "#16803F" },
+  ageTilePressed: { opacity: 0.85 },
+  ageTileLabel: { color: "#1D3023", fontSize: 16, fontWeight: "600" },
+  ageTileLabelSelected: { color: "#14532D" },
+  referralBox: {
+    backgroundColor: "#FDECEA",
+    borderColor: "#F2C6C2",
+    borderRadius: 12,
+    borderWidth: 1,
+    marginTop: 12,
+    padding: 12,
+  },
+  referralLabel: { color: "#7A271F", fontSize: 15, fontWeight: "700" },
+  referralText: {
+    color: "#6B3A35",
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 6,
+  },
+  referralAction: {
+    minHeight: 48,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#B3261E",
+    borderRadius: 12,
+    marginTop: 12,
+    paddingHorizontal: 16,
+  },
+  referralActionLabel: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "700",
+    textAlign: "center",
   },
   version: {
     color: "#829187",
