@@ -64,6 +64,8 @@ export default function FoodIdeasScreen() {
   const [profileConsent, setProfileConsent] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState("");
+  // Phase 3 split: quick idea vs full plan, selections preserved.
+  const [mode, setMode] = useState<"idea" | "plan">("idea");
 
   const resetIdea = () => {
     setError("");
@@ -195,9 +197,40 @@ export default function FoodIdeasScreen() {
           <View style={styles.headerActions}><Pressable accessibilityLabel={am ? "የተቀመጡ ትምህርቶች" : "Saved lessons"} onPress={() => router.push(savedRoute as Href)} style={styles.headerIcon}><Ionicons name="bookmark-outline" size={18} color="#365B41" /></Pressable><Pressable accessibilityLabel={am ? "መገለጫ እና ቅንብሮች" : "Profile and settings"} onPress={() => router.push(profileRoute as Href)} style={styles.headerIcon}><Ionicons name="settings-outline" size={18} color="#365B41" /></Pressable></View>
         </View>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <Action label={am?"የምግብ ፍላጎቴን አስላ":"Calculate nutrition needs"} onPress={()=>router.push("/calculator" as Href)}/>
-          <Action label={am?"የሕፃን አመጋገብ":"Infant feeding"} onPress={()=>router.push("/public/infant-feeding" as Href)}/>
-          <Pantry/><Text style={styles.title}>{am ? "ካለዎት ነገር ጥሩ ነገር ይስሩ።" : "One meal idea from\nwhat you have."}</Text>
+          <View style={styles.modeTabs}>
+            {(["idea", "plan"] as const).map((value) => (
+              <Pressable
+                key={value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: mode === value }}
+                onPress={() => setMode(value)}
+                style={[
+                  styles.modeTab,
+                  mode === value && styles.modeTabSelected,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.modeTabLabel,
+                    mode === value && styles.modeTabLabelSelected,
+                  ]}
+                >
+                  {value === "idea"
+                    ? am
+                      ? "የምግብ ሀሳብ"
+                      : "One meal idea"
+                    : am
+                      ? "የምግብ ዕቅድ"
+                      : "My plan"}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          <View style={{ display: mode === "plan" ? "flex" : "none" }}>
+            <Pantry />
+          </View>
+          <View style={{ display: mode === "idea" ? "flex" : "none" }}>
+          <Text style={styles.title}>{am ? "ካለዎት ነገር ጥሩ ነገር ይስሩ።" : "One meal idea from\nwhat you have."}</Text>
           <Text style={styles.subtitle}>{am ? "የተለመዱ ግብዓቶች። ለቤተሰብ ጠረጴዛ ቀላል ሀሳቦች።" : "For a longer schedule, use the full meal planner above."}</Text>
           <View style={styles.section}><Text style={styles.sectionTitle}><Text style={styles.step}>01</Text> {am ? "በኩሽናዎ ምን አለ?" : "What’s in your kitchen?"}</Text><View style={styles.ingredientGrid}>{ingredients.map((item) => <GuestChoiceChip key={item.id} compact label={am ? item.am : item.en} selected={selectedIngredients.includes(item.id)} onPress={() => toggleIngredient(item.id)} />)}</View></View>
           <View style={styles.customIngredients}>
@@ -383,6 +416,9 @@ export default function FoodIdeasScreen() {
             </View>
             <Ionicons name="chevron-forward" size={18} color="#6C8975" />
           </Pressable>
+          </View>
+          <Action label={am?"የምግብ ፍላጎቴን አስላ":"Calculate nutrition needs"} onPress={()=>router.push("/calculator" as Href)}/>
+          <Action label={am?"የሕፃን አመጋገብ":"Infant feeding"} onPress={()=>router.push("/public/infant-feeding" as Href)}/>
           <View style={styles.bottomSpace} />
         </ScrollView>
         <Pressable accessibilityLabel="Ask Opal" onPress={() => router.push(opalRoute as Href)} style={styles.opal}><Ionicons name="chatbubble-ellipses-outline" size={17} color="#FFFFFF" /><Text style={styles.opalText}>Ask Opal</Text></Pressable>
@@ -392,6 +428,25 @@ export default function FoodIdeasScreen() {
 }
 
 const styles = StyleSheet.create({
+  modeTabs: {
+    flexDirection: "row",
+    gap: 8,
+    backgroundColor: "#E8F5EC",
+    borderRadius: 16,
+    padding: 6,
+    marginBottom: 16,
+  },
+  modeTab: {
+    flex: 1,
+    minHeight: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    paddingHorizontal: 12,
+  },
+  modeTabSelected: { backgroundColor: "#FFFFFF" },
+  modeTabLabel: { color: "#527061", fontSize: 16, fontWeight: "600" },
+  modeTabLabelSelected: { color: "#14532D", fontWeight: "700" },
   safeArea: { backgroundColor: "#F7FAF7", flex: 1 },
   page: { flex: 1 },
   header: {
