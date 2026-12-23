@@ -21,6 +21,8 @@ import { HomeLessonCard } from "../components/public/HomeLessonCard";
 import { HomeQuickLink } from "../components/public/HomeQuickLink";
 import { homeCopy } from "../components/public/homeContent";
 import { AUTHENTICATED_HOME_TABS, opalRouteFor } from "../constants/authRoutes";
+import { resolveHomeDestination } from "../constants/homeDestinations";
+import { pickTodayRequest } from "../lib/todayPriority";
 import { useTrinityStore } from "../store/useTrinityStore";
 
 // ─── Static fallback services (shown if Convex has no published services yet) ──
@@ -69,9 +71,14 @@ const STATIC_SERVICES = [
 ];
 
 export default function TrinityHomeScreen() {
-  const liveServices = useQuery(anyApi.services.listPublished);
-  const router = useRouter();
   const { isSignedIn } = useAuth();
+  const liveServices = useQuery(anyApi.services.listPublished);
+  const myRequests = useQuery(
+    anyApi.careRequests.listMine,
+    isSignedIn ? {} : "skip",
+  );
+  const todayRequest = isSignedIn ? pickTodayRequest(myRequests) : null;
+  const router = useRouter();
   const {language}=useTrinityStore();
  const {savedIds,toggleSaved}=useBookmarks();
  function signInToSave(id:string){
@@ -137,6 +144,40 @@ export default function TrinityHomeScreen() {
             <Text style={styles.welcome}>{copy.welcome}</Text>
             <Text style={styles.subtitle}>{copy.subtitle}</Text>
           </View>
+
+          {todayRequest && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push("/(app)/(tabs)/care" as Href)}
+              style={({ pressed }) => [
+                styles.todayCard,
+                pressed && styles.heroPressed,
+              ]}
+            >
+              <Ionicons name="people-outline" size={22} color="#287544" />
+              <View style={styles.todayText}>
+                <Text style={styles.todayTitle}>
+                  {language === "am"
+                    ? "የቅርብ ጊዜ ጥያቄዎችዎ"
+                    : "Your recent requests"}
+                </Text>
+                <Text style={styles.todayStatus}>
+                  {todayRequest.status === "contacted"
+                    ? language === "am"
+                      ? "ተገናኝተዋል"
+                      : "Contacted"
+                    : todayRequest.status === "inReview"
+                      ? language === "am"
+                        ? "በግምገማ ላይ"
+                        : "In review"
+                      : language === "am"
+                        ? "ተልኳል"
+                        : "Submitted"}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color="#527061" />
+            </Pressable>
+          )}
 
           <Pressable
             accessibilityRole="button"
@@ -315,18 +356,14 @@ export default function TrinityHomeScreen() {
                   pressed && styles.serviceCardPressed,
                 ]}
                 onPress={() => {
-                  const url = service.href;
-                  if (url.startsWith("http")) {
-                    void Linking.openURL(url);
+                  const destination = resolveHomeDestination(
+                    service.href,
+                    !!isSignedIn,
+                  );
+                  if (destination.kind === "external") {
+                    void Linking.openURL(destination.url);
                   } else {
-                    // Deep-link or just navigate to opal tab for in-app links
-                    if (url.includes("ask-opal") || url.includes("opal")) {
-                      router.push(opalRouteFor(isSignedIn) as Href);
-                    } else if (url.includes("learn")) {
-                      router.push(isSignedIn ? "/(app)/(tabs)/learn" : "/public/learn" as Href);
-                    } else {
-                      router.push(isSignedIn ? "/(app)/(tabs)/care" : "/public/care" as Href);
-                    }
+                    router.push(destination.path as Href);
                   }
                 }}
                 accessibilityRole="button"
@@ -362,6 +399,22 @@ export default function TrinityHomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  todayCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: "#E8F5EC",
+    borderWidth: 1,
+    borderColor: "#D8EBDD",
+    borderRadius: 20,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    minHeight: 72,
+    marginBottom: 16,
+  },
+  todayText: { flex: 1, gap: 2 },
+  todayTitle: { color: "#123B27", fontSize: 17, fontWeight: "700" },
+  todayStatus: { color: "#527061", fontSize: 15, fontWeight: "600" },
   safeArea: { backgroundColor: "#F5F8F4", flex: 1 },
   scrollContent: { paddingBottom: 94 },
   content: { paddingHorizontal: 18, paddingTop: 8 },
