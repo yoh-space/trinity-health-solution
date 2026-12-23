@@ -1,4 +1,5 @@
 export const clientColors = {
+  danger: "#B3261E",
   primary: "#087A3D",
   surface: "#FFFFFF",
   overlay: "rgba(5, 26, 15, 0.58)",

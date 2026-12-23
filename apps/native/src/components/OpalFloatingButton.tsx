@@ -8,15 +8,18 @@ type OpalFloatingButtonProps = {
   href: Href;
 };
 
-export default function OpalFloatingButton({
-  href,
-}: OpalFloatingButtonProps) {
+export default function OpalFloatingButton({ href }: OpalFloatingButtonProps) {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
   const language = useTrinityStore((state) => state.language);
 
-  if (pathname.endsWith("/opal") || pathname.includes("/article/")) return null;
+  if (
+    pathname.endsWith("/profile") ||
+    pathname.endsWith("/opal") ||
+    pathname.includes("/article/")
+  )
+    return null;
 
   const label = language === "am" ? "ኦፓልን ይጠይቁ" : "Ask Opal";
 
