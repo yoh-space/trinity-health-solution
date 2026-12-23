@@ -317,7 +317,14 @@ const years=date?Number(today.slice(0,4))-Number(date.slice(0,4))-Number(today.s
                     {calcResult.bmi} kg/m²
                     <Text style={styles.bmiCategory}>
                       {"  "}
-                      {calcResult.bmiCategory}
+                      {am
+                        ? {
+                            underweight: "ዝቅተኛ ክብደት",
+                            healthy: "መደበኛ ክብደት",
+                            overweight: "ከመጠን በላይ",
+                            obesity: "ውፍረት",
+                          }[calcResult.bmiCategory]
+                        : calcResult.bmiCategory}
                     </Text>
                   </Text>
                 </View>
