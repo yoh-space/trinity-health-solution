@@ -73,3 +73,18 @@ Admin → Catalog & Content Studio → Nutrition Studio:
    per entry or bulk-approve the selected page. Approval stamps the
    reviewer. Changed approved rows are reported on re-import, never
    silently applied.
+
+## EFCT 2025 Phase C (2026-12-23)
+
+Source: EPHI and FAO (2025), Ethiopian Food Composition Table 2025
+(condensed table, per 100 g edible portion). Commercial use is
+permitted with EPHI acknowledgement and no implied endorsement —
+attribution must show wherever values are displayed.
+
+The import contract now also carries optional `sourceCode`,
+`ediblePortion`, `includesNonAfricanData`, and a `micronutrients`
+object (33 components: minerals, vitamins, fatty-acid fractions,
+water/ash, phytate, cholesterol). CSV columns use the same names.
+Trace/<LOD source cells import as blank, never zero. Rows without
+a Ge'ez Amharic name are held out of the draft import until the
+naming pass; allergen/NCD annotation is a separate clinical step.

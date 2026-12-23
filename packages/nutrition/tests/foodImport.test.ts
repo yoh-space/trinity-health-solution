@@ -88,3 +88,39 @@ test("equality drives idempotent re-import", () => {
     true,
   );
 });
+
+test("micronutrients validate, normalize and compare for idempotency", async () => {
+  const { validateFoodImportRow, foodEntriesEqual } = await import(
+    "../src/index.ts"
+  );
+  const row = {
+    canonicalName: "Test Teff",
+    nameAm: "ጤፍ",
+    foodGroup: "Cereals",
+    basis: "per100g" as const,
+    energyKcal: 367,
+    proteinG: 13.3,
+    carbohydrateG: 73.1,
+    fatG: 2.4,
+    sourceCode: "010100",
+    ediblePortion: 1,
+    includesNonAfricanData: false,
+    micronutrients: { ironMg: 7.6, calciumMg: 180 },
+  };
+  const ok = validateFoodImportRow(row, 0);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.value?.micronutrients?.ironMg, 7.6);
+  assert.equal(foodEntriesEqual(ok.value!, { ...ok.value }), true);
+  assert.equal(
+    foodEntriesEqual(ok.value!, {
+      ...ok.value,
+      micronutrients: { ironMg: 1 },
+    }),
+    false,
+  );
+  const bad = validateFoodImportRow(
+    { ...row, micronutrients: { ironMg: -1 } },
+    0,
+  );
+  assert.equal(bad.ok, false);
+});
