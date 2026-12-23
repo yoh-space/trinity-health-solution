@@ -17,7 +17,7 @@ import {
 import { ClientProfileMenu } from "@/components/common/ClientProfileMenu";
 import { Wordmark } from "./Wordmark";
 import { useMarketingLanguage } from "./MarketingLanguageContext";
-import { marketingNavigation } from "./marketingNavigation";
+import { headerNavigation } from "./marketingNavigation";
 import styles from "./MarketingHeader.module.css";
 
 export function MarketingHeader() {
@@ -31,7 +31,7 @@ export function MarketingHeader() {
   const toggle = useRef<HTMLButtonElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const transparent = home && !scrolled;
-  const links = marketingNavigation(t);
+  const links = headerNavigation(t);
 
   function close() {
     setGroup(null);

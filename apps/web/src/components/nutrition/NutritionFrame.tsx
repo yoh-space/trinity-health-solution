@@ -4,7 +4,7 @@ import { createContext, useReducer, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { useMarketingLanguage } from "../marketing/MarketingLanguageContext";
-import { marketingNavigation } from "../marketing/marketingNavigation";
+import { nutritionTools } from "../marketing/marketingNavigation";
 import type { EnergyEstimate } from "@/lib/nutrition/energyEstimate";
 
 export const NutritionContext = createContext<{
@@ -25,9 +25,7 @@ export const NutritionContext = createContext<{
 export function NutritionFrame({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { t } = useMarketingLanguage();
-  const links = marketingNavigation(t).find(
-    (x) => x.id === "nutrition",
-  )!.items!;
+  const links = nutritionTools(t);
   return (
     <>
       {path !== "/nutrition" && (

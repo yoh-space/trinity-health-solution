@@ -2,13 +2,11 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Intro } from "../marketing/Guide";
-import { marketingNavigation } from "../marketing/marketingNavigation";
+import { nutritionTools } from "../marketing/marketingNavigation";
 import { useMarketingLanguage } from "../marketing/MarketingLanguageContext";
 export function NutritionHub() {
   const { t } = useMarketingLanguage();
-  const tools = marketingNavigation(t).find(
-    (link) => link.id === "nutrition",
-  )!.items!;
+  const tools = nutritionTools(t);
   return (
     <>
       <Intro

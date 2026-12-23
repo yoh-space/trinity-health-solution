@@ -3,7 +3,6 @@ import {
   BookOpen,
   Heart,
   Leaf,
-  MessageCircle,
   Calculator,
   Table2,
   ClipboardList,
@@ -17,60 +16,12 @@ export const serviceAnchors = {
   child: "wash-infection-prevention",
 };
 
-export function marketingNavigation(t: (en: string, am: string) => string) {
+type Translate = (en: string, am: string) => string;
+
+/** Full nutrition tools list — hub cards and in-section "All tools". */
+export function nutritionTools(t: Translate) {
   return [
-    { id: "home", href: "/", label: t("Home", "ዋና ገጽ") },
-    {
-      id: "services",
-      label: t("Services", "አገልግሎቶች"),
-      href: "/services",
-      items: [
-        {
-          icon: Stethoscope,
-          href: `/services#${serviceAnchors.maternal}`,
-          label: t("Maternal care", "የእናቶች እንክብካቤ"),
-          detail: t(
-            "Planning for pregnancy and prenatal care",
-            "የእርግዝና ዝግጅትና ክትትል",
-          ),
-        },
-        {
-          icon: Heart,
-          href: `/services#${serviceAnchors.breastfeeding}`,
-          label: t("Breastfeeding support", "የጡት ማጥባት ድጋፍ"),
-          detail: t("Feeding and lactation guidance", "የጡት ወተትና የአመጋገብ ምክር"),
-        },
-        {
-          icon: Baby,
-          href: `/services#${serviceAnchors.child}`,
-          label: t("Infant & child care", "የጨቅላና የህፃናት እንክብካቤ"),
-          detail: t(
-            "Safe water, hygiene and infection prevention",
-            "ንጹህ ውሃ፣ ንጽህናና በሽታን መከላከል",
-          ),
-        },
-        {
-          icon: Utensils,
-          href: "/nutrition",
-          label: t("Nutrition & dietetics", "ምግብና አመጋገብ"),
-          detail: t(
-            "Meal planning and nutrition tools",
-            "የምግብ ዕቅድና የአመጋገብ መሣሪያዎች",
-          ),
-        },
-        {
-          icon: MessageCircle,
-          href: "/ask-opal",
-          label: t("Ask Opal", "ኦፓልን ይጠይቁ"),
-          detail: t("Ask a question about family health", "ስለቤተሰብ ጤና ይጠይቁ"),
-        },
-      ],
-    },
-    {
-      id: "nutrition",
-      label: t("Nutrition", "አመጋገብ"),
-      href: "/nutrition",
-      items: [
+
         {
           icon: Leaf,
           href: "/nutrition",
@@ -119,7 +70,68 @@ export function marketingNavigation(t: (en: string, am: string) => string) {
           label: t("My recipes", "የምግብ አሰራሮቼ"),
           detail: t("Add ingredients and servings", "ግብዓቶችንና መጠንን ያስገቡ"),
         },
+        ];
+}
+
+/**
+ * Consolidated header navigation. Food composition and My recipes
+ * stay reachable from the Nutrition hub and "All tools", not the
+ * header; Ask Opal is carried by the header CTA alone.
+ */
+export function headerNavigation(t: Translate) {
+  const tools = nutritionTools(t);
+  const headerTools = tools.filter(
+    (tool) =>
+      tool.href !== "/nutrition/food-composition" &&
+      tool.href !== "/nutrition/recipes",
+  );
+  return [
+    { id: "home", href: "/", label: t("Home", "ዋና ገጽ") },
+    {
+      id: "services",
+      label: t("Services", "አገልግሎቶች"),
+      href: "/services",
+      items: [
+        {
+          icon: Stethoscope,
+          href: `/services#${serviceAnchors.maternal}`,
+          label: t("Maternal care", "የእናቶች እንክብካቤ"),
+          detail: t(
+            "Planning for pregnancy and prenatal care",
+            "የእርግዝና ዝግጅትና ክትትል",
+          ),
+        },
+        {
+          icon: Heart,
+          href: `/services#${serviceAnchors.breastfeeding}`,
+          label: t("Breastfeeding support", "የጡት ማጥባት ድጋፍ"),
+          detail: t("Feeding and lactation guidance", "የጡት ወተትና የአመጋገብ ምክር"),
+        },
+        {
+          icon: Baby,
+          href: `/services#${serviceAnchors.child}`,
+          label: t("Infant & child care", "የጨቅላና የህፃናት እንክብካቤ"),
+          detail: t(
+            "Safe water, hygiene and infection prevention",
+            "ንጹህ ውሃ፣ ንጽህናና በሽታን መከላከል",
+          ),
+        },
+        {
+          icon: Utensils,
+          href: "/nutrition",
+          label: t("Nutrition & dietetics", "ምግብና አመጋገብ"),
+          detail: t(
+            "Meal planning and nutrition tools",
+            "የምግብ ዕቅድና የአመጋገብ መሣሪያዎች",
+          ),
+        },
       ],
+    },
+    {
+      id: "nutrition",
+      label: t("Nutrition", "አመጋገብ"),
+      href: "/nutrition",
+      items: headerTools,
     },
     { id: "learn", href: "/learn", label: t("Learn", "ትምህርቶች") },
     { id: "products", href: "/products", label: t("Products", "ምርቶች") },
