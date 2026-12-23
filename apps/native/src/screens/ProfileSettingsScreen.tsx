@@ -314,6 +314,13 @@ export default function ProfileSettingsScreen() {
                   onPress={() => router.push("/(app)/(tabs)/saved" as Href)}
                 />
               )}
+              {isSignedIn && (
+                <Row
+                  icon="document-text-outline"
+                  label={am ? "የእኔ ማስታወሻዎች" : "My notes"}
+                  onPress={() => router.push("/(app)/notes" as Href)}
+                />
+              )}
               <Row
                 icon="people-outline"
                 label={am ? "ማህበረሰብ" : "Community"}

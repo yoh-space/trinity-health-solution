@@ -80,7 +80,25 @@ export default function StaffTeamScreen({ role }: { role: StaffRoleId }) {
     }
   };
 
-  const toggleMemberActive = async (
+  const toggleMemberActive = (
+    member: (typeof team.results)[number],
+  ) => {
+    if (!member.clerkUserId) return;
+    Alert.alert(
+      member.active ? "Deactivate staff member?" : "Reactivate staff member?",
+      `${member.displayName} will ${member.active ? "lose" : "regain"} directory access.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: member.active ? "Deactivate" : "Reactivate",
+          style: member.active ? "destructive" : "default",
+          onPress: () => void applyMemberActive(member),
+        },
+      ],
+    );
+  };
+
+  const applyMemberActive = async (
     member: (typeof team.results)[number],
   ) => {
     if (!member.clerkUserId) return;
