@@ -1,5 +1,6 @@
 import { useAuth } from "@clerk/expo";
 import { Ionicons } from "@expo/vector-icons";
+import { ImageBackground } from "react-native";
 import { useRouter, type Href } from "expo-router";
 import {
   useWindowDimensions,
@@ -37,6 +38,7 @@ export default function OnboardingScreen({
   // First run separates welcome from goal choice (UX Phase 1); guest
   // Home (home=true) keeps the everyday service directory.
   const [step, setStep] = useState<"welcome" | "goal">("welcome");
+  const [goal, setGoal] = useState<Service | null>(null);
   const copy = welcomeCopy[language];
   function go(path: string) {
     finish?.();
@@ -61,11 +63,32 @@ export default function OnboardingScreen({
         </View>
         {!home && step === "welcome" ? (
           <View>
-            <Text style={styles.eyebrow}>{copy.eyebrow}</Text>
-            <Text accessibilityRole="header" style={styles.welcomeTitle}>
-              {copy.headlineFirst} {copy.headlineSecond}
+            <ImageBackground
+              source={require("../assets/images/health-worker-consultation.jpg")}
+              resizeMode="cover"
+              imageStyle={styles.welcomeImage}
+              style={styles.welcomeHero}
+              accessibilityLabel={
+                am
+                  ? "የጤና ባለሙያ ከቤተሰብ ጋር ሲመክር"
+                  : "A health worker supporting a family"
+              }
+            >
+              <View style={styles.heroShade} />
+              <View style={styles.heroCopy}>
+                <Text style={styles.eyebrow}>
+                  {am ? "TRINITY HEALTH" : "TRINITY HEALTH"}
+                </Text>
+                <Text accessibilityRole="header" style={styles.welcomeTitle}>
+                  {copy.headlineFirst} {copy.headlineSecond}
+                </Text>
+              </View>
+            </ImageBackground>
+            <Text style={styles.welcomeBody}>
+              {am
+                ? "ለእርስዎና ለቤተሰብዎ የሚስማማ የአመጋገብ እና የጤና መመሪያ።"
+                : "Practical nutrition and health guidance, shaped around you and your family."}
             </Text>
-            <Text style={styles.welcomeBody}>{copy.introduction}</Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => setStep("goal")}
@@ -74,14 +97,15 @@ export default function OnboardingScreen({
                 pressed && styles.pressed,
               ]}
             >
-              <Text style={styles.primaryLabel}>{copy.begin}</Text>
+              <Text style={styles.primaryLabel}>
+                {am ? "ጀምር" : "Get started"}
+              </Text>
+              <Ionicons name="arrow-forward" size={20} color={c.surface} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
               style={styles.skip}
-              onPress={() =>
-                go(isSignedIn ? "/(app)/(tabs)" : "/public/home")
-              }
+              onPress={() => go(isSignedIn ? "/(app)/(tabs)" : "/public/home")}
             >
               <Text style={styles.link}>
                 {am ? "ወደ መነሻ ይሂዱ" : "Explore as guest"}
@@ -110,23 +134,29 @@ export default function OnboardingScreen({
                 <Text style={styles.link}>{am ? "ተመለስ" : "Back"}</Text>
               </Pressable>
             )}
-            <Text
-              accessibilityRole="header"
-              style={[
-                styles.title,
-                compact && { marginTop: 4, marginBottom: 12, fontSize: 26 },
-              ]}
-            >
-              {am ? "በምን እንርዳዎ?" : "How can we help?"}
-            </Text>
-          </>
-        )}
-        {!home && step === "welcome" ? null : !isLoaded ? (
-          <ActivityIndicator color={c.primary} />
-        ) : (
-          <>
+            <View style={styles.goalHeading}>
+              <Text accessibilityRole="header" style={styles.title}>
+                {am
+                  ? "ዛሬ ምን ላይ ማተኮር ይፈልጋሉ?"
+                  : "What would you like to focus on?"}
+              </Text>
+              <View
+                style={styles.progressTrack}
+                accessibilityLabel={am ? "ደረጃ 2 ከ 2" : "Step 2 of 2"}
+              >
+                <View style={styles.progressFill} />
+              </View>
+              <Text style={styles.goalHint}>
+                {am
+                  ? "ከዚህ ጀምሩ፤ ምርጫዎን በኋላ መቀየር ይችላሉ።"
+                  : "Choose what matters today. You can change this later."}
+              </Text>
+            </View>
             {home && (
               <>
+                <Text style={styles.homeEyebrow}>
+                  {am ? "ዛሬ ለእርስዎ" : "A GOOD PLACE TO START"}
+                </Text>
                 <Pressable
                   accessibilityRole="button"
                   onPress={() => go(serviceRoute("meals", !!isSignedIn))}
@@ -143,66 +173,127 @@ export default function OnboardingScreen({
                   <Text style={styles.featuredLabel}>
                     {services.meals[am ? 1 : 0]}
                   </Text>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={18}
-                    color={c.muted}
-                  />
+                  <Ionicons name="chevron-forward" size={18} color={c.muted} />
                 </Pressable>
                 <View style={styles.shortcuts}>
-                  {(["opal", "learn", "calculator"] as Service[]).map(
-                    (key) => (
-                      <Pressable
-                        accessibilityRole="button"
-                        key={key}
-                        onPress={() => go(serviceRoute(key, !!isSignedIn))}
-                        style={({ pressed }) => [
-                          styles.shortcut,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Ionicons
-                          name={services[key][2]}
-                          color={c.primary}
-                          size={22}
-                        />
-                        <Text style={styles.shortcutLabel}>
-                          {services[key][am ? 1 : 0]}
-                        </Text>
-                      </Pressable>
-                    ),
-                  )}
-                </View>
-                <Text style={styles.privacyNote}>{copy.privacyNote}</Text>
-              </>
-            )}
-            <View style={styles.list}>
-              {(Object.keys(services) as Service[])
-                .filter((key) => !home || key !== "opal")
-                .map((key) => {
-                  const item = services[key];
-                  return (
+                  {(["infant", "care", "learn"] as Service[]).map((key) => (
                     <Pressable
                       accessibilityRole="button"
                       key={key}
                       onPress={() => go(serviceRoute(key, !!isSignedIn))}
                       style={({ pressed }) => [
-                        styles.row,
-                        compact && { minHeight: 50, paddingVertical: 10 },
+                        styles.shortcut,
                         pressed && styles.pressed,
                       ]}
                     >
-                      <Ionicons name={item[2]} color={c.primary} size={22} />
-                      <Text style={styles.label}>{item[am ? 1 : 0]}</Text>
+                      <Ionicons
+                        name={services[key][2]}
+                        color={c.primary}
+                        size={22}
+                      />
+                      <Text style={styles.shortcutLabel}>
+                        {services[key][am ? 1 : 0]}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text style={styles.homeSection}></Text>
+              </>
+            )}
+            {!home && (
+              <>
+                <View style={styles.goalGrid}>
+                  {(
+                    ["meals", "calculator", "infant", "maternal"] as Service[]
+                  ).map((key) => {
+                    const item = services[key];
+                    const selected = goal === key;
+                    return (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected }}
+                        key={key}
+                        onPress={() => setGoal(key)}
+                        style={({ pressed }) => [
+                          styles.goalCard,
+                          selected && styles.goalSelected,
+                          pressed && styles.pressed,
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.goalIcon,
+                            selected && styles.goalIconSelected,
+                          ]}
+                        >
+                          <Ionicons
+                            name={item[2]}
+                            color={selected ? c.surface : c.primary}
+                            size={24}
+                          />
+                        </View>
+                        <Text style={styles.goalLabel}>{item[am ? 1 : 0]}</Text>
+                        <Ionicons
+                          name={
+                            selected
+                              ? "checkmark-circle"
+                              : "arrow-forward-circle-outline"
+                          }
+                          color={selected ? c.primary : c.subtle}
+                          size={21}
+                        />
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                <View style={styles.secondaryGoals}>
+                  <Text style={styles.secondaryHeading}>
+                    {am ? "ወይም ይመልከቱ" : "Or explore"}
+                  </Text>
+                  {(["care", "opal", "learn"] as Service[]).map((key) => (
+                    <Pressable
+                      key={key}
+                      accessibilityRole="button"
+                      onPress={() => go(serviceRoute(key, !!isSignedIn))}
+                      style={({ pressed }) => [
+                        styles.secondaryRow,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <Ionicons
+                        name={services[key][2]}
+                        size={19}
+                        color={c.primary}
+                      />
+                      <Text style={styles.secondaryLabel}>
+                        {services[key][am ? 1 : 0]}
+                      </Text>
                       <Ionicons
                         name="chevron-forward"
                         size={17}
                         color={c.muted}
                       />
                     </Pressable>
-                  );
-                })}
-            </View>
+                  ))}
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={!goal}
+                  onPress={() => goal && go(serviceRoute(goal, !!isSignedIn))}
+                  style={({ pressed }) => [
+                    styles.primary,
+                    styles.continueButton,
+                    !goal && styles.disabled,
+                    pressed && goal && styles.pressed,
+                  ]}
+                >
+                  <Text style={styles.primaryLabel}>
+                    {am ? "ቀጥል" : "Continue"}
+                  </Text>
+                  <Ionicons name="arrow-forward" size={20} color={c.surface} />
+                </Pressable>
+              </>
+            )}
             {!home && (
               <Pressable
                 accessibilityRole="button"
@@ -275,6 +366,102 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: c.sage },
   link: { fontWeight: "600", fontSize: 16, color: c.primary },
   skip: { alignItems: "center", padding: 16, marginTop: 10, minHeight: 48 },
+  welcomeHero: {
+    minHeight: 300,
+    borderRadius: 26,
+    overflow: "hidden",
+    justifyContent: "flex-end",
+    marginTop: 22,
+    backgroundColor: c.heading,
+  },
+  welcomeImage: { borderRadius: 26 },
+  heroShade: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(5, 26, 15, 0.44)",
+  },
+  heroCopy: { padding: 22 },
+  goalHeading: { marginBottom: 14 },
+  goalHint: { color: c.muted, fontSize: 15, lineHeight: 22, marginTop: 8 },
+  progressTrack: {
+    height: 4,
+    backgroundColor: c.line,
+    borderRadius: 4,
+    marginTop: 10,
+    overflow: "hidden",
+  },
+  progressFill: {
+    width: "100%",
+    height: "100%",
+    backgroundColor: c.primary,
+    borderRadius: 4,
+  },
+  goalGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  goalCard: {
+    width: "48%",
+    minHeight: 136,
+    backgroundColor: c.surface,
+    borderColor: c.line,
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 14,
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  goalSelected: {
+    backgroundColor: c.sage,
+    borderColor: c.primary,
+    borderWidth: 2,
+  },
+  goalIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: c.sage,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  goalIconSelected: { backgroundColor: c.primary },
+  goalLabel: {
+    flex: 1,
+    color: c.ink,
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: "700",
+  },
+  secondaryGoals: { marginTop: 18 },
+  secondaryHeading: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: c.muted,
+    marginBottom: 4,
+  },
+  secondaryRow: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.line,
+    paddingHorizontal: 8,
+  },
+  secondaryLabel: { flex: 1, color: c.ink, fontSize: 15, fontWeight: "600" },
+  continueButton: { marginTop: 18, marginBottom: 14 },
+  disabled: { opacity: 0.48 },
+  homeEyebrow: {
+    color: c.primary,
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 1.2,
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  homeSection: {
+    color: c.ink,
+    fontSize: 18,
+    fontWeight: "700",
+    marginTop: 28,
+    marginBottom: 12,
+  },
   eyebrow: {
     color: c.primary,
     fontSize: 13,
@@ -287,15 +474,15 @@ const styles = StyleSheet.create({
     lineHeight: 46,
     fontWeight: "700",
     letterSpacing: -0.8,
-    color: c.ink,
+    color: c.surface,
     marginTop: 12,
   },
   welcomeBody: {
     fontSize: 17,
     lineHeight: 26,
     color: c.muted,
-    marginTop: 16,
-    marginBottom: 28,
+    marginTop: 18,
+    marginBottom: 20,
   },
   primary: {
     backgroundColor: c.primary,
@@ -303,6 +490,8 @@ const styles = StyleSheet.create({
     minHeight: 56,
     alignItems: "center",
     justifyContent: "center",
+    flexDirection: "row",
+    gap: 10,
     paddingHorizontal: 20,
   },
   primaryLabel: { color: c.surface, fontSize: 17, fontWeight: "700" },
